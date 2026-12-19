@@ -1,519 +1,342 @@
-# التركيب خطوة بخطوة — ويندوز / لينكس / ماك
+# دليل التركيب خطوة بخطوة — ERPNext v15 بـ bench
 
-اختار نظامك من الجدول اللي تحت، وامشي في مساره من أول خطوة لآخر خطوة. كل مسار واقف لوحده: تثبيت Docker، بعدين تشغيل ERPNext، لحد ما الصفحة تفتح على جهازك.
-
-## مقارنة سريعة
-
-| | ويندوز | لينكس | ماك |
-| --- | --- | --- | --- |
-| هتثبّت إيه | Docker Desktop (بـWSL2) | Docker Engine + compose plugin | Docker Desktop |
-| المتطلبات | ويندوز 10/11 (64-bit)، WSL2، Virtualization مفعّل في الـBIOS، 8 جيجا رام | توزيعة 64-bit (Ubuntu/Debian أو Fedora/RHEL)، صلاحية sudo | ماك بمعالج Apple silicon أو Intel، 4 جيجا رام على الأقل (يفضل 8) |
-| مساحة فاضية | 20 جيجا | 20 جيجا | 20 جيجا |
-| الوقت المتوقع | 15–25 دقيقة | 10–20 دقيقة | 15–25 دقيقة |
-| محتاج sudo؟ | لأ | آه، في التثبيت | لأ |
-| ملاحظة | Docker Desktop لازم يفضل شغال | أسرع أداء للتلاتة | Apple silicon أسرع من أجهزة Intel |
-
-> أرقام المساحة والوقت تقديرية، مش من دوكس: الصور بتنزل حوالي 1.5 جيجا وبتاخد 5–6 جيجا على القرص بعد الفك، والبيانات بتكبر مع الاستخدام. المتطلبات الرام والـWSL من دوكس الرسمية.
-
-## إيه اللي بيختلف في الأوامر
-
-| الحاجة | ويندوز | لينكس | ماك |
-| --- | --- | --- | --- |
-| البرنامج اللي بتكتب فيه | PowerShell | Terminal | Terminal |
-| sudo | مفيش | آه، في التثبيت بس | مفيش |
-| git | من <https://git-scm.com/download/win> | `sudo apt install git` أو `sudo dnf install git` | `xcode-select --install` |
-| مكان المشروع | `C:\Users\<اسمك>\erpnext` | `/home/<اسمك>/erpnext` | `/Users/<اسمك>/erpnext` |
-| `docker compose` | جاي مع Docker Desktop | جاي مع `docker-compose-plugin` | جاي مع Docker Desktop |
+الدليل ده ماشي على التركيب العادي (bench) اللي في مستودع Frappe الرسمي.
+كل أمر مكتوب هنا مصدره وثيقة رسمية واللينك جنبه في آخر كل خطوة.
+أي أمر مش لاقيينه في وثيقة رسمية مكتوب جنبه بالعربي **«مش متأكد منه»** — متشغّلوش وإنت مش عارف مصدره.
 
 ---
 
-# المسار الأول: ويندوز
+## 1) المتطلبات
 
-## أ) تجهيز WSL2
+من صفحة التركيب الرسمية لفريم v15:
 
-**و.1** — افتح **PowerShell كمسؤول** (كليك يمين على Start ← Terminal (Admin) أو PowerShell (Admin)).
+| المتطلب | النسخة المطلوبة لـ v14 / v15 |
+|---|---|
+| MariaDB | 10.6.6 أو أحدث |
+| Python | 3.11 أو أحدث |
+| NodeJS | 18 أو أحدث |
+| Redis | 6 |
+| Yarn | 1.12 أو أحدث |
+| pip | 20 أو أحدث |
+| cron | مطلوب للمهام المجدولة والنسخ الاحتياطي |
 
-**و.2** — ثبّت WSL:
+المصدر: https://docs.frappe.io/framework/v15/user/en/installation
 
-```powershell
+> **ملاحظة مهمة اكتشفناها بالتجربة:** الوثيقة بتكتب `cron` ضمن المتطلبات، لكن أمر التثبيت اللي فيها **مش بيثبّته**.
+> لو مش مثبّت، `bench init` بيفشل في الآخر بالرسالة:
+> `FileNotFoundError: [Errno 2] No such file or directory: '/usr/bin/crontab'`
+> عشان كده زوّدنا `cron` في أمر التثبيت في الخطوة 2 تحت.
+
+الوثيقة بتدعم رسميًا **macOS** و **Debian/Ubuntu**. لو على ويندوز، الطريقة الرسمية هي Ubuntu جوه WSL.
+
+---
+
+## 2) مقارنة سريعة بين الأنظمة
+
+| الحاجة | Windows | Linux (Ubuntu/Debian) | macOS |
+|---|---|---|---|
+| الطرفية اللي هتشتغل فيها | Ubuntu داخل WSL2 | الطرفية العادية | Terminal |
+| تثبيت الحزم | `apt` جوه WSL | `apt` | `brew` |
+| تثبيت MariaDB | `apt install mariadb-server` | `apt install mariadb-server` | `brew install mariadb` — **مش متأكد منه** (شوف ملاحظة تحت) |
+| تشغيل MariaDB | `sudo service mariadb start` | `sudo service mariadb start` | `brew services start mariadb` — **مش متأكد منه** |
+| Node و Yarn | nvm + npm | nvm + npm | nvm + npm (نفس الأوامر) |
+| Python | uv | uv | uv (نفس الأوامر) |
+| أمر bench | نفسه في التلاتة | نفسه | نفسه |
+| البورت | 8000 | 8000 | 8000 |
+
+**ملاحظة على macOS (بصراحة):** أمر Homebrew اللي في الوثيقة الرسمية هو:
+
+```
+brew install git redis [email protected] pkg-config mariadb-connector-c
+```
+
+ودي بتثبّت **موصّل** MariaDB (connector) مش سيرفر MariaDB نفسه. الوثيقة مش بتقول أمر تثبيت السيرفر على ماك.
+الأمر المتعارف عليه `brew install mariadb` مكتوب فوق وعليه علامة «مش متأكد منه» لأنه **مش موجود في الوثيقة** — جرّبه على مسؤوليتك أو اسأل في منتدى Frappe.
+Linux و Windows (عبر WSL) الاتنين موثّقين رسميًا ومجرّبين.
+
+---
+
+## 3) الخطوات
+
+### الخطوة 0 — ويندوز بس: تجهيز WSL2
+
+في PowerShell **كمسؤول**:
+
+```
 wsl --install
 ```
 
-**و.3** — اعمل ريستارت للجهاز. المتوقع بعد الريستارت: نافذة Ubuntu بتطلب منك اسم مستخدم وباسورد للينكس.
+بعد ما يخلص، اعمل ريستارت، وبعدين افتح تطبيق **Ubuntu** من قائمة ابدأ.
+من هنا ورايح كل الأوامر بتتكتب جوه طرفية Ubuntu دي.
 
-**و.4** — اتأكد إن النسخة 2:
+المصدر: https://learn.microsoft.com/en-us/windows/wsl/install
 
-```powershell
-wsl --list --verbose
-```
-
-المتوقع: عمود `VERSION` قدام التوزيعة فيه `2`. لو `1`، شغّل `wsl --set-default-version 2`.
-
-> مصدر: <https://learn.microsoft.com/en-us/windows/wsl/install>
-
-## ب) تثبيت Docker Desktop
-
-**و.5** — نزّل Docker Desktop من الموقع الرسمي: <https://www.docker.com/products/docker-desktop/>
-
-**و.6** — شغّل المثبّت، وسيبه على الاختيار الافتراضي **WSL 2** (مش Hyper-V). لو سأل عن restart، اعملها.
-
-**و.7** — افتح **Docker Desktop** من قائمة Start، واستنى أيقونة الحوت في شريط المهام تبقى ثابتة (مش بتحمّل).
-
-**و.8** — في PowerShell، اتأكد إنه شغال:
-
-```powershell
-docker --version
-```
-
-المتوقع: `Docker version 2x.x.x`.
-
-**و.9** — اتأكد إن Compose موجود:
-
-```powershell
-docker compose version
-```
-
-المتوقع: `Docker Compose version v2.x.x`.
-
-**و.10 (اختياري)** — لو الجهاز 8 جيجا رام، WSL ممكن ياخد نصها. زوّدها من **WSL Settings** (من قائمة Start) ← **Memory**. محتاج ريستارت لـWSL بعد التغيير. الطريقة التانية ملف `%UserProfile%\.wslconfig` (مصدر: <https://learn.microsoft.com/en-us/windows/wsl/wsl-config>).
-
-## ج) تشغيل ERPNext
-
-**و.11** — نزّل git من <https://git-scm.com/download/win> وثبته، أو نزّل الريبو ZIP من صفحة GitHub (Code ← Download ZIP).
-
-**و.12** — نزّل الريبو:
-
-```powershell
-git clone https://github.com/saifelsheikh300/erpnext.git
-```
-
-الريبو خاص، فأول مرة هيفتح نافذة تسجيل دخول GitHub — سجّل بحساب `saifelsheikh300`.
-
-**و.13** — ادخل المجلد:
-
-```powershell
-cd erpnext
-```
-
-**و.14** — شغّل الخدمات:
-
-```powershell
-docker compose up -d
-```
-
-المتوقع: تنزيل حوالي 1.5 جيجا، وبعدها سطور `Started` لكل خدمة. أول مرة من 5 لـ15 دقيقة.
-
-**و.15** — تابع إنشاء الموقع:
-
-```powershell
-docker compose logs -f create-site
-```
-
-استنى لحد `sites/common_site_config.json found`، وبعدها `Ctrl + C`.
-
-**و.16** — اتأكد إن كله واقف:
-
-```powershell
-docker compose ps
-```
-
-**و.17** — افتح المتصفح: <http://localhost:8080> — المستخدم `Administrator` والباسورد `admin`.
-
-**و.18** — غيّر باسورد `Administrator` من إعدادات المستخدم قبل أي حاجة تانية.
+**Linux و macOS:** مفيش خطوة هنا، كمّل على الخطوة 1.
 
 ---
 
-# المسار التاني: لينكس
+### الخطوة 1 — تحديث قائمة الحزم
 
-## أ) تثبيت Docker — Ubuntu / Debian
+**Ubuntu / Debian / WSL:**
 
-**ل.1** — حدّث الحزم:
-
-```bash
+```
 sudo apt update
 ```
 
-**ل.2** — ثبّت المتطلبات:
+**macOS:** مفيش أمر تحديث مطلوب. بس لو `brew` مش متثبت:
 
-```bash
-sudo apt install ca-certificates curl
+```
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-**ل.3** — اعمل مجلد المفاتيح:
-
-```bash
-sudo install -m 0755 -d /etc/apt/keyrings
-```
-
-**ل.4** — نزّل مفتاح Docker الرسمي:
-
-```bash
-sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-```
-
-**ل.5** — خليه مقروء:
-
-```bash
-sudo chmod a+r /etc/apt/keyrings/docker.asc
-```
-
-**ل.6** — ضيف مستودع Docker (الأمر ده بيتكتب على أكتر من سطر، انسخه كله مرة واحدة):
-
-```bash
-sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
-Types: deb
-URIs: https://download.docker.com/linux/ubuntu
-Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
-Components: stable
-Architectures: $(dpkg --print-architecture)
-Signed-By: /etc/apt/keyrings/docker.asc
-EOF
-```
-
-**ل.7** — حدّث قائمة الحزم:
-
-```bash
-sudo apt update
-```
-
-**ل.8** — ثبّت Docker و compose:
-
-```bash
-sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-```
-
-**ل.9** — اتأكد إنه شغال:
-
-```bash
-sudo docker run hello-world
-```
-
-المتوقع: رسالة فيها `Hello from Docker!`.
-
-> **ديبيان؟** نفس الخطوات، بس رابط المستودع والمفتاح فيهم `debian` بدل `ubuntu`. الأوامر بالتفصيل هنا: <https://docs.docker.com/engine/install/debian/>
-
-## ب) تشغيل docker من غير sudo
-
-**ل.10** — اعمل مجموعة docker (لو موجودة هيقولك، وده تمام):
-
-```bash
-sudo groupadd docker
-```
-
-**ل.11** — ضيف مستخدمك عليها:
-
-```bash
-sudo usermod -aG docker $USER
-```
-
-**ل.12** — فعّل التغيير في نفس الجلسة:
-
-```bash
-newgrp docker
-```
-
-**ل.13** — اتأكد:
-
-```bash
-docker run hello-world
-```
-
-المتوقع: يشتغل من غير `sudo`.
-
-> مصدر: <https://docs.docker.com/engine/install/linux-postinstall/>
-
-## أ) بديل: تثبيت Docker — Fedora / RHEL
-
-**ف.1** — ضيف مستودع Docker:
-
-```bash
-sudo dnf config-manager addrepo --from-repofile https://download.docker.com/linux/fedora/docker-ce.repo
-```
-
-**ف.2** — ثبّت Docker و compose:
-
-```bash
-sudo dnf install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-```
-
-لو سألك تقبل مفتاح GPG، اتأكد إن البصمة `060A 61C5 1B55 8A7F 742B 77AA C52F EB6B 621E 9F35` وبعدين اقبل.
-
-**ف.3** — شغّله وخليه يشتغل مع البوت:
-
-```bash
-sudo systemctl enable --now docker
-```
-
-**ف.4** — كرّر خطوات **ل.10** لـ**ل.13** (مجموعة docker و `hello-world`).
-
-## ج) تشغيل ERPNext
-
-**ل.14** — ثبّت git:
-
-```bash
-sudo apt install git
-```
-
-(على فيدورا: `sudo dnf install git`)
-
-**ل.15** — نزّل الريبو:
-
-```bash
-git clone https://github.com/saifelsheikh300/erpnext.git
-```
-
-**ل.16** — ادخل المجلد:
-
-```bash
-cd erpnext
-```
-
-**ل.17** — شغّل الخدمات:
-
-```bash
-docker compose up -d
-```
-
-**ل.18** — تابع إنشاء الموقع:
-
-```bash
-docker compose logs -f create-site
-```
-
-**ل.19** — اتأكد إن كله واقف:
-
-```bash
-docker compose ps
-```
-
-**ل.20** — افتح المتصفح: <http://localhost:8080> — `Administrator` / `admin`، وبعدها غيّر الباسورد.
+المصدر: https://docs.frappe.io/framework/v15/user/en/installation
 
 ---
 
-# المسار التالت: ماك
+### الخطوة 2 — تثبيت git و Redis و MariaDB و cron
 
-## أ) تثبيت Docker Desktop
+**Ubuntu / Debian / WSL:**
 
-**م.1** — اعرف معالج جهازك: قائمة Apple ← **About This Mac**. لو مكتوب `Apple M...` يبقى Apple silicon، ولو `Intel` يبقى Intel.
-
-**م.2** — نزّل النسخة الصح من <https://www.docker.com/products/docker-desktop/>: **Apple silicon** أو **Intel chip**. متخلطش بينهم.
-
-**م.3** — ثبّت: افتح `Docker.dmg` واسحب **Docker** لمجلد **Applications**.
-
-أو من الترمنال (بعد ما تكون نزّلت `Docker.dmg`):
-
-```bash
-sudo hdiutil attach Docker.dmg
+```
+sudo apt install git redis-server libmariadb-dev mariadb-server mariadb-client pkg-config cron
 ```
 
-```bash
-sudo /Volumes/Docker/Docker.app/Contents/MacOS/install
+(الوثيقة بتكتب نفس الأمر من غير `cron` — إحنا زوّدناه بعد ما `bench init` فشل بسببه.)
+
+**macOS:**
+
+```
+brew install git redis [email protected] pkg-config mariadb-connector-c
 ```
 
-```bash
-sudo hdiutil detach /Volumes/Docker
-```
+وسيرفر MariaDB على ماك: **مش متأكد منه** — الوثيقة مش بتقول أمر ليه. راجع الملاحظة في القسم 2.
 
-> مصدر: <https://docs.docker.com/desktop/setup/install/mac-install/>
-
-**م.4** — افتح **Docker** من Applications، واستنى أيقونة الحوت تبقى ثابتة.
-
-**م.5** — اتأكد:
-
-```bash
-docker --version
-```
-
-**م.6** — اتأكد من Compose:
-
-```bash
-docker compose version
-```
-
-**م.7** — ثبّت git:
-
-```bash
-xcode-select --install
-```
-
-## ب) تشغيل ERPNext
-
-**م.8** — نزّل الريبو:
-
-```bash
-git clone https://github.com/saifelsheikh300/erpnext.git
-```
-
-**م.9** — ادخل المجلد:
-
-```bash
-cd erpnext
-```
-
-**م.10** — شغّل الخدمات:
-
-```bash
-docker compose up -d
-```
-
-**م.11** — تابع إنشاء الموقع:
-
-```bash
-docker compose logs -f create-site
-```
-
-**م.12** — اتأكد إن كله واقف:
-
-```bash
-docker compose ps
-```
-
-**م.13** — افتح المتصفح: <http://localhost:8080> — `Administrator` / `admin`، وبعدها غيّر الباسورد.
-
-> **الأداء:** على Apple silicon Docker بيشتغل native وده أسرع طريق. على أجهزة Intel أبطأ وبيستهلك أكتر، فخد بالك لو الجهاز قديم.
+المصدر: https://docs.frappe.io/framework/v15/user/en/installation
 
 ---
 
-# إيقاف وتشغيل (التلاتة زي بعض)
+### الخطوة 3 — تشغيل MariaDB وضبط كلمة سر root
 
-```bash
-docker compose stop
+**Ubuntu / Debian / WSL** (مفيش systemd في WSL وبعض البيئات، فاستخدم `service`):
+
+```
+sudo service mariadb start
 ```
 
-```bash
-docker compose start
+**macOS:** `brew services start mariadb` — **مش متأكد منه** (مش في الوثيقة).
+
+بعدين أمّن التثبيت واضبط كلمة سر root:
+
+```
+sudo mariadb-secure-installation
 ```
 
-```bash
-docker compose down
-```
+الوثيقة بتقول: لو مطلبتش منك كلمة سر أثناء التثبيت، شغّل الأمر ده بنفسك.
+**احفظ كلمة السر دي كويس** — هتحتاجها في الخطوة 8.
 
-تصفير كامل — **بيمسح كل البيانات**:
+> في بيئة زي GitHub Codespaces الأمر ده مش بيسأل أصلاً (root بيدخل بـ unix_socket).
+> ساعتها بتتخطاه وتضبط كلمة السر بأمر `ALTER USER` — الطريقة مكتوبة في القسم 4.
 
-```bash
-docker compose down -v
-```
-
-> ⚠️ `down -v` مش بترجع. استخدمها بس لما تكون عايز تبدأ من الأول.
+المصدر: https://docs.frappe.io/framework/v15/user/en/installation
 
 ---
 
-# بعد ما يشتغل: العربي
+### الخطوة 4 — Node و Yarn
 
-من قائمة المستخدم ← **My Settings** ← **Language** ← `العربية` ← احفظ.
+تثبيت nvm (نفس الأمر في التلاتة):
+
+```
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+```
+
+بعد كده اقفل الطرفية وافتح واحدة جديدة، أو اعمل `source ~/.bashrc` (أو `~/.zshrc` على ماك).
+
+تثبيت Node:
+
+```
+nvm install 24
+```
+
+الوثيقة بتقول `24`. ERPNext v15 محتاج **18 أو أحدث** بس، و`24` بيشتغل معاه.
+
+التأكد:
+
+```
+node -v
+```
+
+تثبيت Yarn:
+
+```
+npm install -g yarn
+```
+
+المصدر: https://docs.frappe.io/framework/v15/user/en/installation
 
 ---
 
-# الجزء المتقدم: نسخة شغل حقيقي (v15 من frappe_docker)
+### الخطوة 5 — Python و uv
 
-الجزء اللي فوق بيعمل موقع تجريبي اسمه `frontend` وباسوردات مكشوفة. ده بيعمل نسخة تقدر تشتغل عليها فعلاً. الأوامر واحدة في التلاتة — الفرق الوحيد: **لينكس** لو لسه مش في مجموعة docker، حط `sudo` قبل أوامر docker، أو خلص خطوات ل.10–ل.12.
+تثبيت uv (نفس الأمر في التلاتة):
 
-**1** — نزّل frappe_docker الرسمي، فرع v15:
-
-```bash
-git clone --branch version-15 https://github.com/frappe/frappe_docker
+```
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-**2** — ادخل عليه:
+بعدين اقفل الطرفية وافتح واحدة جديدة، أو اعمل `source` لملف الـ rc.
 
-```bash
-cd frappe_docker
+تثبيت Python:
+
+```
+uv python install 3.14 --default
 ```
 
-**3** — اعمل ملف إعداداتك من القالب الرسمي:
+الوثيقة بتقول إن لـ v15 ينفع تختار بين 3.10 و 3.13، فلو عايز إصدار من دول استخدم نفس الأمر بالرقم:
 
-```bash
-cp example.env custom.env
+```
+uv python install 3.12 --default
 ```
 
-**4** — افتح `custom.env` (ويندوز: `notepad custom.env` — ماك/لينكس: `nano custom.env`) وغيّر:
-
-| المتغير | تحطه إيه |
-| --- | --- |
-| `ERPNEXT_VERSION` | `v15.129.2` — سيبه زي ما هو |
-| `DB_PASSWORD` | باسورد قوي لقاعدة البيانات. سجّله في مكان آمن |
-| `HTTP_PUBLISH_PORT` | `8080` |
-| `FRAPPE_SITE_NAME_HEADER` | اسم الموقع اللي هتعمله في خطوة 7، مثلًا `erp.local` |
-
-**5** — ابني ملف الـcompose النهائي:
-
-```bash
-docker compose --env-file custom.env -f compose.yaml -f overrides/compose.mariadb.yaml -f overrides/compose.redis.yaml -f overrides/compose.noproxy.yaml config > compose.custom.yaml
-```
-
-**6** — شغّل الخدمات:
-
-```bash
-docker compose -p frappe -f compose.custom.yaml up -d
-```
-
-**7** — اعمل الموقع (استنى 10 ثواني بعد اللي فات):
-
-```bash
-docker compose -p frappe exec backend bench new-site erp.local --mariadb-user-host-login-scope='172.%.%.%' --install-app erpnext
-```
-
-هيسألك: باسورد MariaDB root (اللي كتبته في `DB_PASSWORD`)، وبعدها باسورد `Administrator` الجديد.
-
-**8** — افتح <http://localhost:8080> وسجّل بـ`Administrator` والباسورد اللي كتبته.
-
-**9** — اتأكد إن التطبيقات مركبة:
-
-```bash
-docker compose -p frappe exec backend bench --site erp.local list-apps
-```
-
-المتوقع: `frappe` و `erpnext`.
+المصدر: https://docs.frappe.io/framework/v15/user/en/installation
 
 ---
 
-# الجزء الأخير: تعديلاتنا (لسه)
+### الخطوة 6 — تثبيت bench
 
-التعديلات بتتكتب في `CHANGES.md`. لما يبقى فيه كود، بيتحط في `apps.json` وبيتبني image خاص بالأمر الرسمي ده (من دوكس frappe_docker):
-
-```bash
-docker build --no-cache --build-arg=FRAPPE_PATH=https://github.com/frappe/frappe --build-arg=FRAPPE_BRANCH=version-15 --secret=id=apps_json,src=apps.json --tag=custom:15 --file=images/layered/Containerfile .
+```
+uv tool install frappe-bench
 ```
 
-وبعدها في `custom.env`: `CUSTOM_IMAGE=custom` و `CUSTOM_TAG=15` و `PULL_POLICY=missing`، وتعيد خطوتي 5 و6.
+التأكد إنه اتثبت:
+
+```
+bench --version
+```
+
+المصدر: https://docs.frappe.io/framework/v15/user/en/installation
 
 ---
 
-# لو حاجة وقفت
+### الخطوة 7 — إنشاء bench
 
-| المشكلة | ويندوز | لينكس | ماك |
-| --- | --- | --- | --- |
-| `docker: command not found` | Docker Desktop مش شغال — افتحه | Docker مش متثبت أو مش بدأ: `sudo systemctl start docker` | افتح تطبيق Docker |
-| `permission denied` على docker | — | اخرج وادخل تاني بعد ل.11، أو `newgrp docker` | — |
-| `port is already allocated` | غيّر البورت في `docker-compose.yml` | نفس الكلام | نفس الكلام |
-| الصفحة مش بتفتح | استنى دقيقتين وشوف `docker compose logs backend` | نفس الكلام | نفس الكلام |
-| `create-site` وقف | `docker compose down` وبعدين `up -d` تاني | نفس الكلام | نفس الكلام |
-| نسيت باسورد Administrator | `docker compose exec backend bench --site frontend set-admin-password` | نفس الكلام | نفس الكلام |
+```
+mkdir ~/frappe
+cd ~/frappe
+bench init --frappe-branch version-15 frappe-bench
+```
+
+الوثيقة بتكتب `bench init frappe-bench` بس، والفلاج `--frappe-branch version-15` من `bench init --help` في bench نفسه — من غيره هتجيب أحدث فرع مش v15.
+
+الأمر ده بياخد وقت (بيجيب frappe ويبني الـ assets). لو خلص صح هتلاقي:
+
+```
+SUCCESS: Bench frappe-bench initialized
+```
+
+المصدر: https://docs.frappe.io/framework/user/en/tutorial/install-and-setup-bench
 
 ---
 
-# المصادر الرسمية
+### الخطوة 8 — إنشاء موقع (site)
 
-**Docker:**
+```
+cd ~/frappe/frappe-bench
+bench new-site site1.local
+```
 
-- ويندوز — <https://docs.docker.com/desktop/setup/install/windows-install/>
-- ماك — <https://docs.docker.com/desktop/setup/install/mac-install/>
-- WSL — <https://learn.microsoft.com/en-us/windows/wsl/install>
-- إعدادات WSL — <https://learn.microsoft.com/en-us/windows/wsl/wsl-config>
-- Ubuntu — <https://docs.docker.com/engine/install/ubuntu/>
-- Debian — <https://docs.docker.com/engine/install/debian/>
-- Fedora — <https://docs.docker.com/engine/install/fedora/>
-- بعد التثبيت على لينكس — <https://docs.docker.com/engine/install/linux-postinstall/>
+هيسألك على كلمة سر MariaDB root (اللي عملتها في الخطوة 3)، وبعدين كلمة سر حساب Administrator — احفظها.
 
-**git:**
+المصدر: https://docs.frappe.io/framework/user/en/bench/bench-commands
 
-- ويندوز — <https://git-scm.com/download/win>
-- ماك — <https://git-scm.com/downloads/mac>
+---
 
-**frappe_docker:**
+### الخطوة 9 — جلب ERPNext وتثبيته على الموقع
 
-- الـcompose بتاع الجزء الأول: `pwd.yml` فرع `version-15` — <https://github.com/frappe/frappe_docker/blob/version-15/pwd.yml>
-- بناء الـcompose: <https://github.com/frappe/frappe_docker/blob/version-15/docs/02-setup/02-build-setup.md>
-- تشغيل الخدمات وإنشاء الموقع: <https://github.com/frappe/frappe_docker/blob/version-15/docs/02-setup/03-start-setup.md>
-- شرح متغيرات `custom.env`: <https://github.com/frappe/frappe_docker/blob/version-15/docs/02-setup/04-env-variables.md>
-- صورة ERPNext: <https://hub.docker.com/r/frappe/erpnext>
+```
+bench get-app erpnext --branch version-15 https://github.com/frappe/erpnext
+bench --site site1.local install-app erpnext
+```
+
+الوثيقة بتكتب `bench get-app erpnext https://github.com/frappe/erpnext`، والفلاج `--branch version-15` من `bench get-app --help` عشان الإصدار يطابق frappe v15.
+
+المصدر: https://docs.frappe.io/framework/user/en/bench/bench-commands
+
+---
+
+### الخطوة 10 — التشغيل وفتح المتصفح
+
+```
+bench start
+```
+
+سيب الطرفية دي مفتوحة وشغالة. لو عايز تكتب أوامر bench تانية، افتح طرفية جديدة وروح لنفس المجلد.
+
+افتح المتصفح على:
+
+```
+http://localhost:8000
+```
+
+البورت **8000** مش 8080. هتلاقي صفحة تسجيل الدخول، ادخل بـ Administrator وكلمة السر اللي حطتها في الخطوة 8.
+
+المصدر: https://docs.frappe.io/framework/user/en/tutorial/install-and-setup-bench
+
+---
+
+## 4) لو بتجرّب على GitHub Codespaces (زي ما عملنا)
+
+ده اللي حصل فعليًا عندنا، والفرق بينه وبين التثبيت العادي:
+
+1. **مفيش systemd** — `sudo systemctl enable --now mariadb` بيفشل. استخدم:
+
+```
+sudo service mariadb start
+```
+
+2. **`apt install mariadb-server` مش بيشغّل السيرفر** — لازم الأمر اللي فوق بعده.
+
+3. **مفيش `crontab`** — الصورة الافتراضية مش فيها cron، و`bench init` بيفشل في الآخر بـ
+`FileNotFoundError: [Errno 2] No such file or directory: '/usr/bin/crontab'`. الحل:
+
+```
+sudo apt-get install -y cron
+```
+
+4. **`sudo mariadb-secure-installation` مش بيسأل** — root شغال بـ unix_socket. اضبط كلمة السر كده:
+
+```
+sudo mariadb -e "ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('كلمة-السر-بتاعتك'); FLUSH PRIVILEGES;"
+```
+
+5. **`bench init` محتاج طرفية حقيقية (TTY)** — لو شغّلته بـ `nohup ... &` بيموت بـ
+`OSError: [Errno 9] Bad file descriptor`. شغّله في الطرفية عادي واستنى.
+
+6. **البورت** — في Codespaces لازم تعمل Port 8000 عام (Public) من تبويب Ports عشان تفتحه من الموبايل.
+
+---
+
+## 5) البديل: Docker (مش الطريق الأساسي)
+
+لو مش عايز تثبت حاجة على جهازك، فيه مسار Docker. ده **بديل**، والدليل الأساسي فوق هو bench.
+
+الملفات: `docker-compose.yml` في الريبو ده (منسوخ من `pwd.yml` الرسمي في فرع version-15).
+
+```
+docker compose -f docker-compose.yml up -d
+```
+
+بعدين افتح: `http://localhost:8080`
+
+(لاحظ: Docker بيشتغل على **8080**، وbench على **8000**.)
+
+المصدر: https://github.com/frappe/frappe_docker/blob/version-15/pwd.yml
+
+---
+
+## 6) المصادر
+
+- متطلبات التركيب وأوامر Ubuntu و macOS: https://docs.frappe.io/framework/v15/user/en/installation
+- إنشاء bench و`bench start` وبورت 8000: https://docs.frappe.io/framework/user/en/tutorial/install-and-setup-bench
+- أوامر `new-site` و`get-app` و`install-app`: https://docs.frappe.io/framework/user/en/bench/bench-commands
+- WSL على ويندوز: https://learn.microsoft.com/en-us/windows/wsl/install
+- ملف Docker الرسمي: https://github.com/frappe/frappe_docker/blob/version-15/pwd.yml
