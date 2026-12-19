@@ -1,232 +1,519 @@
-# التركيب خطوة بخطوة
+# التركيب خطوة بخطوة — ويندوز / لينكس / ماك
 
-كل خطوة فيها أمر واحد. النسخ واللصق في PowerShell (ويندوز) أو Terminal (ماك/لينكس).
+اختار نظامك من الجدول اللي تحت، وامشي في مساره من أول خطوة لآخر خطوة. كل مسار واقف لوحده: تثبيت Docker، بعدين تشغيل ERPNext، لحد ما الصفحة تفتح على جهازك.
+
+## مقارنة سريعة
+
+| | ويندوز | لينكس | ماك |
+| --- | --- | --- | --- |
+| هتثبّت إيه | Docker Desktop (بـWSL2) | Docker Engine + compose plugin | Docker Desktop |
+| المتطلبات | ويندوز 10/11 (64-bit)، WSL2، Virtualization مفعّل في الـBIOS، 8 جيجا رام | توزيعة 64-bit (Ubuntu/Debian أو Fedora/RHEL)، صلاحية sudo | ماك بمعالج Apple silicon أو Intel، 4 جيجا رام على الأقل (يفضل 8) |
+| مساحة فاضية | 20 جيجا | 20 جيجا | 20 جيجا |
+| الوقت المتوقع | 15–25 دقيقة | 10–20 دقيقة | 15–25 دقيقة |
+| محتاج sudo؟ | لأ | آه، في التثبيت | لأ |
+| ملاحظة | Docker Desktop لازم يفضل شغال | أسرع أداء للتلاتة | Apple silicon أسرع من أجهزة Intel |
+
+> أرقام المساحة والوقت تقديرية، مش من دوكس: الصور بتنزل حوالي 1.5 جيجا وبتاخد 5–6 جيجا على القرص بعد الفك، والبيانات بتكبر مع الاستخدام. المتطلبات الرام والـWSL من دوكس الرسمية.
+
+## إيه اللي بيختلف في الأوامر
+
+| الحاجة | ويندوز | لينكس | ماك |
+| --- | --- | --- | --- |
+| البرنامج اللي بتكتب فيه | PowerShell | Terminal | Terminal |
+| sudo | مفيش | آه، في التثبيت بس | مفيش |
+| git | من <https://git-scm.com/download/win> | `sudo apt install git` أو `sudo dnf install git` | `xcode-select --install` |
+| مكان المشروع | `C:\Users\<اسمك>\erpnext` | `/home/<اسمك>/erpnext` | `/Users/<اسمك>/erpnext` |
+| `docker compose` | جاي مع Docker Desktop | جاي مع `docker-compose-plugin` | جاي مع Docker Desktop |
 
 ---
 
-## قبل ما تبدأ: Docker Desktop
+# المسار الأول: ويندوز
 
-**خطوة 0.1** — نزّل Docker Desktop من الموقع الرسمي: <https://www.docker.com/products/docker-desktop/>
+## أ) تجهيز WSL2
 
-**خطوة 0.2** — ثبّته، وشغّله، ولو ويندوز سألك عن WSL2 وافق. سيب البرنامج شغّال في الخلفية (أيقونة الحوت).
+**و.1** — افتح **PowerShell كمسؤول** (كليك يمين على Start ← Terminal (Admin) أو PowerShell (Admin)).
 
-**خطوة 0.3** — اتأكد إنه شغّال:
+**و.2** — ثبّت WSL:
 
-```sh
+```powershell
+wsl --install
+```
+
+**و.3** — اعمل ريستارت للجهاز. المتوقع بعد الريستارت: نافذة Ubuntu بتطلب منك اسم مستخدم وباسورد للينكس.
+
+**و.4** — اتأكد إن النسخة 2:
+
+```powershell
+wsl --list --verbose
+```
+
+المتوقع: عمود `VERSION` قدام التوزيعة فيه `2`. لو `1`، شغّل `wsl --set-default-version 2`.
+
+> مصدر: <https://learn.microsoft.com/en-us/windows/wsl/install>
+
+## ب) تثبيت Docker Desktop
+
+**و.5** — نزّل Docker Desktop من الموقع الرسمي: <https://www.docker.com/products/docker-desktop/>
+
+**و.6** — شغّل المثبّت، وسيبه على الاختيار الافتراضي **WSL 2** (مش Hyper-V). لو سأل عن restart، اعملها.
+
+**و.7** — افتح **Docker Desktop** من قائمة Start، واستنى أيقونة الحوت في شريط المهام تبقى ثابتة (مش بتحمّل).
+
+**و.8** — في PowerShell، اتأكد إنه شغال:
+
+```powershell
 docker --version
 ```
 
-المتوقع: سطر فيه `Docker version 2x.x.x`.
+المتوقع: `Docker version 2x.x.x`.
 
-**خطوة 0.4** — اتأكد إن Compose موجود:
+**و.9** — اتأكد إن Compose موجود:
 
-```sh
+```powershell
 docker compose version
 ```
 
-المتوقع: `Docker Compose version v2.x.x`. لو الأمر ده مش شغال، Docker Desktop قديم — حدّثه.
+المتوقع: `Docker Compose version v2.x.x`.
 
----
+**و.10 (اختياري)** — لو الجهاز 8 جيجا رام، WSL ممكن ياخد نصها. زوّدها من **WSL Settings** (من قائمة Start) ← **Memory**. محتاج ريستارت لـWSL بعد التغيير. الطريقة التانية ملف `%UserProfile%\.wslconfig` (مصدر: <https://learn.microsoft.com/en-us/windows/wsl/wsl-config>).
 
-# الجزء الأول: ERPNext v15 يشتغل في 10 دقايق
+## ج) تشغيل ERPNext
 
-ده أسرع طريق تشوف بيه النظام شغال. مناسب للتجربة والتعلّم. البيانات بتفضل محفوظة على جهازك لحد ما تمسحها بنفسك.
+**و.11** — نزّل git من <https://git-scm.com/download/win> وثبته، أو نزّل الريبو ZIP من صفحة GitHub (Code ← Download ZIP).
 
-**خطوة 1.1** — نزّل الريبو:
+**و.12** — نزّل الريبو:
 
-```sh
+```powershell
 git clone https://github.com/saifelsheikh300/erpnext.git
 ```
 
-الريبو خاص، فأول مرة هيفتح لك نافذة تسجيل دخول GitHub — سجّل بحسابك `saifelsheikh300`.
+الريبو خاص، فأول مرة هيفتح نافذة تسجيل دخول GitHub — سجّل بحساب `saifelsheikh300`.
 
-> مش عندك git؟ من صفحة الريبو على GitHub: الزرار الأخضر **Code** ← **Download ZIP**، وفك الضغط.
+**و.13** — ادخل المجلد:
 
-**خطوة 1.2** — ادخل على المجلد:
-
-```sh
+```powershell
 cd erpnext
 ```
 
-**خطوة 1.3** — شغّل كل الخدمات:
+**و.14** — شغّل الخدمات:
 
-```sh
+```powershell
 docker compose up -d
 ```
 
-هنا هيبدأ ينزّل حوالي 1 جيجا (صور ERPNext وقاعدة البيانات وRedis). أول مرة بياخد من 3 لـ10 دقايق حسب النت. المتوقع في الآخر: سطور بتقول `Started` لكل خدمة.
+المتوقع: تنزيل حوالي 1.5 جيجا، وبعدها سطور `Started` لكل خدمة. أول مرة من 5 لـ15 دقيقة.
 
-**خطوة 1.4** — تابع إنشاء الموقع (ده اللي بيبني قاعدة البيانات):
+**و.15** — تابع إنشاء الموقع:
 
-```sh
+```powershell
 docker compose logs -f create-site
 ```
 
-استنى لحد ما تشوف `sites/common_site_config.json found`، وبعدها الأمر بيقف لوحده. لو شفت `Site frontend already exists` يبقى الموقع اتعمل قبل كده. اضغط `Ctrl + C` للخروج من اللوجز.
+استنى لحد `sites/common_site_config.json found`، وبعدها `Ctrl + C`.
 
-**خطوة 1.5** — اتأكد إن كل حاجة واقفة:
+**و.16** — اتأكد إن كله واقف:
 
-```sh
+```powershell
 docker compose ps
 ```
 
-المتوقع: خدمات `backend` و`frontend` و`queue-long` و`queue-short` و`scheduler` و`websocket` و`db` و`redis-cache` و`redis-queue` حالتها `Up`. وحاجات `configurator` و`create-site` حالتها `Exited (0)` — ده طبيعي، دول بيشتغلوا مرة واحدة وبعدين يقفلوا.
+**و.17** — افتح المتصفح: <http://localhost:8080> — المستخدم `Administrator` والباسورد `admin`.
 
-**خطوة 1.6** — افتح المتصفح على: <http://localhost:8080>
+**و.18** — غيّر باسورد `Administrator` من إعدادات المستخدم قبل أي حاجة تانية.
 
-المتوقع: صفحة تسجيل دخول ERPNext.
+---
 
-- المستخدم: `Administrator`
-- الباسورد: `admin`
+# المسار التاني: لينكس
 
-**خطوة 1.7** — أول حاجة تعملها بعد الدخول: غيّر باسورد `Administrator` من إعدادات المستخدم. الباسورد `admin` ده للتجربة بس.
+## أ) تثبيت Docker — Ubuntu / Debian
 
-**خطوة 1.8** — لو عايز تشغّله بالعربي: من قائمة المستخدم ← **My Settings** ← خانة **Language** ← اختار `العربية` ← احفظ. الصفحة هتتقلب عربي.
+**ل.1** — حدّث الحزم:
 
-## إيقاف وتشغيل
+```bash
+sudo apt update
+```
 
-**خطوة 1.9** — إيقاف مؤقت (البيانات بتفضل):
+**ل.2** — ثبّت المتطلبات:
 
-```sh
+```bash
+sudo apt install ca-certificates curl
+```
+
+**ل.3** — اعمل مجلد المفاتيح:
+
+```bash
+sudo install -m 0755 -d /etc/apt/keyrings
+```
+
+**ل.4** — نزّل مفتاح Docker الرسمي:
+
+```bash
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+```
+
+**ل.5** — خليه مقروء:
+
+```bash
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+```
+
+**ل.6** — ضيف مستودع Docker (الأمر ده بيتكتب على أكتر من سطر، انسخه كله مرة واحدة):
+
+```bash
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+```
+
+**ل.7** — حدّث قائمة الحزم:
+
+```bash
+sudo apt update
+```
+
+**ل.8** — ثبّت Docker و compose:
+
+```bash
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+**ل.9** — اتأكد إنه شغال:
+
+```bash
+sudo docker run hello-world
+```
+
+المتوقع: رسالة فيها `Hello from Docker!`.
+
+> **ديبيان؟** نفس الخطوات، بس رابط المستودع والمفتاح فيهم `debian` بدل `ubuntu`. الأوامر بالتفصيل هنا: <https://docs.docker.com/engine/install/debian/>
+
+## ب) تشغيل docker من غير sudo
+
+**ل.10** — اعمل مجموعة docker (لو موجودة هيقولك، وده تمام):
+
+```bash
+sudo groupadd docker
+```
+
+**ل.11** — ضيف مستخدمك عليها:
+
+```bash
+sudo usermod -aG docker $USER
+```
+
+**ل.12** — فعّل التغيير في نفس الجلسة:
+
+```bash
+newgrp docker
+```
+
+**ل.13** — اتأكد:
+
+```bash
+docker run hello-world
+```
+
+المتوقع: يشتغل من غير `sudo`.
+
+> مصدر: <https://docs.docker.com/engine/install/linux-postinstall/>
+
+## أ) بديل: تثبيت Docker — Fedora / RHEL
+
+**ف.1** — ضيف مستودع Docker:
+
+```bash
+sudo dnf config-manager addrepo --from-repofile https://download.docker.com/linux/fedora/docker-ce.repo
+```
+
+**ف.2** — ثبّت Docker و compose:
+
+```bash
+sudo dnf install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+لو سألك تقبل مفتاح GPG، اتأكد إن البصمة `060A 61C5 1B55 8A7F 742B 77AA C52F EB6B 621E 9F35` وبعدين اقبل.
+
+**ف.3** — شغّله وخليه يشتغل مع البوت:
+
+```bash
+sudo systemctl enable --now docker
+```
+
+**ف.4** — كرّر خطوات **ل.10** لـ**ل.13** (مجموعة docker و `hello-world`).
+
+## ج) تشغيل ERPNext
+
+**ل.14** — ثبّت git:
+
+```bash
+sudo apt install git
+```
+
+(على فيدورا: `sudo dnf install git`)
+
+**ل.15** — نزّل الريبو:
+
+```bash
+git clone https://github.com/saifelsheikh300/erpnext.git
+```
+
+**ل.16** — ادخل المجلد:
+
+```bash
+cd erpnext
+```
+
+**ل.17** — شغّل الخدمات:
+
+```bash
+docker compose up -d
+```
+
+**ل.18** — تابع إنشاء الموقع:
+
+```bash
+docker compose logs -f create-site
+```
+
+**ل.19** — اتأكد إن كله واقف:
+
+```bash
+docker compose ps
+```
+
+**ل.20** — افتح المتصفح: <http://localhost:8080> — `Administrator` / `admin`، وبعدها غيّر الباسورد.
+
+---
+
+# المسار التالت: ماك
+
+## أ) تثبيت Docker Desktop
+
+**م.1** — اعرف معالج جهازك: قائمة Apple ← **About This Mac**. لو مكتوب `Apple M...` يبقى Apple silicon، ولو `Intel` يبقى Intel.
+
+**م.2** — نزّل النسخة الصح من <https://www.docker.com/products/docker-desktop/>: **Apple silicon** أو **Intel chip**. متخلطش بينهم.
+
+**م.3** — ثبّت: افتح `Docker.dmg` واسحب **Docker** لمجلد **Applications**.
+
+أو من الترمنال (بعد ما تكون نزّلت `Docker.dmg`):
+
+```bash
+sudo hdiutil attach Docker.dmg
+```
+
+```bash
+sudo /Volumes/Docker/Docker.app/Contents/MacOS/install
+```
+
+```bash
+sudo hdiutil detach /Volumes/Docker
+```
+
+> مصدر: <https://docs.docker.com/desktop/setup/install/mac-install/>
+
+**م.4** — افتح **Docker** من Applications، واستنى أيقونة الحوت تبقى ثابتة.
+
+**م.5** — اتأكد:
+
+```bash
+docker --version
+```
+
+**م.6** — اتأكد من Compose:
+
+```bash
+docker compose version
+```
+
+**م.7** — ثبّت git:
+
+```bash
+xcode-select --install
+```
+
+## ب) تشغيل ERPNext
+
+**م.8** — نزّل الريبو:
+
+```bash
+git clone https://github.com/saifelsheikh300/erpnext.git
+```
+
+**م.9** — ادخل المجلد:
+
+```bash
+cd erpnext
+```
+
+**م.10** — شغّل الخدمات:
+
+```bash
+docker compose up -d
+```
+
+**م.11** — تابع إنشاء الموقع:
+
+```bash
+docker compose logs -f create-site
+```
+
+**م.12** — اتأكد إن كله واقف:
+
+```bash
+docker compose ps
+```
+
+**م.13** — افتح المتصفح: <http://localhost:8080> — `Administrator` / `admin`، وبعدها غيّر الباسورد.
+
+> **الأداء:** على Apple silicon Docker بيشتغل native وده أسرع طريق. على أجهزة Intel أبطأ وبيستهلك أكتر، فخد بالك لو الجهاز قديم.
+
+---
+
+# إيقاف وتشغيل (التلاتة زي بعض)
+
+```bash
 docker compose stop
 ```
 
-**خطوة 1.10** — تشغيل تاني:
-
-```sh
+```bash
 docker compose start
 ```
 
-**خطوة 1.11** — قفل كامل (البيانات بتفضل، بتشيل الحاويات بس):
-
-```sh
+```bash
 docker compose down
 ```
 
-**خطوة 1.12** — تصفير كامل — **بيمسح كل البيانات** (الموقع والفواتير وكل حاجة):
+تصفير كامل — **بيمسح كل البيانات**:
 
-```sh
+```bash
 docker compose down -v
 ```
 
-> ⚠️ الخطوة 1.12 مش بتترجع. استخدمها بس لما تكون عايز تبدأ من الأول.
+> ⚠️ `down -v` مش بترجع. استخدمها بس لما تكون عايز تبدأ من الأول.
 
 ---
 
-# الجزء الثاني: نسخة شغل حقيقي (v15 من frappe_docker الرسمي)
+# بعد ما يشتغل: العربي
 
-الجزء الأول بيعمل موقع تجريبي اسمه `frontend` وباسوردات مكشوفة. الجزء ده بيعمل نسخة تقدر تشتغل عليها فعلاً: باسورد قاعدة بيانات بتاعك، واسم موقع بتختاره، وإعدادات في ملف `.env` بتتحكم فيها.
+من قائمة المستخدم ← **My Settings** ← **Language** ← `العربية` ← احفظ.
 
-> لو لسه شغّال الجزء الأول، اقفله الأول بالأمر `docker compose down -v` وانت جوه مجلد `erpnext`.
+---
 
-**خطوة 2.1** — نزّل مشروع frappe_docker الرسمي، فرع v15:
+# الجزء المتقدم: نسخة شغل حقيقي (v15 من frappe_docker)
 
-```sh
+الجزء اللي فوق بيعمل موقع تجريبي اسمه `frontend` وباسوردات مكشوفة. ده بيعمل نسخة تقدر تشتغل عليها فعلاً. الأوامر واحدة في التلاتة — الفرق الوحيد: **لينكس** لو لسه مش في مجموعة docker، حط `sudo` قبل أوامر docker، أو خلص خطوات ل.10–ل.12.
+
+**1** — نزّل frappe_docker الرسمي، فرع v15:
+
+```bash
 git clone --branch version-15 https://github.com/frappe/frappe_docker
 ```
 
-**خطوة 2.2** — ادخل عليه:
+**2** — ادخل عليه:
 
-```sh
+```bash
 cd frappe_docker
 ```
 
-**خطوة 2.3** — اعمل ملف الإعدادات بتاعك من القالب الرسمي:
+**3** — اعمل ملف إعداداتك من القالب الرسمي:
 
-```sh
+```bash
 cp example.env custom.env
 ```
 
-**خطوة 2.4** — افتح `custom.env` في أي محرر نصوص (على ويندوز: Notepad):
-
-```sh
-notepad custom.env
-```
-
-اللي هتغيّره:
+**4** — افتح `custom.env` (ويندوز: `notepad custom.env` — ماك/لينكس: `nano custom.env`) وغيّر:
 
 | المتغير | تحطه إيه |
 | --- | --- |
-| `ERPNEXT_VERSION` | `v15.129.2` — سايبه زي ما هو، ده آخر إصدار v15 |
-| `DB_PASSWORD` | باسورد قوي من عندك لقاعدة البيانات. **اكتبه في مكان آمن** |
+| `ERPNEXT_VERSION` | `v15.129.2` — سيبه زي ما هو |
+| `DB_PASSWORD` | باسورد قوي لقاعدة البيانات. سجّله في مكان آمن |
 | `HTTP_PUBLISH_PORT` | `8080` |
-| `FRAPPE_SITE_NAME_HEADER` | اسم الموقع اللي هتعمله في الخطوة 2.7، مثلًا `erp.local` |
+| `FRAPPE_SITE_NAME_HEADER` | اسم الموقع اللي هتعمله في خطوة 7، مثلًا `erp.local` |
 
-`FRAPPE_SITE_NAME_HEADER` مهم: من غيره السيرفر بيدوّر على موقع بنفس اسم الـhost، وانت داخل من `localhost` فمش هيلاقي حاجة.
+**5** — ابني ملف الـcompose النهائي:
 
-**خطوة 2.5** — ابني ملف الـcompose النهائي (بيجمع الملف الأساسي مع إضافات MariaDB وRedis وبورت مكشوف):
-
-```sh
+```bash
 docker compose --env-file custom.env -f compose.yaml -f overrides/compose.mariadb.yaml -f overrides/compose.redis.yaml -f overrides/compose.noproxy.yaml config > compose.custom.yaml
 ```
 
-المتوقع: الأمر بيرجع من غير رسائل، وملف `compose.custom.yaml` بيتعمل. لو فيه خطأ، هيقولك المتغير الناقص.
+**6** — شغّل الخدمات:
 
-**خطوة 2.6** — شغّل الخدمات:
-
-```sh
+```bash
 docker compose -p frappe -f compose.custom.yaml up -d
 ```
 
-**خطوة 2.7** — اعمل الموقع. استنى 10 ثواني بعد الخطوة اللي فاتت، وبعدين:
+**7** — اعمل الموقع (استنى 10 ثواني بعد اللي فات):
 
-```sh
+```bash
 docker compose -p frappe exec backend bench new-site erp.local --mariadb-user-host-login-scope='172.%.%.%' --install-app erpnext
 ```
 
-هيسألك حاجتين:
+هيسألك: باسورد MariaDB root (اللي كتبته في `DB_PASSWORD`)، وبعدها باسورد `Administrator` الجديد.
 
-1. `MySQL root password` — حط اللي كتبته في `DB_PASSWORD`.
-2. باسورد الأدمن بتاع ERPNext — اختاره واكتبه في مكان آمن (ده باسورد `Administrator`).
+**8** — افتح <http://localhost:8080> وسجّل بـ`Administrator` والباسورد اللي كتبته.
 
-وخليه شغال لحد ما يخلص. المتوقع في الآخر: `Success` أو سطور `Installing erpnext...` بتخلص.
+**9** — اتأكد إن التطبيقات مركبة:
 
-**خطوة 2.8** — افتح المتصفح على: <http://localhost:8080>
-
-المتوقع: صفحة دخول ERPNext. المستخدم `Administrator` والباسورد اللي كتبته في الخطوة 2.7.
-
-**خطوة 2.9** — للتأكد إن الموقع اتعمل فعلاً:
-
-```sh
+```bash
 docker compose -p frappe exec backend bench --site erp.local list-apps
 ```
 
-المتوقع: `frappe` و`erpnext`.
+المتوقع: `frappe` و `erpnext`.
 
 ---
 
-# الجزء الثالث: تعديلاتنا (لسه)
+# الجزء الأخير: تعديلاتنا (لسه)
 
-التعديلات بتتكتب في `CHANGES.md`. لما يبقى فيه كود، بيتحط في `apps.json` وبيتبني image خاص بالأمر الرسمي ده (من دوكس frappe_docker، قسم Build custom images):
+التعديلات بتتكتب في `CHANGES.md`. لما يبقى فيه كود، بيتحط في `apps.json` وبيتبني image خاص بالأمر الرسمي ده (من دوكس frappe_docker):
 
-```sh
+```bash
 docker build --no-cache --build-arg=FRAPPE_PATH=https://github.com/frappe/frappe --build-arg=FRAPPE_BRANCH=version-15 --secret=id=apps_json,src=apps.json --tag=custom:15 --file=images/layered/Containerfile .
 ```
 
-وبعدها في `custom.env` تحط `CUSTOM_IMAGE=custom` و`CUSTOM_TAG=15` و`PULL_POLICY=missing`، وتعيد خطوة 2.5 و2.6.
+وبعدها في `custom.env`: `CUSTOM_IMAGE=custom` و `CUSTOM_TAG=15` و `PULL_POLICY=missing`، وتعيد خطوتي 5 و6.
 
 ---
 
 # لو حاجة وقفت
 
-| المشكلة | الحل |
-| --- | --- |
-| `docker: command not found` | Docker Desktop مش شغال. افتحه واستنى أيقونة الحوت تبقى ثابتة |
-| `port is already allocated` على 8080 | فيه حاجة تانية واخدة البورت. غيّر البورت من `HTTP_PUBLISH_PORT` (أو من `docker-compose.yml` في الجزء الأول) |
-| الصفحة مش بتفتح بعد `up -d` | استنى شوية. أول تشغيل بياخد وقت. شوف `docker compose logs backend` |
-| `create-site` وقف بـerror | غالبًا قاعدة البيانات لسه مش جاهزة. `docker compose down` وبعدين `docker compose up -d` تاني |
-| نسيت باسورد Administrator | `docker compose exec backend bench --site frontend set-admin-password` |
-| عايز تبدأ من الأول خالص | `docker compose down -v` وبعدين `docker compose up -d` |
+| المشكلة | ويندوز | لينكس | ماك |
+| --- | --- | --- | --- |
+| `docker: command not found` | Docker Desktop مش شغال — افتحه | Docker مش متثبت أو مش بدأ: `sudo systemctl start docker` | افتح تطبيق Docker |
+| `permission denied` على docker | — | اخرج وادخل تاني بعد ل.11، أو `newgrp docker` | — |
+| `port is already allocated` | غيّر البورت في `docker-compose.yml` | نفس الكلام | نفس الكلام |
+| الصفحة مش بتفتح | استنى دقيقتين وشوف `docker compose logs backend` | نفس الكلام | نفس الكلام |
+| `create-site` وقف | `docker compose down` وبعدين `up -d` تاني | نفس الكلام | نفس الكلام |
+| نسيت باسورد Administrator | `docker compose exec backend bench --site frontend set-admin-password` | نفس الكلام | نفس الكلام |
 
 ---
 
 # المصادر الرسمية
 
-كل الأوامر فوق منقولة من دوكس frappe_docker الرسمي:
+**Docker:**
 
-- الـcompose بتاع الجزء الأول: `pwd.yml` في فرع `version-15` — <https://github.com/frappe/frappe_docker/blob/version-15/pwd.yml>
-- طريقة التركيب (Try it out): <https://github.com/frappe/frappe_docker/blob/version-15/README.md>
-- بناء الـcompose: `docs/02-setup/02-build-setup.md` — <https://github.com/frappe/frappe_docker/blob/version-15/docs/02-setup/02-build-setup.md>
-- تشغيل الخدمات وإنشاء الموقع: `docs/02-setup/03-start-setup.md` — <https://github.com/frappe/frappe_docker/blob/version-15/docs/02-setup/03-start-setup.md>
-- شرح متغيرات `custom.env`: `docs/02-setup/04-env-variables.md` — <https://github.com/frappe/frappe_docker/blob/version-15/docs/02-setup/04-env-variables.md>
-- صورة ERPNext على Docker Hub: <https://hub.docker.com/r/frappe/erpnext>
+- ويندوز — <https://docs.docker.com/desktop/setup/install/windows-install/>
+- ماك — <https://docs.docker.com/desktop/setup/install/mac-install/>
+- WSL — <https://learn.microsoft.com/en-us/windows/wsl/install>
+- إعدادات WSL — <https://learn.microsoft.com/en-us/windows/wsl/wsl-config>
+- Ubuntu — <https://docs.docker.com/engine/install/ubuntu/>
+- Debian — <https://docs.docker.com/engine/install/debian/>
+- Fedora — <https://docs.docker.com/engine/install/fedora/>
+- بعد التثبيت على لينكس — <https://docs.docker.com/engine/install/linux-postinstall/>
+
+**git:**
+
+- ويندوز — <https://git-scm.com/download/win>
+- ماك — <https://git-scm.com/downloads/mac>
+
+**frappe_docker:**
+
+- الـcompose بتاع الجزء الأول: `pwd.yml` فرع `version-15` — <https://github.com/frappe/frappe_docker/blob/version-15/pwd.yml>
+- بناء الـcompose: <https://github.com/frappe/frappe_docker/blob/version-15/docs/02-setup/02-build-setup.md>
+- تشغيل الخدمات وإنشاء الموقع: <https://github.com/frappe/frappe_docker/blob/version-15/docs/02-setup/03-start-setup.md>
+- شرح متغيرات `custom.env`: <https://github.com/frappe/frappe_docker/blob/version-15/docs/02-setup/04-env-variables.md>
+- صورة ERPNext: <https://hub.docker.com/r/frappe/erpnext>
