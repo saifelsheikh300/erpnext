@@ -1,14 +1,178 @@
+{0} units of Item {1} is not available in any of the warehouses. Other Pick Lists exist for this item.,{0} وحدة من السلعة {1} غير متاحة في أي من المخازن. توجد قوائم انتقاء أخرى لهذا السلعة.
+Additional Discount per Stock Unit,خصم إضافي لكل وحدة مخزون
+All Stock Ledger Entries and Serial and Batch Bundles of the selected vouchers will be cancelled and reposting will be queued. Continue?,سيتم إلغاء كل قيود دفتر المخزون وحزم الأرقام التسلسلية والدفعات للمستندات المحددة وستتم جدولة إعادة الترحيل. هل تريد المتابعة؟
+Allow Negative rates for Items,السماح بأسعار سالبة للسلع
+An error occured for certain Items while creating Material Requests based on Re-order level. Please rectify these issues :,حدث خطأ في بعض السلع أثناء إنشاء طلبات المواد بناءً على حد إعادة الطلب. يُرجى تصحيح هذه المشكلات:
+Auto Create Purchase Receipt,إنشاء إشعار استلام تلقائيًا
+Auto Insert Item Price If Missing,إدراج سعر السلعة تلقائيًا إن لم يكن موجودًا
+Auto Reserve Stock for Sales Order on Purchase,حجز المخزون تلقائيًا لأمر البيع عند الشراء
+Bill of Materials,قائمة المواد
+BOM Creator Item {0} does not exist,سلعة منشئ قائمة المواد {0} غير موجود
+Cancel Stock Ledger Entries,إلغاء قيود دفتر المخزون
+"Cannot find a default warehouse for item {0}. Please select one in the Update Items dialog, or set a default in the Item Master or in Stock Settings.",تعذّر العثور على مخزن افتراضي للسلعة {0}. يُرجى اختيار واحد في نافذة تحديث السلع، أو تعيين افتراضي في بيانات السلعة أو في إعدادات المخزون.
+Check Stock Ledger,مراجعة دفتر حركة المخزون
+Check Stock Ledger Report,مراجعة تقرير دفتر حركة المخزون
+Check Stock Projected Qty,الكمية المتوقعة للمخزون
+Closing Stock Balance,رصيد مخزون الإقفال
+Consumed Stock Items or Consumed Asset Items are mandatory for creating new composite asset,سلع المخزون المستهلكة أو سلع الأصول المستهلكة إلزامية لإنشاء أصل مركّب جديد
+Convert Item Description to Clean HTML in Transactions,تحويل وصف السلعة إلى HTML نظيف في العمليات
+Create a Fixed Asset Item,إنشاء سلعة أصل ثابت
+Create a Material Transfer Entry,إنشاء قيد تحويل مواد
+Create a new Item,إنشاء سلعة جديدة
+Create a Sales Item,إنشاء سلعة للبيع
+Create a Stock Entry,إنشاء حركة مخزون
+Create a Warehouse,إنشاء مستودع
+Create an Asset Item,إنشاء سلعة أصل
+Create an Item,إنشاء سلعة
+Create Raw Materials,إنشاء مواد خام
+Create your first Bill of Materials,إنشاء أول قائمة مواد
+Delete Accounting and Stock Ledger Entries on deletion of Transaction,حذف قيود دفتر الأستاذ والمخزون عند حذف العملية
+Delivery Note(s) created for the Pick List,تم إنشاء إشعار/إشعارات تسليم لقائمة الانتقاء
+"Difference Account must be a Asset/Liability type account (Temporary Opening), since this Stock Entry is an Opening Entry",حساب الفروق يجب أن يكون حسابًا من نوع أصل/التزام (افتتاحي مؤقت)، لأن قيد المخزون هذا قيد افتتاحي
+Disable Serial No And Batch Selector,تعطيل منتقي الرقم التسلسلي والدفعة
+Disabled Item {0} cannot be used in BOMs.,السلعة المعطّل {0} لا يمكن استخدامه في قوائم المواد.
+DuckDB Sync Item,سلعة مزامنة DuckDB
+Duplicate Closing Stock Balance,رصيد مخزون إقفال مكرر
+Enable Automatically Create New Batch when entering Opening Stock for a batched item.,تمكين إنشاء دفعة جديدة تلقائيًا عند إدخال المخزون الافتتاحي لسلعة بدفعات.
+Enable Stock Reservation,تمكين حجز المخزون
+FG Qty from Transferred Raw Materials,كمية المنتج التام من المواد الخام المحوّلة
+Finished Items,السلع التامة
+For Item {0} cannot be received more than {1} qty against the {2} {3},للسلعة {0} لا يمكن استلام أكثر من {1} كمية مقابل {2} {3}
+Generate Closing Stock Balance,إنشاء رصيد مخزون الإقفال
+Get Raw Materials for Purchase,جلب المواد الخام للشراء
+Get Raw Materials for Transfer,جلب المواد الخام للتحويل
+Get Scrap Items,جلب السلع التالفة
+Getting Scrap Items,جلب السلع التالفة
+Ignore Available Stock,تجاهل المخزون المتاح
+Introduction to Stock Entry,مقدمة عن حركة المخزون
+"Inventory, Warehouses, Analysis, and more.",المخزون والمخازن والتحليلات والمزيد.
+Is Scrap Item,سلعة تالف
+Item Alternative,السلعة البديلة
+Item Codification,ترميز السلع
+Item Group,مجموعة السلعة
+"Item is a product or a service offered by your company, or something you buy as a part of your supplies or raw materials",السلعة هي منتج أو خدمة تقدّمها شركتك، أو شيء تشتريه ضمن مستلزماتك أو موادك الخام
+Item Price,سعر السلعة
+Item Prices,أسعار السلع
+Item Shortage Report,تقرير نقص السلع
+Item Tax Template,قالب ضريبة السلعة
+Item Valuation,تقييم السلع
+Item Variants,السلع المتغيرة
+Item Wise Taxation,الضريبة حسب السلعة
+"Item, Customer, Supplier and Quotation",السلعة، العميل، المورّد وعرض السعر
+"Items are integral to everything you do in ERPNext - from billing, purchasing to managing inventory. Everything you buy or sell, whether it is a physical product or a service is an Item. Items can be stock, non-stock, variants, serialized, batched, assets, etc.",السلع أساس كل ما تفعله في ERPNext، من الفوترة والمشتريات إلى إدارة المخزون. كل ما تشتريه أو تبيعه، سواء كان منتجًا ماديًا أو خدمة، هو سلعة. والسلع قد تكون مخزنية أو غير مخزنية، أو متغيرة، أو مسلسلة، أو بدفعات، أو أصولًا، وغير ذلك.
+Items to Order and Receive,سلع مطلوب طلبها واستلامها
+Job Card Scrap Item,سلعة تالف من بطاقة العمل
+Let's Set Up the Stock Module.,نجهّز وحدة المخزون.
+Log the selling and buying rate of an Item,تسجيل سعر البيع والشراء للسلعة
+Manage Stock Movements,تسجيل حركات المخزون
 Material Issue,صرف بضاعة
 Material Receipt,استلام بضاعة
+Materials needs to be transferred to the work in progress warehouse for the job card {0},يجب تحويل المواد إلى مخزن الأعمال تحت التنفيذ من أجل بطاقة العمل {0}
+Missing Items,سلع مفقودة
+Not permitted to update Serial No,غير مسموح بتحديث الرقم التسلسلي
+Note: Please create Sales Orders from individual Quotations to select from among Alternative Items.,ملاحظة: يُرجى إنشاء أوامر البيع من عروض أسعار فردية للاختيار من بين السلع البديلة.
+Only a Stock Manager or System Manager can repair Stock Ledger Entries,فقط مدير المخزون أو مدير النظام يمكنه إصلاح قيود دفتر المخزون
+Over Transfer Allowance,سماحية تجاوز الكمية في التحويل
+Paid From and Paid To accounts must be different for an Internal Transfer.,"حسابا ""الدفع من"" و""الدفع إلى"" يجب أن يكونا مختلفين في التحويل الداخلي."
+Partially Reposted,أُعيد ترحيله جزئيًا
+Please enter Stock Items consumed during the Repair.,يُرجى إدخال سلع المخزون المستهلكة أثناء الإصلاح.
+Production Plan Sub-assembly Item,سلعة التجميعة الفرعية في خطة الإنتاج
+"Products, Raw Materials, BOM, Work Order, and more.",المنتجات والمواد الخام وقوائم المواد وأوامر العمل والمزيد.
+"Provide a list of allowed Doctypes for file uploads. Each line should contain one allowed Doctype. If unset, uploads to all doctypes are allowed. Example: <br>User<br>Item<br>Quotation",قدّم قائمة بأنواع المستندات المسموح بها لرفع الملفات. كل سطر يحتوي نوعًا واحدًا. إذا لم يُضبط، يُسمح بالرفع لكل الأنواع. مثال: <br>User<br>Item<br>Quotation
+Purchase an Asset Item,شراء سلعة أصل
+"Purchase Orders {0} have different currencies, taxes or discounts, so they cannot share one Purchase Receipt. Make one Subcontracting Receipt for each Purchase Order.",أوامر الشراء {0} لها عملات أو ضرائب أو خصومات مختلفة، لذا لا يمكنها مشاركة إشعار استلام واحد. أنشئ إشعار تصنيع لدى الغير لكل أمر شراء.
+Purchase Receipt,استلام مشتريات
+Purchase Receipt {0} is already made against Subcontracting Receipt {1},إشعار الاستلام {0} منشأ بالفعل مقابل إشعار التصنيع لدى الغير {1}
 Purpose,الغرض
+Raw Materials Consumption ,استهلاك المواد الخام 
+Raw Materials Warehouse,مخزن المواد الخام
+Regenerate Closing Stock Balance,إعادة إنشاء رصيد مخزون الإقفال
+Repost Accounting Ledger Settings,إعدادات إعادة ترحيل دفتر الأستاذ
 Repost Item Valuation,إعادة تقييم السلعة
+Reposted,أُعيد ترحيله
+Reposting {0} {1},إعادة ترحيل {0} {1}
+Reposting can be started only for submitted document.,يمكن بدء إعادة الترحيل للمستندات المعتمدة فقط.
+Reposting cannot be started when status is {0}.,لا يمكن بدء إعادة الترحيل عندما تكون الحالة {0}.
+Reposting is still in progress in background.,إعادة الترحيل لا تزال جارية في الخلفية.
+Reposting Status,حالة إعادة الترحيل
+Review Stock Settings,مراجعة إعدادات المخزون
+Row {0}: Item {1} is not the Finished Good of Purchase Order {2}.,الصف {0}: السلعة {1} ليس المنتج التام لأمر الشراء {2}.
+Row {0}: Item Tax template updated as per validity and rate applied,الصف {0}: تم تحديث قالب ضريبة السلعة حسب الصلاحية والسعر المطبق
+Row {0}: Please select an active and submitted BOM for Item {1}.,الصف {0}: يُرجى اختيار قائمة مواد نشطة ومعتمدة للسلعة {1}.
+Row {0}: Service Item {1} and its rate must match Purchase Order {2}.,الصف {0}: سلعة الخدمة {1} وسعره يجب أن يطابقا أمر الشراء {2}.
+Row {0}# Item {1} cannot be transferred more than {2} against {3} {4},الصف {0}# السلعة {1} لا يمكن تحويل أكثر من {2} مقابل {3} {4}
+Row #{0}: Cannot change the UOM or conversion factor of Item {1} after part of it was received or delivered.,الصف #{0}: لا يمكن تغيير وحدة القياس أو معامل التحويل للسلعة {1} بعد استلام أو تسليم جزء منه.
+"Row #{0}: Delivery of Item {1} is ensured by produced Serial No, but no Serial No is reserved against Sales Order {2}. Reserve the produced Serial Nos from the Sales Order.",الصف #{0}: تسليم السلعة {1} مضمون برقم تسلسلي منتج، لكن لا يوجد رقم تسلسلي محجوز مقابل أمر البيع {2}. احجز الأرقام التسلسلية المنتجة من أمر البيع.
+Row #{0}: Finished Good reference is mandatory for Scrap Item {1}.,الصف #{0}: مرجع المنتج التام إلزامي للسلعة التالف {1}.
+Row #{0}: Item {1} does not match the item of its schedule row,الصف #{0}: السلعة {1} لا يطابق سلعة صف الجدول الخاص به
+Row #{0}: Qty should be less than or equal to Available Qty to Reserve (Actual Qty - Reserved Qty) {1} for Iem {2} against Batch {3} in Warehouse {4}.,الصف #{0}: الكمية يجب أن تكون أقل من أو تساوي الكمية المتاحة للحجز (الكمية الفعلية - الكمية المحجوزة) {1} للسلعة {2} مقابل الدفعة {3} في المخزن {4}.
+Row #{0}: Quantity must be greater than 0 for Item {1},الصف #{0}: الكمية يجب أن تكون أكبر من 0 للسلعة {1}
+Row #{0}: Received Qty must be equal to Accepted + Rejected Qty for Item {1},الصف #{0}: الكمية المستلمة يجب أن تساوي الكمية المقبولة + المرفوضة للسلعة {1}
+Row #{0}: Rejected Qty cannot be set for Scrap Item {1}.,الصف #{0}: الكمية المرفوضة لا يمكن تعيينها للسلعة التالف {1}.
+Row #{0}: Scrap Item Qty cannot be zero,الصف #{0}: كمية السلعة التالف لا يمكن أن تكون صفرًا
+Row #{0}: Serial No {1} is not reserved against Sales Order {2}. Deliver only the Serial Nos produced and reserved for it.,الصف #{0}: الرقم التسلسلي {1} غير محجوز مقابل أمر البيع {2}. سلّم فقط الأرقام التسلسلية المنتجة والمحجوزة له.
+Row #{0}: Stock is not reserved for the Item {1} as its delivery is ensured based on the produced Serial Nos. Reserve the produced Serial Nos against the Sales Order after manufacture.,الصف #{0}: المخزون غير محجوز للسلعة {1} لأن تسليمه مضمون بالأرقام التسلسلية المنتجة. احجز الأرقام التسلسلية المنتجة مقابل أمر البيع بعد التصنيع.
+Sales Order Item {0} does not belong to {1},سلعة أمر البيع {0} لا ينتمي إلى {1}
+Scheduler is inactive. Reposting will only run once background jobs are processed.,المجدول غير نشط. ستجري إعادة الترحيل فقط بعد معالجة المهام الخلفية.
+Scrap Item Code,كود السلعة التالف
+Scrap Item Name,اسم السلعة التالف
+Serial & Batch Item Settings,إعدادات السلع ذات الأرقام التسلسلية والدفعات
 Serial No,رقم مسلسل
+Serial No {0} is already Delivered. You cannot use them again in Manufacture / Repack entry.,الرقم التسلسلي {0} تم تسليمه بالفعل. لا يمكن استخدامه مرة أخرى في قيد التصنيع / إعادة التعبئة.
+Serial No {0} is still in stock in Warehouse {1},الرقم التسلسلي {0} لا يزال في المخزون بالمخزن {1}
+"Serial No {0} was sold to Customer {1}, not {2}",الرقم التسلسلي {0} بيع للعميل {1} وليس {2}
+Serial No and Batch for Finished Good,الرقم التسلسلي والدفعة للمنتج التام
+Serial No and Batch Selector cannot be use when Use Serial / Batch Fields is enabled.,لا يمكن استخدام منتقي الرقم التسلسلي والدفعة عند تمكين حقول الأرقام التسلسلية / الدفعات.
+Serial No Not Reserved,الرقم التسلسلي غير محجوز
+Serial No status sync has been queued. Reload the report after a few minutes.,تمت جدولة مزامنة حالة الرقم التسلسلي. أعد تحميل التقرير بعد بضع دقائق.
+Serial Number Series is mandatory when entering Opening Stock for a serialized item.,سلسلة الأرقام التسلسلية إلزامية عند إدخال المخزون الافتتاحي لسلعة ذي رقم تسلسلي.
+Set Operating Cost / Scrap Items From Sub-assemblies,تعيين تكلفة التشغيل / السلع التالفة من التجميعات الفرعية
+Set up your Warehouse,إعداد المخزن
+Set Valuation Rate for Rejected Materials,تعيين سعر التقييم للمواد المرفوضة
+Setup a Warehouse,إنشاء مستودع
+Show Barcode Field in Stock Transactions,إظهار حقل الباركود في حركات المخزون
+Skip Available Sub Assembly Items,تخطي سلع التجميعات الفرعية المتاحة
 Source Warehouse,المستودع المصدر
+Stock Ageing,أعمار المخزون
+Stock and Account Value Comparison,مقارنة قيمة المخزون مع الحسابات
+Stock Consumed During Repair,المخزون المستهلك أثناء الإصلاح
+Stock Consumption Details,تفاصيل استهلاك المخزون
 Stock Entry,حركة مخزون
 Stock Entry Detail,تفاصيل حركة المخزون
 Stock Entry Type,نوع حركة المخزون
 Stock Ledger,دفتر حركة المخزون
+Stock Ledger Entries of Cancelled Vouchers,قيود دفتر المخزون للمستندات الملغاة
+Stock Ledger Entries of the selected vouchers have been cancelled and reposting has been queued.,تم إلغاء قيود دفتر المخزون للمستندات المحددة وتمت جدولة إعادة الترحيل.
+Stock Ledger report contains every submitted stock transaction. You can use filter to narrow down ledger entries.,تقرير دفتر المخزون يحتوي على كل حركة مخزون معتمدة. يمكنك استخدام عوامل التصفية لتضييق قيود الدفتر.
+Stock Opening Balance,الرصيد الافتتاحي للمخزون
 Stock Reconciliation,تسوية المخزون
+Stock Transactions,حركات المخزون
+Stock Transactions Settings,إعدادات حركات المخزون
+Stock UOM Quantity,الكمية بوحدة قياس المخزون
+Submit Subcontracting Receipt {0} before making a Purchase Receipt,اعتمد إشعار التصنيع لدى الغير {0} قبل إنشاء إشعار استلام
+Sum of Repair Cost and Value of Consumed Stock Items.,مجموع تكلفة الإصلاح وقيمة سلع المخزون المستهلكة.
+Supplier Warehouse mandatory for sub-contracted {0},مخزن المورّد إلزامي للتصنيع لدى الغير {0}
+Sync Serial No Status,مزامنة حالة الرقم التسلسلي
+Take a walk through Stock Settings,جولة سريعة في إعدادات المخزون
+Target Has Serial No,الهدف له رقم تسلسلي
+Target Item Name,اسم السلعة المستهدف
+Target Serial No,الرقم التسلسلي المستهدف
 Target Warehouse,المستودع الهدف
+"The following Items, having Putaway Rules, could not be accomodated:",السلع التالية، التي لها قواعد تخصيص المواقع، لم يمكن استيعابها:
+The Stock Module is all set up!,وحدة المخزون جاهزة بالكامل!
+This will update the warehouse and status of Serial Nos counted in {0} to match the stock ledger. Continue?,سيؤدي هذا إلى تحديث المخزن وحالة الأرقام التسلسلية المعدودة في {0} لتطابق دفتر المخزون. هل تريد المتابعة؟
+Total Consumed Material Cost,إجمالي تكلفة المواد المستهلكة
+Total Stock Value,إجمالي قيمة المخزون
+Total Warehouses,إجمالي المستودعات
+Track Material Request,تتبع طلب المواد
 Transfer,تحويل بين المستودعات
+Unable to Repost Accounting Ledger,تعذّر إعادة ترحيل دفتر الأستاذ
+Update Stock Opening Balance,تحديث الرصيد الافتتاحي للمخزون
+Validate Material Transfer Warehouses,التحقق من مخازن تحويل المواد
+View Warehouses,عرض المخازن
 Warehouse,مستودع
+Warehouse Wise Stock Balance,رصيد المخزون حسب المستودع
+Warehouse wise Stock Value,قيمة المخزون حسب المخزن
+"While making a Purchase Receipt or Purchase Invoice from a Purchase Order, use the exchange rate on its posting date rather than inheriting it from the Purchase Order.",عند إنشاء إشعار استلام أو فاتورة شراء من أمر شراء، استخدم سعر الصرف في تاريخ الترحيل بدلًا من وراثته من أمر الشراء.
+You are not permitted to repair the Stock Ledger Entries of {0} {1},غير مسموح لك بإصلاح قيود دفتر المخزون لـ {0} {1}
+You have entered a duplicate Delivery Note on Row,أدخلت إشعار تسليم مكررًا في الصف
