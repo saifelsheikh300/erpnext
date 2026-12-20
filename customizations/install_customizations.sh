@@ -28,7 +28,7 @@ bench --site "$SITE" set-config server_script_enabled 1
 
 say "2/6 plex_theme app (Arabic font)"
 if [ ! -d "$BENCH_DIR/apps/plex_theme" ]; then
-  bench get-app "$HERE/apps/plex_theme"
+  cp -r "$HERE/apps/plex_theme" "$BENCH_DIR/apps/plex_theme"; rm -rf "$BENCH_DIR/apps/plex_theme/.git"; uv pip install -e apps/plex_theme --python env/bin/python; grep -qx plex_theme sites/apps.txt || echo plex_theme >> sites/apps.txt
 else
   echo "apps/plex_theme already there - not downloading it again"
 fi
