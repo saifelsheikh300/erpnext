@@ -32,7 +32,7 @@ if [ ! -d "$BENCH_DIR/apps/plex_theme" ]; then
 else
   echo "apps/plex_theme already there - not downloading it again"
 fi
-if ! bench --site "$SITE" list-apps | grep -qx plex_theme; then
+if ! bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx plex_theme; then
   bench --site "$SITE" install-app plex_theme
 else
   echo "plex_theme already installed on $SITE"
