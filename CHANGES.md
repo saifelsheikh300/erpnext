@@ -56,3 +56,6 @@ ERPNext v15 فيه ترجمة عربية جاهزة، بس ناقصة في حت�
 
 ## Item codes
 main(2)+sub(2)+serial(4) e.g. 01010001; field custom_item_group_code; scripts: Item Code Auto Hierarchical (server) + Item Code Auto From Group (client); needs server_script_enabled=1
+
+## Item code mode switch
+Stock Settings.custom_item_code_mode = Hierarchical (default) or Plain. Hierarchical = main(2)+sub(2)+serial(4); Plain = 4-digit serial only. Both scripts read it.
