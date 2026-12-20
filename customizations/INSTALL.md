@@ -256,5 +256,7 @@ bash ~/erpnext/customizations/install_customizations.sh site1.local ~/frappe/fra
 
 ## حالة التحقق
 
-- اتجرب على الموقع الشغال (فيه بيانات) — شغال.
-- **لسه ما اتجربش على تثبيت جديد من الصفر بعد التعديل الأخير** (إنشاء المجموعات بالأسماء الإنجليزية + فحص `check()`). أول تشغيل على نسخة جديدة لازم يتعمل قدامك مرة واحدة، وتتأكد إن `groups_without_code` فاضية.
+- تم تشغيل السكربت كاملًا (`install_customizations.sh`) على تثبيت جديد تمامًا في بيئة اختبار منفصلة (bench جديد + سايت جديد)، وانتهى بنجاح حتى الخطوة 6/6.
+- نتيجة `plex_theme.setup.check` بعد التشغيل: كل الفحوص true، و`groups_without_code` فارغة، والرموز: Products 01، Services 02، Raw Material 03، Sub Assemblies 04، Consumables 05.
+- إعادة تشغيل السكربت مرة ثانية لم تنشئ مجموعات جديدة ولم تغيّر أي رمز (`created: []`، `coded: []`)، أي أن السكربت idempotent.
+- ما لم يُختبر بعد: التثبيت الكامل من صفر على سيرفر Ubuntu جديد عبر `install-bench-ubuntu.sh`، وقسم النسخ الاحتياطي على Google Drive (لا يزال قيد التجهيز).
