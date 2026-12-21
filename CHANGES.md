@@ -53,6 +53,7 @@ ERPNext v15 فيه ترجمة عربية جاهزة، بس ناقصة في حت�
 | — | الواجهة العربية | — | لسه |
 | — | الوضع الليلي | — | لسه |
 | — | حقول الضريبة المصرية | — | لسه |
+| 2026-12-21 | EasyOrders bridge: طلبات المتجر تتحول Sales Order/Invoice، دفع COD، دفع مخزون، لوج | `customizations/apps/easyorders_bridge/` `customizations/install_easyorders_bridge.sh` `SETUP.md` | الكود جاهز — محتاج مفاتيح المتجر واختبار على متجر حقيقي |
 
 ## Item codes
 main(2)+sub(2)+serial(4) e.g. 01010001; field custom_item_group_code; scripts: Item Code Auto Hierarchical (server) + Item Code Auto From Group (client); needs server_script_enabled=1
@@ -62,3 +63,13 @@ Stock Settings.custom_item_code_mode = Hierarchical (default) or Plain. Hierarch
 
 ## Arabic stock translations
 customizations/translations/stock_fixes_ar.csv = site-level Arabic translations for stock terms (source,translated). Apply as Translation records (language ar).
+
+## EasyOrders bridge
+app: customizations/apps/easyorders_bridge (Frappe app, module "EasyOrders Bridge")
+webhook: POST /api/method/easyorders_bridge.api.webhook — HMAC-SHA256 over "<X-EO-Timestamp>.<raw body>" with the client secret, 5-minute window, event_id dedupe, work in a background job
+docs: the event carries resource_id only, so the order is read with GET /orders/{id}
+order -> Sales Order or Sales Invoice (setting), customer matched by phone tail, item matched by product/variant SKU
+COD paid order -> Payment Entry (Receive) against the document; skipped unless payment_method is in cod_payment_methods
+stock: Bin actual_qty vs the product quantity read from the API, pushed as delta with an Idempotency-Key kept on the row
+OAuth: authorization code + PKCE; the authorize host is a settings field because the docs only say DASHBOARD-HOST
+not wired yet: tracking number (no field on the order; the note endpoint is ready), pushing ERPNext status back to the store

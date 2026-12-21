@@ -1,0 +1,285 @@
+{
+ "actions": [],
+ "creation": "2026-12-21 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "sb_connection",
+  "base_url",
+  "authorize_base_url",
+  "client_id",
+  "client_secret",
+  "redirect_uri",
+  "cb_connect",
+  "connect_easyorders",
+  "test_connection",
+  "access_token",
+  "refresh_token",
+  "token_expires_at",
+  "store_id",
+  "granted_scope",
+  "webhook_secret",
+  "webhook_url",
+  "sb_documents",
+  "mode",
+  "company",
+  "currency",
+  "warehouse",
+  "price_list",
+  "customer_group",
+  "territory",
+  "auto_submit",
+  "cancel_documents_on_cancel",
+  "cod_account",
+  "cod_payment_methods",
+  "shipping_account",
+  "sb_stock",
+  "push_stock",
+  "max_items_per_run",
+  "sb_status",
+  "last_error"
+ ],
+ "fields": [
+  {
+   "default": "0",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "مفعّل"
+  },
+  {
+   "fieldname": "sb_connection",
+   "fieldtype": "Section Break",
+   "label": "الاتصال بـ EasyOrders"
+  },
+  {
+   "default": "https://api.easy-orders.net/api/partners-apps/v1",
+   "description": "عنوان الـ Admin API. سيبه زي ما هو إلا لو EasyOrders قالت غير كده.",
+   "fieldname": "base_url",
+   "fieldtype": "Data",
+   "label": "Base URL",
+   "reqd": 1
+  },
+  {
+   "description": "صفحة الموافقة (authorize). دوكس EasyOrders بتكتبها DASHBOARD-HOST وما بتقولش الدومين — خد العنوان من بوابة المطورين عندك والصقه هنا كامل.",
+   "fieldname": "authorize_base_url",
+   "fieldtype": "Data",
+   "label": "Authorize URL"
+  },
+  {
+   "description": "من بوابة المطورين: eo_cid_...",
+   "fieldname": "client_id",
+   "fieldtype": "Data",
+   "label": "Client ID"
+  },
+  {
+   "description": "بيتخزن مشفّر. نفس الـ secret هو مفتاح توقيع الـ webhooks.",
+   "fieldname": "client_secret",
+   "fieldtype": "Password",
+   "label": "Client Secret"
+  },
+  {
+   "description": "لازم يطابق واحد من الـ Redirect URLs المسجلة في التطبيق بالحرف. الافتراضي: /api/method/easyorders_bridge.api.oauth_callback",
+   "fieldname": "redirect_uri",
+   "fieldtype": "Data",
+   "label": "Redirect URI"
+  },
+  {
+   "fieldname": "cb_connect",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "connect_easyorders",
+   "fieldtype": "Button",
+   "label": "اربط EasyOrders"
+  },
+  {
+   "fieldname": "test_connection",
+   "fieldtype": "Button",
+   "label": "اختبر الاتصال"
+  },
+  {
+   "fieldname": "access_token",
+   "fieldtype": "Password",
+   "label": "Access Token",
+   "read_only": 1
+  },
+  {
+   "fieldname": "refresh_token",
+   "fieldtype": "Password",
+   "label": "Refresh Token",
+   "read_only": 1
+  },
+  {
+   "fieldname": "token_expires_at",
+   "fieldtype": "Datetime",
+   "label": "التوكن بينتهي في",
+   "read_only": 1
+  },
+  {
+   "fieldname": "store_id",
+   "fieldtype": "Data",
+   "label": "Store ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "granted_scope",
+   "fieldtype": "Small Text",
+   "label": "الصلاحيات الممنوحة",
+   "read_only": 1
+  },
+  {
+   "description": "لو سيبته فاضي، التوقيع بيتحقق بالـ client secret (وده اللي EasyOrders بتعمله).",
+   "fieldname": "webhook_secret",
+   "fieldtype": "Password",
+   "label": "Webhook Secret"
+  },
+  {
+   "description": "ده العنوان اللي تحطه في بوابة EasyOrders في إعدادات الـ webhooks (لازم https واسم دومين).",
+   "fieldname": "webhook_url",
+   "fieldtype": "Data",
+   "label": "Webhook URL",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_documents",
+   "fieldtype": "Section Break",
+   "label": "المستندات والحسابات"
+  },
+  {
+   "default": "Sales Order",
+   "fieldname": "mode",
+   "fieldtype": "Select",
+   "label": "نوع المستند",
+   "options": "Sales Order\nSales Invoice",
+   "reqd": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "الشركة",
+   "options": "Company"
+  },
+  {
+   "default": "EGP",
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "العملة",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "المخزن",
+   "options": "Warehouse"
+  },
+  {
+   "fieldname": "price_list",
+   "fieldtype": "Link",
+   "label": "قائمة الأسعار",
+   "options": "Price List"
+  },
+  {
+   "fieldname": "customer_group",
+   "fieldtype": "Link",
+   "label": "مجموعة العملاء",
+   "options": "Customer Group"
+  },
+  {
+   "fieldname": "territory",
+   "fieldtype": "Link",
+   "label": "المنطقة",
+   "options": "Territory"
+  },
+  {
+   "default": "1",
+   "description": "لو مقفول، المستند بيتعمل كمسودة وسيبقى عليك ترحّله بنفسك.",
+   "fieldname": "auto_submit",
+   "fieldtype": "Check",
+   "label": "رحّل المستند تلقائيًا"
+  },
+  {
+   "default": "0",
+   "description": "مقفول افتراضيًا: إلغاء طلب في المتجر مش بيلغي المستند في ERPNext، بيتسجل في اللوج بس.",
+   "fieldname": "cancel_documents_on_cancel",
+   "fieldtype": "Check",
+   "label": "الغي المستند لما الطلب يتلغي"
+  },
+  {
+   "description": "الحساب اللي بيتقبض فيه فلوس الدفع عند الاستلام.",
+   "fieldname": "cod_account",
+   "fieldtype": "Link",
+   "label": "حساب الدفع عند الاستلام",
+   "options": "Account"
+  },
+  {
+   "default": "cod",
+   "description": "مفاتيح طرق الدفع في EasyOrders اللي معناها دفع عند الاستلام، بينهم فاصلة.",
+   "fieldname": "cod_payment_methods",
+   "fieldtype": "Data",
+   "label": "طرق الدفع COD"
+  },
+  {
+   "description": "حساب الشحن اللي بيتحط عليه مصاريف الشحن الجاية من المتجر.",
+   "fieldname": "shipping_account",
+   "fieldtype": "Link",
+   "label": "حساب الشحن",
+   "options": "Account"
+  },
+  {
+   "fieldname": "sb_stock",
+   "fieldtype": "Section Break",
+   "label": "دفع المخزون"
+  },
+  {
+   "default": "1",
+   "description": "بعد كل حركة مخزون على المخزن اللي فوق، وبشكل دوري كل ربع ساعة، بنبعت الفرق لـ EasyOrders.",
+   "fieldname": "push_stock",
+   "fieldtype": "Check",
+   "label": "ابعت المخزون لـ EasyOrders"
+  },
+  {
+   "default": "100",
+   "fieldname": "max_items_per_run",
+   "fieldtype": "Int",
+   "label": "أقصى عدد أصناف في الدورة"
+  },
+  {
+   "fieldname": "sb_status",
+   "fieldtype": "Section Break",
+   "label": "الحالة"
+  },
+  {
+   "fieldname": "last_error",
+   "fieldtype": "Small Text",
+   "label": "آخر خطأ",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-21 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EasyOrders Bridge",
+ "name": "EasyOrders Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

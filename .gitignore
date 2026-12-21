@@ -1,2 +1,4 @@
 frappe-bench/
 *.log
+__pycache__/
+*.pyc

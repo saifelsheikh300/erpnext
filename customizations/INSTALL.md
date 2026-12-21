@@ -14,6 +14,8 @@
 | `customizations/apps/plex_theme/` | تطبيق Frappe صغير، وظيفته الخط العربي |
 | `customizations/item-codes/` | السكربتات اللي بتولّد كود الصنف (سيرفر + كلاينت) |
 | `customizations/translations/` | الترجمة العربية وتسميات كروت المخزون |
+| `customizations/apps/easyorders_bridge/` | تطبيق ربط متجر EasyOrders (اختياري — قسم 6 في SETUP.md) |
+| `customizations/install_easyorders_bridge.sh` | سكربت تركيب تطبيق EasyOrders على الموقع |
 | `install-bench-ubuntu.sh` | تركيب ERPNext نفسه من الصفر على أوبونتو |
 | `SETUP.md` | مسارات التركيب التانية (ويندوز/ماك/Docker) |
 
@@ -213,6 +215,20 @@ bench --site site1.local execute plex_theme.permissions.run --kwargs '{"dry_run"
 - **العملة والبلد:** `EGP` و`Egypt` بيتحددوا في معالج الإعداد (setup wizard) أول ما تعمل الشركة الأولى.
 - **إعدادات الحسابات:** مفيش أي حاجة متظبطة فيها يدوي.
 - **الأدوار والصلاحيات:** مفيش دور مخصص عندنا. فيه 23 صف Custom DocPerm على الموقع الشغال، كلهم بأدوار ERPNext الأصلية (System Manager, Stock Manager, Sales Manager, Accounts Manager, Purchase Manager, Purchase User)، ومفيش حاجة منهم مرتبطة بدور من عندنا.
+
+---
+
+## خطوة 9 — (اختياري) ربط EasyOrders
+
+لو عندك متجر EasyOrders وعايز طلباته تتحول مستندات في ERPNext، فيه تطبيق تاني في الريبو اسمه `easyorders_bridge`:
+
+```bash
+bash ~/erpnext/customizations/install_easyorders_bridge.sh site1.local ~/frappe/frappe-bench
+```
+
+الشرح الكامل — المفاتيح، الـ webhook، وإزاي تجربه بـ curl وتوقيع — في [SETUP.md](../SETUP.md) قسم **6) ربط EasyOrders**.
+
+شكل النجاح: بعد الأمر تلاقي شاشة `EasyOrders Settings` في ERPNext، واللوج في `EasyOrders Log`.
 
 ---
 

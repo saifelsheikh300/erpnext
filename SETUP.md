@@ -333,7 +333,170 @@ docker compose -f docker-compose.yml up -d
 
 ---
 
-## 6) المصادر
+## 6) ربط EasyOrders (اختياري)
+
+القسم ده بيوصّل متجر EasyOrders بـ ERPNext: الطلب الجديد بيتحول **Sales Order** أو **Sales Invoice** (حسب الإعداد)، الدفع عند الاستلام بيتحول **Payment Entry**، والمخزون بيتدفع لـ EasyOrders بعد كل حركة.
+
+الكود كله في `customizations/apps/easyorders_bridge/`. **مفيش أي مفتاح أو سر جوه الملفات** — المفاتيح كلها في شاشة الإعدادات على السيرفر، وبتتخزن مشفّرة.
+
+### 6.1 تركيب التطبيق
+
+بعد ما تكون ركّبت ERPNext (الخطوة 9 فوق) وعندك bench وموقع شغال، أمر واحد من جوه الريبو:
+
+```bash
+bash customizations/install_easyorders_bridge.sh site1.local
+```
+
+السكربت بيعمل أربع حاجات، وكل واحدة بتقول شكل النجاح:
+
+| الخطوة | إيه اللي بيحصل | شكل النجاح |
+|---|---|---|
+| 1 | بينسخ التطبيق في `apps/easyorders_bridge` ويثبّته في بيئة الـ bench | `Successfully installed easyorders_bridge` |
+| 2 | `bench install-app easyorders_bridge` (بيعمل migrate ويكوّن الجداول) | `Installing easyorders_bridge...` |
+| 3 | `bench build` + `clear-cache` | `Done building assets` |
+| 4 | يتأكد إن الـ scheduler شغال (عليه دفع المخزون الدوري) | `Scheduler is enabled` |
+
+لو حابب تعملها بإيدك بدل السكربت:
+
+```bash
+cd ~/frappe/frappe-bench
+cp -r /path/to/erpnext/customizations/apps/easyorders_bridge apps/easyorders_bridge
+uv pip install -e apps/easyorders_bridge --python env/bin/python
+echo easyorders_bridge >> sites/apps.txt
+bench --site site1.local install-app easyorders_bridge
+bench build --app easyorders_bridge
+bench --site site1.local clear-cache
+bench --site site1.local enable-scheduler
+```
+
+بعد التركيب هتلاقي ٤ شاشات جديدة:
+
+| الشاشة | إيه فيها |
+|---|---|
+| `EasyOrders Settings` | المفاتيح والإعدادات (شاشة واحدة) |
+| `EasyOrders Order` | جدول الربط: كل طلب متجر ↔ المستند بتاعه (وده اللي بيمنع التكرار) |
+| `EasyOrders Item Map` | جدول الربط: كل صنف ↔ منتج/نسخة EasyOrders |
+| `EasyOrders Log` | كل نداء داخلي أو خارجي، بالطلب والرد والخطأ |
+
+### 6.2 المفاتيح من بوابة EasyOrders
+
+1. افتح بوابة المطورين عند EasyOrders واعمل تطبيق (App).
+2. خد منه `client_id` (بيبدأ بـ `eo_cid_`) و`client_secret` (بيبدأ بـ `eo_sec_` — بيظهر مرة واحدة).
+3. سجّل Redirect URL في التطبيق. على سيرفر حقيقي:
+
+```
+https://erp.example.com/api/method/easyorders_bridge.api.oauth_callback
+```
+
+وانت بتطوّر على جهازك مسموح `http://localhost:8000/api/method/easyorders_bridge.api.oauth_callback`.
+
+4. افتح `/app/easyorders-settings` في ERPNext وحط:
+   - **Client ID** و **Client Secret**
+   - **Redirect URI** — نفس اللي سجلته بالحرف
+   - **Authorize URL** — عنوان صفحة الموافقة من بوابة المطورين
+
+> **نقطة مش واضحة في دوكس EasyOrders:** الدوكس بتكتب عنوان صفحة الموافقة كـ `https://DASHBOARD-HOST/oauth/authorize` وما بتقولش الدومين. عشان كده العنوان حقل في الإعدادات مش قيمة ثابتة في الكود. خده من بوابة المطورين والصقه زي ما هو.
+
+### 6.3 ربط المتجر
+
+من نفس الشاشة اضغط **«اربط EasyOrders»** — هيفتح صفحة الموافقة على EasyOrders، توافق من حساب المتجر، وترجع تاني للإعدادات والتوكن محفوظ لوحده.
+
+بعدها اضغط **«اختبر الاتصال»**: لو ظهر «EasyOrders ردّت» يبقى التوكن شغال. التوكن بيقعد ساعة وبيتجدد لوحده بالـ refresh token، والـ refresh محمي بقفل عشان اتنين ما يجددوش في نفس اللحظة (EasyOrders بتلغي التركيب كله لو الـ refresh token اتستخدم مرتين).
+
+### 6.4 إعدادات لازم تتحدد قبل أول طلب
+
+| الحقل | ليه |
+|---|---|
+| **نوع المستند** | `Sales Order` أو `Sales Invoice` — ده القرار بتاعك |
+| **الشركة** و**المخزن** | المستند بيتعمل عليهم، والمخزون بيتقرأ من المخزن ده |
+| **العملة** | لازم نفس عملة المتجر |
+| **قائمة الأسعار** | اختياري — الأسعار بتيجي من الطلب نفسه |
+| **مجموعة العملاء** و**المنطقة** | بيتحددوا على العميل الجديد |
+| **حساب الدفع عند الاستلام** | الحساب اللي بتتقبض فيه الفلوس (مثلاً النقدية) |
+| **طرق الدفع COD** | مفاتيح طرق الدفع اللي معناها دفع عند الاستلام، الافتراضي `cod` |
+| **حساب الشحن** | مصاريف الشحن بتيجي من المتجر وبتتحط عليه |
+| **رحّل المستند تلقائيًا** | لو مقفول، المستند بيفضل مسودة |
+| **الغي المستند لما الطلب يتلغي** | مقفول افتراضيًا — الإلغاء بيتسجل في اللوج بس |
+| **ابعت المخزون لـ EasyOrders** | تشغيل/إيقاف دفع المخزون |
+
+### 6.5 الـ Webhook
+
+بعد ما تحفظ وفيه «مفعّل»، الحقل **Webhook URL** بيظهر في الإعدادات بالشكل ده:
+
+```
+https://erp.example.com/api/method/easyorders_bridge.api.webhook
+```
+
+حطه في بوابة EasyOrders في إعدادات الـ webhooks، ومعاه الـ topics دي:
+
+- `orders/created` — طلب جديد
+- `orders/updated` — تغيّر حالة الطلب أو الدفع
+
+التوقيع بيبقى **HMAC-SHA256 على `<X-EO-Timestamp>.<raw body>` بمفتاح الـ client secret**، والكود بيتحقق منه قبل أي حاجة، وبيرفض أي توقيع أقدم من ٥ دقايق، وبيتجاهل `event_id` اتشغل قبل كده.
+
+الحدث نفسه **مش بيجيب بيانات الطلب** — بيجيب `resource_id` بس، والكود بيروح يقرأ الطلب من الـ API. عشان كده محتاج توكن شغال، مش توقيع بس.
+
+> **مهم:** EasyOrders بتبعت على https باسم دومين، مش `localhost` ومش IP. لو النظام على جهازك، المتجر مش هيعرف يوصلك — اختبر بـ curl (تحت) أو حط السيرفر ورا نفق https.
+
+### 6.6 تجربة محلية بـ curl وتوقيع
+
+الاختبار ده بيدّي نفس شكل الطلب اللي EasyOrders بتبعته بالظبط.
+
+```bash
+BODY='{"event_id":"test-1","topic":"orders/updated","store_id":"store-test","resource_id":"<order-id-من-متجرك>","occurred_at":"2026-12-21T10:00:00Z"}'
+TS=$(date +%s)
+SECRET='<client secret>'
+SIG=$(python3 -c "import hmac,hashlib,sys;print(hmac.new(sys.argv[1].encode(), sys.argv[2].encode()+b'.'+sys.argv[3].encode(), hashlib.sha256).hexdigest())" "$SECRET" "$TS" "$BODY")
+curl -i -X POST "http://localhost:8000/api/method/easyorders_bridge.api.webhook" \
+  -H "Content-Type: application/json" \
+  -H "X-EO-Topic: orders/updated" \
+  -H "X-EO-Event-Id: test-1" \
+  -H "X-EO-Timestamp: $TS" \
+  -H "X-EO-Signature: $SIG" \
+  --data-binary "$BODY"
+```
+
+شكل النجاح: `HTTP/1.1 200` والرد `{"message":{"ok":true}}`.
+
+جرّب تلات حاجات بعد كده:
+
+| التجربة | اللي تعمله | اللي المفروض تشوفه |
+|---|---|---|
+| نفس الحدث تاني | نفس الأمر بالظبط | `{"message":{"ok":true,"skipped":"duplicate"}}` — مفيش مستند تاني |
+| توقيع غلط | غيّر حرف في `$SIG` | `HTTP/1.1 401` و`{"message":{"ok":false,"error":"invalid_signature"}}` |
+| جسم متغيّر بتوقيع قديم | عدّل `BODY` وسيب `$SIG` | `401` برضه |
+
+الطلب اللي بيتبعت في الخلفية بيتسجل في `EasyOrders Log` — لو الـ `resource_id` مش موجود في المتجر هتلاقي صف فيه الخطأ، وده المتوقع في تجربة بتوقيع صح وطلب وهمي.
+
+وعشان تجرب على طلب حقيقي من غير ما تستنى webhook:
+
+```bash
+bench --site site1.local execute easyorders_bridge.api.sync_order --kwargs '{"easyorders_order_id": "7d2e4b91-3c5a-4f80-b6e1-a9c0d8f27354"}'
+```
+
+### 6.7 لو حاجة مشيت غلط
+
+| العرض | السبب والعلاج |
+|---|---|
+| `401 invalid_signature` | الـ secret اللي في الإعدادات مش نفس اللي في EasyOrders، أو الساعة على السيرفر مظبوطة غلط (أكتر من ٥ دقايق فرق) |
+| `مفيش access token` | اضغط «اربط EasyOrders» تاني، أو الـ refresh token انتهى (٣٠ يوم) |
+| `مفيش صنف في ERPNext بالـ SKU` | الـ SKU في EasyOrders مش موجود كـ `Item Code` ولا `Barcode` في ERPNext |
+| `الطلب فيه شحن ومفيش حساب شحن` | حدد **حساب الشحن** في الإعدادات |
+| المخزون مش بيتحرك | اتأكد إن الصنف `is_stock_item`، وإن الحركة على نفس المخزن اللي في الإعدادات، وإن الـ scheduler شغال |
+| كل حاجة باينة تمام بس مفيش مستند | ابص `EasyOrders Log` — كل خطأ هناك بالرسالة الكاملة |
+
+### 6.8 حاجات مش واضحة في دوكس EasyOrders (متعمّد إنها TODO)
+
+1. **عنوان صفحة الموافقة** — الدوكس بتكتب `DASHBOARD-HOST` من غير دومين. عشان كده هو حقل في الإعدادات.
+2. **«API key بسيط من الداشبورد»** — الدوكس بتاعة المطورين ما بتذكرش أي مفتاح بسيط للـ Admin API، كلها OAuth 2.0 + PKCE. الكود بيعمل OAuth بس. لو EasyOrders عندها مفتاح بسيط فعلاً، مكانه هنا كخيار تالت في الإعدادات.
+3. **مطابقة أصناف النسخ (variants) بالـ SKU** — فلتر المنتجات في الـ API بياخد `sku` و`external_sku` على مستوى المنتج، مش النسخة. فالصنف اللي الـ SKU بتاعه لنسخة بيتعمل له صف في `EasyOrders Item Map` بإيدك مرة واحدة.
+4. **رقم التتبع (tracking)** — مفيش حقل ليه على الطلب في الـ API؛ الدوكس بتقول بيتكتب في note. الدالة `add_order_note` موجودة في الكود وجاهزة، بس مفيش حدث بيربطها لحد ما نعرف التتبع جاي منين.
+5. **تحديث الحالة من ERPNext لـ EasyOrders** — الكود بيقرأ الحالة من المتجر، مش بيبعتها. لو عايز العكس، ده شغل تاني (فيه `set_order_status` و`set_payment_status` جاهزين).
+6. **مصالحة الطلبات القديمة** — `GET /orders` بيرجع آخر ١٤ يوم وبحد أقصى ٥٠٠ طلب. المصالحة الكاملة محتاجة قراءة بالـ id، مش بالليستة.
+
+---
+
+## 7) المصادر
 
 - متطلبات التركيب وأوامر Ubuntu و macOS: https://docs.frappe.io/framework/v15/user/en/installation
 - إنشاء bench و`bench start` وبورت 8000: https://docs.frappe.io/framework/user/en/tutorial/install-and-setup-bench

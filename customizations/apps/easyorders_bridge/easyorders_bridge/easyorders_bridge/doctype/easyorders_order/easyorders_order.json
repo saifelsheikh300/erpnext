@@ -1,0 +1,127 @@
+{
+ "actions": [],
+ "autoname": "field:easyorders_order_id",
+ "creation": "2026-12-21 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "easyorders_order_id",
+  "easyorders_number",
+  "status",
+  "payment_status",
+  "payment_method",
+  "sb_document",
+  "document_type",
+  "document_name",
+  "customer",
+  "grand_total",
+  "last_synced_at",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "easyorders_order_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "EasyOrders Order ID",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "easyorders_number",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "رقم الطلب في المتجر",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "حالة الطلب",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment_status",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "حالة الدفع",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment_method",
+   "fieldtype": "Data",
+   "label": "طريقة الدفع",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_document",
+   "fieldtype": "Section Break",
+   "label": "المستند في ERPNext"
+  },
+  {
+   "fieldname": "document_type",
+   "fieldtype": "Link",
+   "label": "نوع المستند",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "document_name",
+   "fieldtype": "Dynamic Link",
+   "in_list_view": 1,
+   "label": "المستند",
+   "options": "document_type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "العميل",
+   "options": "Customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "grand_total",
+   "fieldtype": "Currency",
+   "label": "الإجمالي",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_synced_at",
+   "fieldtype": "Datetime",
+   "label": "آخر مزامنة",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "ملاحظات",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-21 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EasyOrders Bridge",
+ "name": "EasyOrders Order",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

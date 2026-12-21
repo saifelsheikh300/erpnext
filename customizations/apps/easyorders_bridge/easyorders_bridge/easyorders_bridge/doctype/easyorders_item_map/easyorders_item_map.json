@@ -1,0 +1,98 @@
+{
+ "actions": [],
+ "autoname": "field:item_code",
+ "creation": "2026-12-21 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item_code",
+  "easyorders_product_id",
+  "easyorders_variant_id",
+  "easyorders_sku",
+  "last_pushed_qty",
+  "last_push_at",
+  "pending_idempotency_key",
+  "last_error"
+ ],
+ "fields": [
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "الصنف",
+   "options": "Item",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "easyorders_product_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "EasyOrders Product ID",
+   "reqd": 1
+  },
+  {
+   "description": "سيبها فاضية لو المنتج نفسه (مش نسخة) هو اللي في المتجر.",
+   "fieldname": "easyorders_variant_id",
+   "fieldtype": "Data",
+   "label": "EasyOrders Variant ID"
+  },
+  {
+   "fieldname": "easyorders_sku",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "SKU",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_pushed_qty",
+   "fieldtype": "Float",
+   "label": "آخر كمية اتبعتت",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_push_at",
+   "fieldtype": "Datetime",
+   "label": "آخر دفع",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pending_idempotency_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Pending Idempotency Key",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_error",
+   "fieldtype": "Small Text",
+   "label": "آخر خطأ",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-21 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EasyOrders Bridge",
+ "name": "EasyOrders Item Map",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
