@@ -180,6 +180,9 @@ def google_drive_redirect_uri():
 		callback_method = None
 	return {
 		"site_url": frappe.utils.get_url(),
-		"redirect_uri": frappe.utils.get_url(full_address=True) + (callback_method or drive_method),
+		"redirect_uri": _redirect_base() + (callback_method or drive_method),
 		"callback_method": callback_method or drive_method,
 	}
+
+
+_redirect_base = lambda: __import__("re").sub(r":[0-9]+(?=/|$)", "", frappe.utils.get_url(full_address=True)) if not frappe.utils.get_url(full_address=True).split("/")[2].startswith(("localhost", "127.0.0.1")) else frappe.utils.get_url(full_address=True)
