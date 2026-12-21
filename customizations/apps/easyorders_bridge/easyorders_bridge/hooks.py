@@ -38,3 +38,7 @@ doctype_js = {
 	"Google Drive": "public/js/google_drive_steps.js",
 	"Google Settings": "public/js/google_drive_steps.js",
 }
+
+# Desk sidebar animation
+app_include_css = ["sidebar_animation.bundle.css"]
+app_include_js = ["sidebar_animation.bundle.js"]
