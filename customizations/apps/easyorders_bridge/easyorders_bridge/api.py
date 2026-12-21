@@ -185,4 +185,12 @@ def google_drive_redirect_uri():
 	}
 
 
-_redirect_base = lambda: __import__("re").sub(r":[0-9]+(?=/|$)", "", frappe.utils.get_url(full_address=True)) if not frappe.utils.get_url(full_address=True).split("/")[2].startswith(("localhost", "127.0.0.1")) else frappe.utils.get_url(full_address=True)
+def _redirect_base():
+    url = frappe.utils.get_url(full_address=True)
+    host = url.split("://", 1)[-1].split("/")[0]
+    if host.startswith(("localhost", "127.0.0.1")):
+        return url
+    host = __import__("re").sub(r":[0-9]+$", "", host)
+    parts = url.split("://", 1)[-1].split("/", 1)
+    tail = "/" + parts[1] if len(parts) > 1 else ""
+    return "https://" + host + tail

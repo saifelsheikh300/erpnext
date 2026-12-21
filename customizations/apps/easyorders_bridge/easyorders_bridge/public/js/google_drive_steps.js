@@ -102,6 +102,7 @@ easyorders_bridge.steps.open = function (frm) {
 			});
 			dialog.fields_dict.steps_html.$wrapper.html(easyorders_bridge.steps.html(info));
 			dialog.show();
+					'<div style="margin-top:6px;font-size:12px;color:#b45309;">Note: a public host must use https. Google rejects http for any non-localhost redirect URI.</div>' +
 			dialog.$wrapper.on("click", ".eo-copy", () => {
 				frappe.utils.copy_to_clipboard(info.redirect_uri || "");
 				frappe.show_alert({ message: __("اتنسخ"), indicator: "green" });
