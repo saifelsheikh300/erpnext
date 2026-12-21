@@ -40,11 +40,11 @@ frappe.eo_drive_steps = [
 		warn: "طول ما التطبيق في وضع Testing، صلاحية الـ refresh token سبعة أيام بس وبعدها يموت والنسخ بيقف. لو عايزه يفضل شغال: Publish app أو استخدم Internal.",
 	},
 	{
-		title: "٤) اعمل OAuth Client نوعه Web application",
+		title: "٤) اعمل OAuth Client نوعه Desktop app",
 		where: "APIs & Services ← Credentials ← Create credentials ← OAuth client ID",
 		link: "https://console.cloud.google.com/apis/credentials",
 		link_label: "افتح صفحة Credentials",
-		what: "Application type: Web application. في Authorized redirect URIs اضغط Add URI وحط العنوان اللي تحت بالظبط (استخدم زرار النسخ)، وبعدين Create. جوجل هتعرض Client ID و Client Secret — انسخهم للخطوة اللي بعدها.",
+		what: "Application type: Desktop app. مع Desktop app مش محتاج تضيف Authorized redirect URI خالص — جوجل بتقبله زي ما هو. جوجل هتعرض Client ID و Client Secret — انسخهم للخطوة اللي بعدها.",
 		redirect: true,
 	},
 	{
@@ -159,6 +159,7 @@ easyorders_bridge.steps.html = function (info) {
 		'<code style="font-size:12px;">' + esc(redirect) + "</code>" +
 		'<button class="btn btn-xs btn-default eo-copy" style="margin-top:6px;">نسخ</button>' +
 		"</div></div>" +
+		'<div style="margin:6px 0 12px;color:#b45309;font-size:12px;">Note: a public host must use https. Google rejects http for any non-localhost redirect URI.</div>' +
 		rows +
 		'<div style="font-size:12px;color:var(--text-muted);">الخطوات كاملة مكتوبة كمان في <code>SETUP.md</code> قسم ٨.</div>' +
 		"</div>"
