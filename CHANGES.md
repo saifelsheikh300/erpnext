@@ -55,6 +55,7 @@ ERPNext v15 فيه ترجمة عربية جاهزة، بس ناقصة في حت�
 | — | حقول الضريبة المصرية | — | لسه |
 | 2026-12-21 | EasyOrders bridge: طلبات المتجر تتحول Sales Order/Invoice، دفع COD، دفع مخزون، لوج | `customizations/apps/easyorders_bridge/` `customizations/install_easyorders_bridge.sh` `SETUP.md` | الكود جاهز — محتاج مفاتيح المتجر واختبار على متجر حقيقي |
 | 2026-12-21 | تركيب كل التطبيقات في سكربت واحد: erpnext → hrms → easyorders_bridge → migrate (idempotent) | `install-bench-ubuntu.sh` `SETUP.md` | خلص |
+| 2026-12-21 | زر «خطوات تفعيل جوجل درايف» في صفحتي Google Drive وGoogle Settings + قسم ٨ في SETUP.md | `customizations/apps/easyorders_bridge/easyorders_bridge/public/js/google_drive_steps.js` `hooks.py` `api.py` `SETUP.md` | خلص |
 
 ## Item codes
 main(2)+sub(2)+serial(4) e.g. 01010001; field custom_item_group_code; scripts: Item Code Auto Hierarchical (server) + Item Code Auto From Group (client); needs server_script_enabled=1
@@ -66,6 +67,8 @@ Stock Settings.custom_item_code_mode = Hierarchical (default) or Plain. Hierarch
 customizations/translations/stock_fixes_ar.csv = site-level Arabic translations for stock terms (source,translated). Apply as Translation records (language ar).
 
 **قاعدة:** أي تطبيق جديد (hrms، easyorders_bridge، وأي حاجة بعدهم) بيتكتب في `install-bench-ubuntu.sh` وفي قسم **7** من `SETUP.md` في نفس الـ commit — عشان التركيب على أي جهاز يبقى أمر واحد، من غير خطوات خارجية.
+
+**قاعدة تانية:** أي تفعيل خارجي (جوجل درايف، متجر EasyOrders، أي خدمة بعدهم) لازم يبقى عنده **زر «خطوات» جوه البرنامج نفسه**، والخطوات مكتوبة كمان في `SETUP.md`. مفيش تفعيل بيدخل من الدليل بس.
 
 ## التطبيقات اللي بتتركب مع النظام
 

@@ -29,3 +29,12 @@ scheduler_events = {
 		"easyorders_bridge.tasks.daily_housekeeping",
 	],
 }
+
+# Google Drive steps
+# ------------------
+# A button on the Google Drive and Google Settings forms that walks through the
+# whole Google Cloud setup, with the exact redirect URI this site sends.
+doctype_js = {
+	"Google Drive": "public/js/google_drive_steps.js",
+	"Google Settings": "public/js/google_drive_steps.js",
+}

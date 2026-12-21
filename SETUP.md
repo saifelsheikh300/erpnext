@@ -614,7 +614,80 @@ EasyOrders Settings
 
 ---
 
-## 8) المصادر
+## 8) تفعيل Google Drive من جوه البرنامج
+
+**قاعدة:** أي تفعيل خارجي (جوجل، EasyOrders، أي خدمة بعدهم) لازم يبقى عنده **زر «خطوات» جوه البرنامج نفسه**، مش كلام في دليل بس. عشان كده الخطوات دي موجودة في مكانين: زر في صفحة Google Drive، ونفس الكلام هنا في الدليل.
+
+### 8.1 الزر فين
+
+افتح صفحة **Google Drive** (`/app/google-drive`) أو صفحة **Google Settings** (`/app/google-settings`). في الفورم فيه زر اسمه **«خطوات تفعيل جوجل درايف»** — بيفتح نافذة عربية فيها الخطوات بالترتيب، وكل خطوة فيها لينك بيوديك على صفحة جوجل الصح، وفيها **العنوان اللي هتحتاجه في جوجل** جاهز للنسخ.
+
+الزر ده من التطبيق `easyorders_bridge` (ملف `public/js/google_drive_steps.js` مربوط في `hooks.py` بـ `doctype_js`). يعني لو التطبيق مش مركّب على الموقع، الزر مش هيظهر.
+
+### 8.2 الخطوات
+
+| # | فين | تعمل إيه |
+|---|---|---|
+| 1 | <https://console.cloud.google.com/projectcreate> | مشروع جديد. اسمه أي حاجة، اضغط **Create**، واختار المشروع من القايمة اللي فوق — الباقي كله جوه نفس المشروع |
+| 2 | <https://console.cloud.google.com/apis/library/drive.googleapis.com> | **Enable** لـ Google Drive API (لو مكتوب Manage يبقى مفعّل) |
+| 3 | <https://console.cloud.google.com/apis/credentials/consent> | شاشة الموافقة: **External** (جيميل عادي) أو **Internal** (Google Workspace). اسم التطبيق + إيميل الدعم + **إيميلك في Test users** |
+| 4 | <https://console.cloud.google.com/apis/credentials> | **Create credentials ← OAuth client ID ← Web application**، وفي **Authorized redirect URIs** تحط العنوان من 8.3 بالظبط، وبعدين Create |
+| 5 | `/app/google-settings` | الصق **Client ID** و **Client Secret**، علّم **Enable**، واحفظ |
+| 6 | `/app/google-drive` | اسم المجلد + التكرار (Daily/Weekly) + إيميل الإشعارات + علّم **Enable** و**File Backup**، احفظ، وبعدها اضغط **Authorize Google Drive Access** ووافق بحساب جوجل |
+| 7 | `/app/google-drive` + الدرايف | اتأكد: **Last Backup On** فيه وقت، والمجلد موجود في الدرايف جواه ملفات النسخة |
+
+### 8.3 العنوان اللي تحطه في جوجل (redirect URI)
+
+Frappe مش بياخده من إعدادات — بيبنيه من عنوان الموقع نفسه، بالشكل ده:
+
+```
+<عنوان-الموقع>/api/method/frappe.integrations.google_oauth.callback
+```
+
+الزر في البرنامج بيقرأ المسار من كود frappe اللي شغال على السيرفر وقت الضغط، فمش هتلاقي اختلاف. لكن لو بتكتبه بإيدك، خُد عنوان موقعك من الأمر ده الأول:
+
+```bash
+bench --site site1.local execute frappe.utils.get_url --args '[true]'
+```
+
+وبعدين زوّد عليه المسار. على تثبيت محلي بيبقى:
+
+```
+http://localhost:8000/api/method/frappe.integrations.google_oauth.callback
+```
+
+> **ملاحظة مهمة:** في نُسخ frappe الأقدم كان المسار بيروح على ميثود الدرايف مباشرة:
+> `/api/method/frappe.integrations.doctype.google_drive.google_drive.authorize_access`.
+> على فرع `version-15` الحالي، الـ callback بقى `/api/method/frappe.integrations.google_oauth.callback` وبعدها بيوجّه للدرايف. عشان كده الزر بيقرأه من الكود مش بيكتبه.
+>
+> والعنوان لازم يكون **نفس** العنوان اللي بتفتح بيه الموقع من برّه (https، والدومين، والبورت). لو الموقع ورا reverse proxy، اتأكد إن `host_name` في `site_config.json` هو العنوان العام.
+
+### 8.4 إزاي تتأكد إنه شغال
+
+1. **Last Backup On** في صفحة Google Drive بيتكتب فيه وقت آخر نسخة.
+2. في الدرايف: مجلد بالاسم اللي كتبته، جواه ملفات النسخة (الداتابيز والملفات لو **File Backup** معلّم).
+3. لو عايز تجرب فورًا من غير ما تستنى الميعاد:
+
+```bash
+bench --site site1.local execute frappe.integrations.doctype.google_drive.google_drive.take_backup
+```
+
+ولو ظهر خطأ زي `Click on Authorize Google Drive Access to generate Refresh Token`، يبقى لسه مضغطتش زر الموافقة بعد الحفظ.
+
+### 8.5 أخطاء شائعة
+
+| الخطأ | السبب | الحل |
+|---|---|---|
+| `redirect_uri_mismatch` | العنوان المسجل في جوجل مش مطابق اللي الموقع بيبعته | انسخه من الزر تاني — خد بالك من http/https والبورت وآخر `/` |
+| `Access blocked` / `Error 403: access_denied` | الإيميل مش في **Test users**، أو التطبيق External ومش منشور | ضيف إيميلك في Test users، أو اعمل Publish |
+| `invalid_grant` أو النسخ وقف بعد أسبوع | التطبيق في وضع **Testing**، والـ refresh token بيموت بعد ٧ أيام | اعمل **Publish app** أو استخدم **Internal** |
+| `Click on Authorize Google Drive Access...` | مفيش refresh token محفوظ | اضغط زر الموافقة بعد الحفظ |
+| المجلد مش بيتعمل في الدرايف | غيّرت اسم المجلد بعد الربط | احفظ تاني — Frappe بيصفّر معرّف المجلد ويعمل واحد جديد |
+| النسخ شغال بس مفيش ملفات | **File Backup** مش معلّم | علّمه واحفظ |
+
+---
+
+## 9) المصادر
 
 - متطلبات التركيب وأوامر Ubuntu و macOS: https://docs.frappe.io/framework/v15/user/en/installation
 - إنشاء bench و`bench start` وبورت 8000: https://docs.frappe.io/framework/user/en/tutorial/install-and-setup-bench

@@ -160,3 +160,26 @@ def check_install():
 			"DocType", filters={"module": "EasyOrders Bridge"}, pluck="name", order_by="name"
 		),
 	}
+
+@frappe.whitelist()
+def google_drive_redirect_uri():
+	"""The exact redirect URI this site sends to Google, read from frappe itself.
+
+	frappe's GoogleOAuth builds it as get_url(full_address=True) + CALLBACK_METHOD.
+	That path has moved between frappe versions (it used to be the drive
+	authorize_access method directly), so it is read at runtime, never typed in.
+	"""
+	frappe.only_for("System Manager")
+	drive_method = "/api/method/frappe.integrations.doctype.google_drive.google_drive.authorize_access"
+	callback_method = None
+	try:
+		from frappe.integrations.google_oauth import CALLBACK_METHOD
+
+		callback_method = CALLBACK_METHOD
+	except Exception:
+		callback_method = None
+	return {
+		"site_url": frappe.utils.get_url(),
+		"redirect_uri": frappe.utils.get_url(full_address=True) + (callback_method or drive_method),
+		"callback_method": callback_method or drive_method,
+	}
