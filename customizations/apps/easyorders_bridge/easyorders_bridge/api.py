@@ -149,3 +149,14 @@ def push_stock_now(item_code=None):
 	from easyorders_bridge import tasks
 
 	return {"ok": True, "pushed": tasks.push_dirty_stock()}
+
+@frappe.whitelist()
+def check_install():
+	"""What the install script prints, to show the app really landed on the site."""
+	frappe.only_for("System Manager")
+	return {
+		"installed_apps": frappe.get_installed_apps(),
+		"doctypes": frappe.get_all(
+			"DocType", filters={"module": "EasyOrders Bridge"}, pluck="name", order_by="name"
+		),
+	}

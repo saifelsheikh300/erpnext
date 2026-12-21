@@ -54,6 +54,7 @@ ERPNext v15 فيه ترجمة عربية جاهزة، بس ناقصة في حت�
 | — | الوضع الليلي | — | لسه |
 | — | حقول الضريبة المصرية | — | لسه |
 | 2026-12-21 | EasyOrders bridge: طلبات المتجر تتحول Sales Order/Invoice، دفع COD، دفع مخزون، لوج | `customizations/apps/easyorders_bridge/` `customizations/install_easyorders_bridge.sh` `SETUP.md` | الكود جاهز — محتاج مفاتيح المتجر واختبار على متجر حقيقي |
+| 2026-12-21 | تركيب كل التطبيقات في سكربت واحد: erpnext → hrms → easyorders_bridge → migrate (idempotent) | `install-bench-ubuntu.sh` `SETUP.md` | خلص |
 
 ## Item codes
 main(2)+sub(2)+serial(4) e.g. 01010001; field custom_item_group_code; scripts: Item Code Auto Hierarchical (server) + Item Code Auto From Group (client); needs server_script_enabled=1
@@ -63,6 +64,19 @@ Stock Settings.custom_item_code_mode = Hierarchical (default) or Plain. Hierarch
 
 ## Arabic stock translations
 customizations/translations/stock_fixes_ar.csv = site-level Arabic translations for stock terms (source,translated). Apply as Translation records (language ar).
+
+**قاعدة:** أي تطبيق جديد (hrms، easyorders_bridge، وأي حاجة بعدهم) بيتكتب في `install-bench-ubuntu.sh` وفي قسم **7** من `SETUP.md` في نفس الـ commit — عشان التركيب على أي جهاز يبقى أمر واحد، من غير خطوات خارجية.
+
+## التطبيقات اللي بتتركب مع النظام
+
+| التطبيق | منين | بيعمل إيه |
+| --- | --- | --- |
+| `frappe` | مستودع Frappe الرسمي | الإطار نفسه |
+| `erpnext` | مستودع Frappe الرسمي (`version-15`) | المحاسبة والمخزون والمبيعات والمشتريات |
+| `hrms` | `github.com/frappe/hrms` (`version-15`) | الموظفين والحضور والإجازات والرواتب |
+| `easyorders_bridge` | الريبو ده (`customizations/apps/`) | ربط متجر EasyOrders |
+
+ملاحظة عن HRMS: **Employee Contract مش موجود في hrms 15.64.13** — لو محتاج عقود موظفين دي حاجة مخصصة (شوف قسم 7.4 في `SETUP.md`).
 
 ## EasyOrders bridge
 app: customizations/apps/easyorders_bridge (Frappe app, module "EasyOrders Bridge")

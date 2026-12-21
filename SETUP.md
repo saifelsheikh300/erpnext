@@ -341,7 +341,7 @@ docker compose -f docker-compose.yml up -d
 
 ### 6.1 تركيب التطبيق
 
-بعد ما تكون ركّبت ERPNext (الخطوة 9 فوق) وعندك bench وموقع شغال، أمر واحد من جوه الريبو:
+لو بتركب النظام بـ `install-bench-ubuntu.sh`، التطبيق ده بيتركب معاه أوتوماتيك في الخطوة 12 — شوف القسم 7. ولو عندك النظام شغال بالفعل وعايز تضيف التطبيق لوحده، أمر واحد من جوه الريبو:
 
 ```bash
 bash customizations/install_easyorders_bridge.sh site1.local
@@ -496,7 +496,125 @@ bench --site site1.local execute easyorders_bridge.api.sync_order --kwargs '{"ea
 
 ---
 
-## 7) المصادر
+## 7) التطبيقات اللي بتتركب مع بعض (ERPNext + HRMS + EasyOrders)
+
+**قاعدة من دلوقتي:** أي تطبيق بنضيفه بيتكتب في `install-bench-ubuntu.sh` وفي القسم ده، في نفس الـ commit. مفيش «ركّب النظام، وبعدين افتح تيرمنال تاني وركّب حاجة لوحدها».
+
+الترتيب اللي السكربت بيمشي بيه، وكل خطوة بعد اللي قبلها:
+
+```
+frappe/bench  →  الموقع (site)  →  erpnext  →  hrms  →  easyorders_bridge  →  migrate  →  build
+```
+
+### 7.1 لينكس: أمر واحد
+
+نزّل الريبو الأول (مرة واحدة)، وبعدين شغّل السكربت من جوه:
+
+```bash
+cd ~
+git clone https://github.com/saifelsheikh300/erpnext.git
+cd erpnext
+DB_ROOT_PASSWORD='كلمة-سر-قوية' ADMIN_PASSWORD='كلمة-سر-الإدمن' bash install-bench-ubuntu.sh
+```
+
+السكربت بيعمل ١٣ خطوة، وكل خطوة بتطبع رقمها وعنوانها قبل ما تشتغل:
+
+| الخطوة | إيه اللي بتعمله |
+|---|---|
+| 1–4 | تحديث الحزم، تثبيت git و Redis و MariaDB، تشغيلهم، وباسورد root للداتابيز |
+| 5–7 | node 18 و yarn، و Python 3.11 بـ uv، وbench |
+| 8 | `bench init` على فرع `version-15` |
+| 9 | إنشاء الموقع `site1.local` (تقدر تغيّره بـ `SITE=اسم-تاني`) |
+| 10 | **erpnext** — `bench get-app erpnext --branch version-15` ثم `install-app` |
+| 11 | **hrms** — `bench get-app --branch version-15 https://github.com/frappe/hrms` ثم `install-app` |
+| 12 | **easyorders_bridge** — بيتنسخ من الريبو نفسه (مفيش تحميل من برّه) ثم `install-app` |
+| 13 | `migrate` ثم `build` ثم `clear-cache`، وبعدها بيطبع التطبيقات المركّبة والدوك تايبس |
+
+**لو عندك ERPNext مركّب بالفعل:** شغّل نفس الأمر زي ما هو. كل خطوة بتتأكد الأول: لو التطبيق موجود في `apps/` مش هتنزّله تاني، ولو مركّب على الموقع مش هتثبته تاني، والآخر بيعمل `migrate` وخلاص. مفيش خطوة بتفشل بسبب إنها اتعملت قبل كده.
+
+### 7.2 ويندوز: نفس الأمر جوه WSL
+
+السكربت bash، فمش بيشتغل في PowerShell. الطريق اللي بيشتغل عليه نفس الأوامر بالحرف:
+
+1. افتح **PowerShell كمسؤول** وثبّت WSL مرة واحدة (وبعدها اعمل ريستارت):
+
+```powershell
+wsl --install -d Ubuntu-24.04
+```
+
+2. افتح **Ubuntu** من قائمة ابدأ (دي تيرمنال لينكس جوه ويندوز)، واعمل نفس خطوات لينكس:
+
+```bash
+sudo apt-get update -y
+cd ~
+git clone https://github.com/saifelsheikh300/erpnext.git
+cd erpnext
+DB_ROOT_PASSWORD='كلمة-سر-قوية' ADMIN_PASSWORD='كلمة-سر-الإدمن' bash install-bench-ubuntu.sh
+```
+
+3. بعد ما يخلص: `cd ~/frappe/frappe-bench && bench start`، وافتح من متصفح ويندوز <http://localhost:8000> — WSL بيوصّل localhost لويندوز لوحده.
+
+حاجتين في ويندوز بس:
+
+- **systemd:** لو WSL عندك مش شغال بـ systemd، السكربت بيقع على `service mariadb start` و`service redis-server start` وبيشتغل عادي. لو عايز systemd: حط في `/etc/wsl.conf`:
+
+```ini
+[boot]
+systemd=true
+```
+
+وبعدين من PowerShell: `wsl --shutdown` وافتح Ubuntu تاني.
+
+- **الملفات:** خلي الريبو والـ bench جوه `/home/<user>` في WSL (زي ما الأوامر فوق)، مش على `C:\` — الـ bench بطيء جدًا على ملفات ويندوز.
+
+> مسار Docker في القسم 5 بيشغّل ERPNext بس، من غير hrms وeasyorders_bridge. التطبيقات دي بتركب على مسار bench اللي فوق.
+
+### 7.3 التحقق بعد التركيب
+
+بعد السكربت، الحاجات دي لازم تطلع زي ما هي مكتوبة:
+
+```bash
+cd ~/frappe/frappe-bench
+bench --site site1.local list-apps
+```
+
+شكل النجاح — أربع سطور، بالأسماء دي بالظبط:
+
+```
+frappe
+erpnext
+hrms
+easyorders_bridge
+```
+
+وبعدين تأكيد الدوك تايبس:
+
+```bash
+bench --site site1.local execute easyorders_bridge.api.check_install
+```
+
+شكل النجاح: القايمة فيها `"installed_apps"` وفيها الأربعة، و`"doctypes"` فيها:
+
+```
+EasyOrders Item Map
+EasyOrders Log
+EasyOrders Order
+EasyOrders Settings
+```
+
+وللـ HRMS، الدوك تايبس دي لازم تفتح من غير خطأ: `/app/employee` و`/app/attendance` و`/app/leave-application` و`/app/salary-slip`.
+
+ولو حاجة ناقصة، أول حاجة تشوفها هي رسالة الخطوة نفسها في السكربت — كل خطوة مطبوعة برقمها.
+
+### 7.4 HRMS: إيه اللي بيجي منه، وإيه اللي مش موجود
+
+**بيجيب:** الموظفين (`Employee`)، الحضور (`Attendance`, `Employee Checkin`, `Attendance Request`)، الورديات (`Shift Type`, `Shift Assignment`)، الإجازات (`Leave Type`, `Leave Allocation`, `Leave Application`)، الرواتب (`Salary Structure`, `Salary Slip`, `Payroll Entry`)، المصاريف (`Expense Claim`)، التقييم والتدريب، والتعيين (`Job Opening`, `Job Applicant`, `Interview`)، وإنهاء الخدمة (`Employee Separation`).
+
+**Employee Contract مش موجود في hrms 15.64.13** — آخر إصدار وقت كتابة السطور دي (ديسمبر ٢٠٢٦). اتأكدنا من فرع `version-15` في ريبو `frappe/hrms`: مفيش دوك تايب بالاسم ده، والبحث في الريبو بيرجع صفر نتائج. يعني لو محتاج عقود موظفين، دي حاجة مخصصة بتتعمل لوحدها، مش حاجة «هتلاقيها جوه HRMS».
+
+---
+
+## 8) المصادر
 
 - متطلبات التركيب وأوامر Ubuntu و macOS: https://docs.frappe.io/framework/v15/user/en/installation
 - إنشاء bench و`bench start` وبورت 8000: https://docs.frappe.io/framework/user/en/tutorial/install-and-setup-bench
