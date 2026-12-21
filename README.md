@@ -1,78 +1,228 @@
-# ERPNext v15 — نسختنا
+# ERPNext v15 + HRMS + EasyOrders — تثبيت بأمر واحد على ويندوز
 
-ريبو خاص فيه طريقة تشغيل ERPNext v15 على جهازك، والتعديلات اللي بنعملها فوق كود Frappe / ERPNext.
+---
+
+## ⚡ ابدأ من هنا
+
+نزّل ملف واحد من الريبو ده (`install-erpnext-wsl.sh`)، انقله جوه أوبونتو (WSL)، وشغّله:
+
+```bash
+bash ~/install-erpnext-wsl.sh
+```
+
+الملف ده بيثبّت كل حاجة لوحده: **ERPNext v15 + HRMS + easyorders_bridge**، وبياخد **30–45 دقيقة**.
+مش محتاج `git clone` للريبو ده (الريبو خاص، والكلون محتاج توكن) — التطبيق بتاعنا مدمج جوه الملف نفسه.
+
+**محتاج:** ويندوز 10 (Build 19041) أو ويندوز 11 · رام 8 جيجا (16 مريحة) · 20 جيجا مساحة فاضية.
+
+---
+
+## المحتويات
+
+- [إيه ده بالظبط](#إيه-ده-بالظبط)
+- [المتطلبات](#المتطلبات)
+- [التثبيت خطوة بخطوة](#التثبيت-خطوة-بخطوة)
+- [أول دخول](#أول-دخول)
+- [كل مرة تفتح الجهاز](#كل-مرة-تفتح-الجهاز)
+- [إيه اللي بيتثبت](#إيه-اللي-بيتثبت)
+- [لو حصلت مشكلة](#لو-حصلت-مشكلة)
+- [الملفات في الريبو](#الملفات-في-الريبو)
+- [الطريق اليدوي (SETUP.md)](#الطريق-اليدوي-setupmd)
+- [حالة التجربة](#حالة-التجربة)
+
+---
 
 ## إيه ده بالظبط
 
-مش نسخة كاملة من كود ERPNext. الأساس هنا هو **frappe_docker**، وهو الطريق الرسمي من فريق Frappe لتشغيل النظام في Docker. والتعديلات بتاعتنا بتتعمل كـ **app منفصل** اسمه `erpnext_custom` بيتحط فوق ERPNext، مش تعديل في قلب الكود.
+الريبو ده مش نسخة من كود ERPNext. هو طريقة تشغيل ERPNext v15 على جهازك، والتعديلات بتاعتنا فوق كود Frappe / ERPNext.
 
-ليه كده:
+- **التثبيت الأساسي** بقى ملف واحد: `install-erpnext-wsl.sh`. بيشتغل على أوبونتو (وكذلك أوبونتو جوه WSL على ويندوز).
+- **التعديلات بتاعتنا** بتتعمل كـ app منفصل اسمه `easyorders_bridge` (وأي app بعد كده)، مش تعديل في قلب كود Frappe.
+- **كود ERPNext نفسه** مش منسوخ هنا — بيتب في `apps/` جوه الـ bench من مستودعات Frappe الرسمية وقت التثبيت.
 
 | الطريق | المشكلة |
 | --- | --- |
 | ننسخ كود ERPNext كله في ريبو ونعدّل فيه | أي تحديث من Frappe بيبقى تعذيب، وكل تعديل بيروح مع أول merge |
-| نستخدم frappe_docker + app بتاعنا | التحديث بيبقى سحب نسخة جديدة، وتعديلاتنا عايشة لوحدها |
+| frappe_docker + app بتاعنا | بيشغّل ERPNext بس، من غير HRMS ومن غير easyorders_bridge |
+| **ملف التثبيت بأمر واحد (الطريق الحالي)** | بيركّب التلاتة مع بعض على جهازك، وبيحدّث نفسه بأمر واحد |
 
-كود ERPNext نفسه بيتب في `apps/` جوّه الـimage وقت البناء، من مستودعات Frappe الرسمية.
-
-## الملفات
-
-| الملف | إيه فيه |
-| --- | --- |
-| `SETUP.md` | الخطوات كاملة، أمر واحد في كل خطوة |
-| `CHANGES.md` | التعديلات اللي بنعملها فوق كودهم وحالتها |
-| `customizations/` | التخصيصات وتطبيقات Frappe، ومنها `easyorders_bridge` لربط متجر EasyOrders |
-| `docker-compose.yml` | نسخة v15 جاهزة تشغّل ERPNext كامل على جهازك |
-| `install-bench-ubuntu.sh` / `install-bench-macos.sh` | تركيب كل حاجة بأمر واحد: ERPNext + HRMS + easyorders_bridge (لينكس / ماك) |
+---
 
 ## المتطلبات
 
-- ويندوز 10 أو 11 (64-bit) أو ماك أو لينكس
-- **Docker Desktop** على ويندوز وماك، أو **Docker Engine** على لينكس — كل التفاصيل في `SETUP.md`
-- رام: 8 جيجا الحد الأدنى، و16 جيجا مريحة
-- مساحة فاضية: 20 جيجا
-- أول تشغيل بينزّل حوالي 1.5 جيجا صور، فمحتاج نت كويس
-
-## أسرع طريق
-
-```sh
-git clone https://github.com/saifelsheikh300/erpnext.git
-cd erpnext
-docker compose up -d
-```
-
-بعد دقيقتين افتح <http://localhost:8080> — المستخدم `Administrator` والباسورد `admin`.
-
-التفاصيل وكل خطوة في [SETUP.md](SETUP.md).
-
-> الباسوردات اللي في الملف ده (`admin` / `admin`) للتجربة على جهازك بس. أي حاجة حقيقية تتغيّر الأول.
-
-## اختار نظامك
-
-`SETUP.md` فيه تلات مسارات كاملة، كل واحد من أول خطوة لآخر خطوة:
-
-| النظام | محتاج إيه | وقت متوقع |
+| الحاجة | المطلوب | ملاحظة |
 | --- | --- | --- |
-| **ويندوز** | Docker Desktop + WSL2، 8 جيجا رام | 15–25 دقيقة |
-| **لينكس** | Docker Engine + compose plugin، sudo | 10–20 دقيقة |
-| **ماك** | Docker Desktop (Apple silicon أو Intel) | 15–25 دقيقة |
+| ويندوز | 10 إصدار 2004 (Build 19041) أو أحدث، أو 11 | 64-bit |
+| Virtualization | مفعّل من الـ BIOS | من غيره `wsl --install` بيفشل |
+| رام | 8 جيجا الحد الأدنى، 16 جيجا مريحة | WSL بياخد **50% من رام الجهاز** افتراضيًا |
+| مساحة فاضية | 20 جيجا على `C:` | الـ bench لوحده بياخد حوالي 2.5 جيجا |
+| نت | التنزيلات حوالي 2.5 جيجا | أول تثبيت بس |
+| الوقت | 30–45 دقيقة | حسب سرعة النت |
 
-الأوامر اللي بتختلف بين التلاتة مكتوبة صريح في كل مسار، مش «زي اللي فوق».
+> **جهازك 8 جيجا رام؟** WSL هيدّي أوبونتو 4 جيجا بس، وده مش كفاية لبناء الواجهة. اعمل خطوة [اختيارية 4](#4-اختياري--لو-الرام-8-جيجا) تحت.
 
-## عايز تبص في كود ERPNext نفسه؟
+---
 
-الكود مش منسوخ هنا. بيتب في الـimage وقت البناء من مستودعات Frappe الرسمية. لو عايز تقراه أو تعدّل عليه على جهازك، نزّله بأمرين:
+## التثبيت خطوة بخطوة
 
-```sh
-git clone --branch version-15 https://github.com/frappe/frappe
-git clone --branch version-15 https://github.com/frappe/erpnext
+### 1) ثبّت WSL وأوبونتو
+
+في PowerShell **كمسؤول**:
+
+```powershell
+wsl --install -d Ubuntu-24.04
 ```
 
-ودي نسخ للقراءة والتجربة. أي تعديل بيدخل الشغل الحقيقي بيتكتب في app منفصل (شوف `CHANGES.md`)، عشان ما نكسرش القدرة على التحديث.
+لو ظهرت رسالة مساعدة أو "command not found": `wsl --update` وبعدها كرر الأمر.
+لو واقف عند 0%: `wsl --install --web-download -d Ubuntu-24.04`
 
-## المصادر الرسمية
+### 2) اعمل ريستارت
 
-- frappe_docker — <https://github.com/frappe/frappe_docker> (فرع `version-15`)
-- صور جاهزة — <https://hub.docker.com/r/frappe/erpnext>
-- Frappe Framework — <https://github.com/frappe/frappe>
-- ERPNext — <https://github.com/frappe/erpnext>
+### 3) افتح Ubuntu من قائمة ابدأ
+
+أول مرة هيطلب منك **اسم مستخدم لينكس** و**باسورد** (الباسورد مش بيظهر وإنت بتكتبه — ده طبيعي).
+ده يوزر أوبونتو، مش يوزر ويندوز.
+
+### 4) (اختياري — لو الرام 8 جيجا)
+
+من PowerShell:
+
+```powershell
+notepad $env:USERPROFILE\.wslconfig
+```
+
+وحط:
+
+```ini
+[wsl2]
+memory=6GB
+```
+
+بعدها: `wsl --shutdown` وافتح Ubuntu تاني.
+
+### 5) نزّل ملف التثبيت وانقله جوه أوبونتو
+
+نزّل `install-erpnext-wsl.sh` من صفحة الريبو دي (لأنك داخل بحسابك)، وخليه في `Downloads` مثلًا.
+وبعدين في شباك Ubuntu:
+
+```bash
+cp "/mnt/c/Users/<اسم-يوزر-ويندوز>/Downloads/install-erpnext-wsl.sh" ~
+```
+
+### 6) شغّله
+
+```bash
+bash ~/install-erpnext-wsl.sh
+```
+
+هيطلب باسورد sudo **مرة واحدة** (باسورد يوزر أوبونتو). بعد كده سيبها تخلص لوحدها — كل خطوة بتطبع رقمها بالعربي.
+
+في الآخر هتلاقي:
+
+```
+  افتح من متصفح ويندوز:   http://localhost:8000
+  المستخدم:               Administrator
+  الباسورد:               <مطبوع — انسخه واحفظه>
+```
+
+---
+
+## أول دخول
+
+1. افتح <http://localhost:8000> من متصفح ويندوز.
+2. المستخدم: **Administrator** — الباسورد: اللي اتطبع في آخر التثبيت (بيتولّد تلقائيًا، مفيش باسورد افتراضي زي `admin`).
+3. أول شاشة هتطلب بيانات الشركة (الاسم، العملة EGP، الدولة) — كمّلها واحفظ.
+4. EasyOrders: `/app/easyorders-settings` · الموظفين: `/app/employee`
+
+---
+
+## كل مرة تفتح الجهاز
+
+**مرة واحدة بس:** تثبيت WSL، وملف `.wslconfig`، وتشغيل `install-erpnext-wsl.sh`، وأول إعداد للشركة.
+
+**كل مرة:**
+
+```bash
+bash ~/frappe/start-erpnext.sh
+```
+
+الأمر ده بيشغّل قاعدة البيانات و Redis وبعدها الموقع. سيب شباك Ubuntu مفتوح — لو قفلته الموقع بيقف.
+بعد الريستارت لازم تشغّله تاني، الموقع مش بيقوم لوحده.
+
+---
+
+## إيه اللي بيتثبت
+
+| المكوّن | إيه فيه |
+| --- | --- |
+| frappe framework v15 | الإطار نفسه |
+| ERPNext v15 | المحاسبة، المخزون، المبيعات، المشتريات |
+| HRMS | الموظفين، الحضور، الإجازات، الرواتب |
+| easyorders_bridge | ربط متجر EasyOrders: الطلبات تدخل، المخزون يطلع |
+| MariaDB + Redis + cron + wkhtmltopdf | قاعدة البيانات، الكاش، المهام المجدولة، طباعة PDF |
+
+التحقق بعد التثبيت:
+
+```bash
+cd ~/frappe/frappe-bench
+bench --site site1.local list-apps
+bench --site site1.local execute easyorders_bridge.api.check_install
+```
+
+المفروض تشوف أربع تطبيقات: `frappe` · `erpnext` · `hrms` · `easyorders_bridge`،
+والدوك تايبس: `EasyOrders Settings` · `EasyOrders Order` · `EasyOrders Item Map` · `EasyOrders Log`.
+
+---
+
+## لو حصلت مشكلة
+
+| المشكلة | السبب | الحل |
+| --- | --- | --- |
+| `wsl --install` بيقول command not found | WSL مش متثبت أو ويندوز قديم | `wsl --update`، وبعدها كرر الأمر. لو برضه، فعّل Virtualization من الـ BIOS |
+| `wsl --install` واقف عند 0% | تحميل التوزيعة | `wsl --install --web-download -d Ubuntu-24.04` |
+| التثبيت وقف عند `bench init` | cron أو redis مش شغال | `sudo apt-get install -y cron redis-server` وبعدها شغّل الملف تاني (بيكمّل من مكانه) |
+| `Access denied for user ... (using password: YES)` | مستخدمين قدامى متعارضين في MariaDB | الملف بينضفهم في خطوة 4. شغّله تاني |
+| الصفحة مش بتفتح على 8000 | `bench start` مش شغال أو الشباك مقفول | افتح Ubuntu واكتب `bash ~/frappe/start-erpnext.sh`، وجرّب `curl -I http://localhost:8000` |
+| الجهاز بيهنج / التثبيت بطيء جدًا | نقص رام | `.wslconfig` بـ `memory=6GB`، اقفل البرامج التقيلة، شغّل الملف تاني |
+| بناء الواجهة فشل (`bench build`) | نقص رام وقت البناء | كل حاجة تانية بتكون مركّبة. اقفل برامج وشغّل: `cd ~/frappe/frappe-bench && bench build` |
+| طباعة PDF مش شغالة | wkhtmltopdf مش متثبت | `sudo apt-get install -y wkhtmltopdf` |
+| عايز تبدأ من الأول | — | `rm -rf ~/frappe` وبعدها شغّل الملف تاني (ده بيمسح كل حاجة) |
+
+> **متحطّش الـ bench على `/mnt/c`** — قرص ويندوز بطيء جدًا على bench، والبناء ممكن يفشل. الملف بيحط كل حاجة في `/home/<user>`.
+
+---
+
+## الملفات في الريبو
+
+| الملف | إيه فيه |
+| --- | --- |
+| `install-erpnext-wsl.sh` | **الطريق الأساسي**: تثبيت كل حاجة بأمر واحد (التطبيق مدمج جواه) |
+| `README.md` | الملف ده |
+| `SETUP.md` | الطريق اليدوي خطوة بخطوة (bench) + مسارات لينكس وماك + إعداد EasyOrders و Google Drive |
+| `CHANGES.md` | التعديلات فوق كود Frappe وحالتها |
+| `customizations/` | التخصيصات وتطبيقات Frappe، ومنها `easyorders_bridge` |
+| `docker-compose.yml` | نسخة Docker (ERPNext بس، من غير HRMS و easyorders_bridge) |
+| `install-bench-ubuntu.sh` / `install-bench-macos.sh` | السكربتات القديمة (محتاجة `git clone` — مش هتشتغل على ريبو خاص من غير توكن) |
+
+---
+
+## الطريق اليدوي (SETUP.md)
+
+`SETUP.md` فيه نفس التثبيت بس خطوة خطوة، مع المصادر الرسمية لكل أمر، ومسارات لينكس وماك،
+وإعداد EasyOrders (OAuth + Webhook) وإعداد Google Drive للنسخ الاحتياطي.
+
+**تحذير:** الأوامر في `SETUP.md` بتفترض إنك عملت `git clone` للريبو — والريبو خاص، فالكلون محتاج
+Personal Access Token. الطريق اللي مش محتاج توكن هو `install-erpnext-wsl.sh`.
+
+---
+
+## حالة التجربة
+
+- `install-erpnext-wsl.sh` اتجرب فعليًا على أوبونتو من أول خطوة لآخر خطوة: `bench init` → `new-site` →
+  `install-app erpnext` → `install-app hrms` → `install-app easyorders_bridge` → `bench build` →
+  الصفحة فتحت (`HTTP 200` على `/login`) → `check_install` رجّع الأربع تطبيقات والأربع دوك تايبس.
+- **اللي لسه متجربش على ويندوز نفسه:** خطوات `wsl --install` و apt و sudo — دي مكتوبة من أوثّق الأوامر
+  الرسمية، مش متجربة على جهاز ويندوز حقيقي.
+- بناء واجهة HRMS الأمامية (vite) محتاج رام — على أقل من 4 جيجا متاحة لأوبونتو ممكن يتقتل بنقص ذاكرة.
+  لو حصل، شغّل `bench build` تاني بعد ما تقفل برامج.
+
