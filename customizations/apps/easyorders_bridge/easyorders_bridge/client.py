@@ -13,7 +13,7 @@ import time
 
 import requests
 from frappe.utils import add_to_date, cint, get_datetime, now_datetime
-from frappe.utils.synchronization import file_lock
+from easyorders_bridge.locks import file_lock
 
 from easyorders_bridge.utils import (
 	DEFAULT_BASE_URL,

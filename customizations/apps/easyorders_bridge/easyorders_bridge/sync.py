@@ -7,7 +7,7 @@ Docs: https://developers-docs.easyorders.ai/developer-api/webhooks.md
 
 import frappe
 from frappe.utils import add_days, flt, now_datetime, today
-from frappe.utils.synchronization import file_lock
+from easyorders_bridge.locks import file_lock
 
 from easyorders_bridge import client
 from easyorders_bridge.utils import (
