@@ -37,22 +37,22 @@
 |---|---|---|---|
 | الطرفية اللي هتشتغل فيها | Ubuntu داخل WSL2 | الطرفية العادية | Terminal |
 | تثبيت الحزم | `apt` جوه WSL | `apt` | `brew` |
-| تثبيت MariaDB | `apt install mariadb-server` | `apt install mariadb-server` | `brew install mariadb` — **مش متأكد منه** (شوف ملاحظة تحت) |
-| تشغيل MariaDB | `sudo service mariadb start` | `sudo service mariadb start` | `brew services start mariadb` — **مش متأكد منه** |
+| تثبيت MariaDB | `apt install mariadb-server` | `apt install mariadb-server` | `brew install mariadb` (السيرفر) + `brew install mariadb-connector-c` (الموصّل) |
+| تشغيل MariaDB | `sudo service mariadb start` | `sudo service mariadb start` | `brew services start mariadb` |
 | Node و Yarn | nvm + npm | nvm + npm | nvm + npm (نفس الأوامر) |
 | Python | uv | uv | uv (نفس الأوامر) |
 | أمر bench | نفسه في التلاتة | نفسه | نفسه |
 | البورت | 8000 | 8000 | 8000 |
 
-**ملاحظة على macOS (بصراحة):** أمر Homebrew اللي في الوثيقة الرسمية هو:
+**ملاحظة على macOS:** وثيقة Frappe الرسمية بتذكر:
 
 ```
-brew install git redis [email protected] pkg-config mariadb-connector-c
+brew install git redis [email protected] pkg-config mariadb-connector-c
 ```
 
-ودي بتثبّت **موصّل** MariaDB (connector) مش سيرفر MariaDB نفسه. الوثيقة مش بتقول أمر تثبيت السيرفر على ماك.
-الأمر المتعارف عليه `brew install mariadb` مكتوب فوق وعليه علامة «مش متأكد منه» لأنه **مش موجود في الوثيقة** — جرّبه على مسؤوليتك أو اسأل في منتدى Frappe.
-Linux و Windows (عبر WSL) الاتنين موثّقين رسميًا ومجرّبين.
+و`mariadb-connector-c` ده **موصّل** (connector) مش سيرفر MariaDB. السيرفر نفسه فورمولا اسمها `mariadb`، والسكربت `install-bench-macos.sh` بيثبّت الاتنين. التفاصيل والأوامر كلها في 7.2.
+
+Linux و Windows (عبر WSL) الاتنين موثّقين رسميًا ومجرّبين. سكربت ماك مكتوب من نفس الخطوات بس **متجربش على ماك حقيقي** — لو خطوة وقفت، رسالتها مطبوعة برقمها.
 
 ---
 
@@ -496,19 +496,30 @@ bench --site site1.local execute easyorders_bridge.api.sync_order --kwargs '{"ea
 
 ---
 
-## 7) التطبيقات اللي بتتركب مع بعض (ERPNext + HRMS + EasyOrders)
+## 7) التطبيقات اللي بتتركب مع بعض — لينكس / ماك / ويندوز
 
-**قاعدة من دلوقتي:** أي تطبيق بنضيفه بيتكتب في `install-bench-ubuntu.sh` وفي القسم ده، في نفس الـ commit. مفيش «ركّب النظام، وبعدين افتح تيرمنال تاني وركّب حاجة لوحدها».
+**قاعدة:** أي تطبيق بنضيفه بيتكتب في سكربت التركيب (لينكس وماك) وفي القسم ده، في نفس الـ commit. مفيش «ركّب النظام، وبعدين افتح تيرمنال تاني وركّب حاجة لوحدها».
 
-الترتيب اللي السكربت بيمشي بيه، وكل خطوة بعد اللي قبلها:
+الترتيب واحد في التلاتة، وكل خطوة بعد اللي قبلها:
 
 ```
 frappe/bench  →  الموقع (site)  →  erpnext  →  hrms  →  easyorders_bridge  →  migrate  →  build
 ```
 
-### 7.1 لينكس: أمر واحد
+### 7.0 أنا على إيه؟ → أروح على أي قسم
 
-نزّل الريبو الأول (مرة واحدة)، وبعدين شغّل السكربت من جوه:
+| أنا على | أروح على | الأمر | وقت متوقع |
+|---|---|---|---|
+| **لينكس** (Ubuntu / Debian) | 7.1 | `DB_ROOT_PASSWORD=... ADMIN_PASSWORD=... bash install-bench-ubuntu.sh` | 15–25 دقيقة |
+| **ماك** (Intel أو Apple silicon) | 7.2 | `DB_ROOT_PASSWORD=... ADMIN_PASSWORD=... bash install-bench-macos.sh` | 20–35 دقيقة |
+| **ويندوز** 10/11 | 7.3 — WSL2 + أوبونتو، وبعدها أمر لينكس نفسه | `wsl --install -d Ubuntu-24.04` ثم أمر لينكس جوه أوبونتو | 25–40 دقيقة |
+| مش عايز أثبّت حاجة على الجهاز | 5 (Docker) | `docker compose up -d` | 5 دقايق — بس من غير hrms وeasyorders_bridge |
+
+**نفس السكربت بيشتغل على ماك؟** لأ. `install-bench-ubuntu.sh` بيستخدم `apt-get` و`systemctl`، ودي مش موجودة على ماك. عشان كده فيه `install-bench-macos.sh` بنفس الـ ١٣ خطوة ونفس الترتيب، بس بأوامر Homebrew (`brew install`، `brew services start mariadb`). من أول `bench init` وطالع الأوامر هي هي بالحرف.
+
+**وويندوز؟** bench مش بيشتغل على ويندوز نفسه. الطريق هو **WSL2 + أوبونتو**، وبعدها نفس أمر لينكس بالحرف (7.3).
+
+### 7.1 لينكس: أمر واحد
 
 ```bash
 cd ~
@@ -517,32 +528,60 @@ cd erpnext
 DB_ROOT_PASSWORD='كلمة-سر-قوية' ADMIN_PASSWORD='كلمة-سر-الإدمن' bash install-bench-ubuntu.sh
 ```
 
-السكربت بيعمل ١٣ خطوة، وكل خطوة بتطبع رقمها وعنوانها قبل ما تشتغل:
-
 | الخطوة | إيه اللي بتعمله |
 |---|---|
-| 1–4 | تحديث الحزم، تثبيت git و Redis و MariaDB، تشغيلهم، وباسورد root للداتابيز |
+| 1–4 | تحديث الحزم، git و Redis و MariaDB، تشغيلهم، وباسورد root للداتابيز |
 | 5–7 | node 18 و yarn، و Python 3.11 بـ uv، وbench |
 | 8 | `bench init` على فرع `version-15` |
 | 9 | إنشاء الموقع `site1.local` (تقدر تغيّره بـ `SITE=اسم-تاني`) |
-| 10 | **erpnext** — `bench get-app erpnext --branch version-15` ثم `install-app` |
+| 10 | **erpnext** — `bench get-app --branch version-15 https://github.com/frappe/erpnext` ثم `install-app` |
 | 11 | **hrms** — `bench get-app --branch version-15 https://github.com/frappe/hrms` ثم `install-app` |
 | 12 | **easyorders_bridge** — بيتنسخ من الريبو نفسه (مفيش تحميل من برّه) ثم `install-app` |
 | 13 | `migrate` ثم `build` ثم `clear-cache`، وبعدها بيطبع التطبيقات المركّبة والدوك تايبس |
 
-**لو عندك ERPNext مركّب بالفعل:** شغّل نفس الأمر زي ما هو. كل خطوة بتتأكد الأول: لو التطبيق موجود في `apps/` مش هتنزّله تاني، ولو مركّب على الموقع مش هتثبته تاني، والآخر بيعمل `migrate` وخلاص. مفيش خطوة بتفشل بسبب إنها اتعملت قبل كده.
+**لو عندك ERPNext مركّب بالفعل:** شغّل نفس الأمر زي ما هو. كل خطوة بتتأكد الأول: لو التطبيق موجود في `apps/` مش هتنزّله تاني، ولو مركّب على الموقع مش هتثبته تاني، والآخر بيعمل `migrate` وخلاص.
 
-### 7.2 ويندوز: نفس الأمر جوه WSL
+### 7.2 ماك: أمر واحد برضه
 
-السكربت bash، فمش بيشتغل في PowerShell. الطريق اللي بيشتغل عليه نفس الأوامر بالحرف:
+السكربت `install-bench-macos.sh` بيعمل نفس الـ ١٣ خطوة بأوامر Homebrew:
 
-1. افتح **PowerShell كمسؤول** وثبّت WSL مرة واحدة (وبعدها اعمل ريستارت):
+```bash
+cd ~
+git clone https://github.com/saifelsheikh300/erpnext.git
+cd erpnext
+DB_ROOT_PASSWORD='كلمة-سر-قوية' ADMIN_PASSWORD='كلمة-سر-الإدمن' bash install-bench-macos.sh
+```
+
+إيه اللي بيتغيّر عن لينكس:
+
+| لينكس | ماك |
+|---|---|
+| `apt-get install ...` | `brew install git pkg-config mariadb-connector-c mariadb redis python@3.11 node@18` |
+| `systemctl enable --now mariadb` | `brew services start mariadb` (ونفس الشيء لـ redis) |
+| باسورد root لـ MariaDB بـ `sudo mariadb` | `mariadb -u root -e "ALTER USER ..."` (السكربت بيتأكد الأول لو الباسورد متظبط) |
+| `wkhtmltopdf` من apt | `brew install --cask wkhtmltopdf` |
+| node من nvm | `brew install node@18` + `export PATH="$(brew --prefix node@18)/bin:$PATH"` |
+
+حاجات لازم تعرفها على ماك:
+
+- **Homebrew:** لو مش متثبت، السكربت بيثبّته وبيطلب باسورد الماك. على Apple silicon المسار `/opt/homebrew`، وعلى Intel `/usr/local` — السكربت بيتعامل مع الاتنين.
+- **wkhtmltopdf:** محتاجينه للطباعة PDF. لو `brew install --cask` فشل (بيحصل على macOS جديد)، نزّله من <https://wkhtmltopdf.org/downloads.html>.
+- **حاجز الأمان في ماك:** أول مرة هيسألك تسمح للتيرمنال يعدّل ملفات أو يشغّل خدمات — وافق.
+- **أمانة:** السكربت مكتوب من نفس خطوات لينكس مع أوامر brew الرسمية، بس **متجربش على ماك حقيقي** وقت كتابته. لو خطوة وقفت، رسالتها مطبوعة برقمها وواضح هي عملت إيه.
+
+### 7.3 ويندوز: الطريق هو WSL2 + أوبونتو
+
+**الحقيقة الأول:** bench مش بيشتغل على ويندوز نفسه — محتاج MariaDB وRedis وPython وbench على لينكس، ومفيش نسخة ويندوز منهم بيعملها bench. الطريق اللي بيشتغل هو WSL2 (لينكس جوه ويندوز).
+
+**خطوة 1 — من PowerShell كمسؤول (مرة واحدة):**
 
 ```powershell
 wsl --install -d Ubuntu-24.04
 ```
 
-2. افتح **Ubuntu** من قائمة ابدأ (دي تيرمنال لينكس جوه ويندوز)، واعمل نفس خطوات لينكس:
+بعد ما يخلص، اعمل ريستارت للجهاز، وافتح **Ubuntu** من قائمة ابدأ. أول مرة هيطلب منك اسم مستخدم وباسورد لينكس (مش باسورد ويندوز).
+
+**خطوة 2 — جوه أوبونتو، نفس أوامر لينكس بالحرف:**
 
 ```bash
 sudo apt-get update -y
@@ -552,11 +591,11 @@ cd erpnext
 DB_ROOT_PASSWORD='كلمة-سر-قوية' ADMIN_PASSWORD='كلمة-سر-الإدمن' bash install-bench-ubuntu.sh
 ```
 
-3. بعد ما يخلص: `cd ~/frappe/frappe-bench && bench start`، وافتح من متصفح ويندوز <http://localhost:8000> — WSL بيوصّل localhost لويندوز لوحده.
+**خطوة 3 — التشغيل:** `cd ~/frappe/frappe-bench && bench start`، وبعدين افتح من متصفح ويندوز <http://localhost:8000> (WSL بيوصّل localhost لويندوز لوحده).
 
-حاجتين في ويندوز بس:
+حاجات خاصة بويندوز:
 
-- **systemd:** لو WSL عندك مش شغال بـ systemd، السكربت بيقع على `service mariadb start` و`service redis-server start` وبيشتغل عادي. لو عايز systemd: حط في `/etc/wsl.conf`:
+- **systemd:** لو WSL مش شغال بـ systemd، السكربت بيقع على `service mariadb start` و`service redis-server start` وبيشتغل عادي. لو عايز systemd: حط في `/etc/wsl.conf`:
 
 ```ini
 [boot]
@@ -565,20 +604,18 @@ systemd=true
 
 وبعدين من PowerShell: `wsl --shutdown` وافتح Ubuntu تاني.
 
-- **الملفات:** خلي الريبو والـ bench جوه `/home/<user>` في WSL (زي ما الأوامر فوق)، مش على `C:\` — الـ bench بطيء جدًا على ملفات ويندوز.
+- **الملفات:** خلي الريبو والـ bench جوه `/home/<user>` في WSL، **مش** على `/mnt/c/...` — الـ bench بطيء جدًا على ملفات ويندوز، وأحيانًا بيفشل في بناء الـ assets.
+- **النسخ واللصق:** في تيرمنال Ubuntu استخدم `Ctrl+Shift+V` للصق، أو كليك يمين.
+- **من الموبايل أو جهاز تاني:** `bench start` بيسمع جوه WSL. الوصول من برّه محتاج port forwarding أو نفق https — مش جزء من التركيب الأساسي.
 
-> مسار Docker في القسم 5 بيشغّل ERPNext بس، من غير hrms وeasyorders_bridge. التطبيقات دي بتركب على مسار bench اللي فوق.
-
-### 7.3 التحقق بعد التركيب
-
-بعد السكربت، الحاجات دي لازم تطلع زي ما هي مكتوبة:
+### 7.4 التحقق بعد التركيب (نفسه في التلاتة)
 
 ```bash
 cd ~/frappe/frappe-bench
 bench --site site1.local list-apps
 ```
 
-شكل النجاح — أربع سطور، بالأسماء دي بالظبط:
+شكل النجاح — أربع سطور بالأسماء دي بالظبط:
 
 ```
 frappe
@@ -593,7 +630,7 @@ easyorders_bridge
 bench --site site1.local execute easyorders_bridge.api.check_install
 ```
 
-شكل النجاح: القايمة فيها `"installed_apps"` وفيها الأربعة، و`"doctypes"` فيها:
+شكل النجاح: `installed_apps` فيها الأربعة، و`doctypes` فيها:
 
 ```
 EasyOrders Item Map
@@ -606,7 +643,7 @@ EasyOrders Settings
 
 ولو حاجة ناقصة، أول حاجة تشوفها هي رسالة الخطوة نفسها في السكربت — كل خطوة مطبوعة برقمها.
 
-### 7.4 HRMS: إيه اللي بيجي منه، وإيه اللي مش موجود
+### 7.5 HRMS: إيه اللي بيجي منه، وإيه اللي مش موجود
 
 **بيجيب:** الموظفين (`Employee`)، الحضور (`Attendance`, `Employee Checkin`, `Attendance Request`)، الورديات (`Shift Type`, `Shift Assignment`)، الإجازات (`Leave Type`, `Leave Allocation`, `Leave Application`)، الرواتب (`Salary Structure`, `Salary Slip`, `Payroll Entry`)، المصاريف (`Expense Claim`)، التقييم والتدريب، والتعيين (`Job Opening`, `Job Applicant`, `Interview`)، وإنهاء الخدمة (`Employee Separation`).
 

@@ -56,6 +56,7 @@ ERPNext v15 فيه ترجمة عربية جاهزة، بس ناقصة في حت�
 | 2026-12-21 | EasyOrders bridge: طلبات المتجر تتحول Sales Order/Invoice، دفع COD، دفع مخزون، لوج | `customizations/apps/easyorders_bridge/` `customizations/install_easyorders_bridge.sh` `SETUP.md` | الكود جاهز — محتاج مفاتيح المتجر واختبار على متجر حقيقي |
 | 2026-12-21 | تركيب كل التطبيقات في سكربت واحد: erpnext → hrms → easyorders_bridge → migrate (idempotent) | `install-bench-ubuntu.sh` `SETUP.md` | خلص |
 | 2026-12-21 | زر «خطوات تفعيل جوجل درايف» في صفحتي Google Drive وGoogle Settings + قسم ٨ في SETUP.md | `customizations/apps/easyorders_bridge/easyorders_bridge/public/js/google_drive_steps.js` `hooks.py` `api.py` `SETUP.md` | خلص |
+| 2026-12-21 | تركيب التلاتة على ماك: `install-bench-macos.sh` بنفس الـ ١٣ خطوة بأوامر brew + قسم ٧ بقى لينكس/ماك/ويندوز بجدول واحد في الأول | `install-bench-macos.sh` `SETUP.md` `README.md` | السكربت مكتوب، متجربش على ماك حقيقي |
 
 ## Item codes
 main(2)+sub(2)+serial(4) e.g. 01010001; field custom_item_group_code; scripts: Item Code Auto Hierarchical (server) + Item Code Auto From Group (client); needs server_script_enabled=1

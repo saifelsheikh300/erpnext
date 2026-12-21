@@ -23,6 +23,7 @@
 | `CHANGES.md` | التعديلات اللي بنعملها فوق كودهم وحالتها |
 | `customizations/` | التخصيصات وتطبيقات Frappe، ومنها `easyorders_bridge` لربط متجر EasyOrders |
 | `docker-compose.yml` | نسخة v15 جاهزة تشغّل ERPNext كامل على جهازك |
+| `install-bench-ubuntu.sh` / `install-bench-macos.sh` | تركيب كل حاجة بأمر واحد: ERPNext + HRMS + easyorders_bridge (لينكس / ماك) |
 
 ## المتطلبات
 
