@@ -102,7 +102,6 @@ easyorders_bridge.steps.open = function (frm) {
 			});
 			dialog.fields_dict.steps_html.$wrapper.html(easyorders_bridge.steps.html(info));
 			dialog.show();
-					'<div style="margin-top:6px;font-size:12px;color:#b45309;">Note: a public host must use https. Google rejects http for any non-localhost redirect URI.</div>' +
 			dialog.$wrapper.on("click", ".eo-copy", () => {
 				frappe.utils.copy_to_clipboard(info.redirect_uri || "");
 				frappe.show_alert({ message: __("اتنسخ"), indicator: "green" });
@@ -122,6 +121,7 @@ easyorders_bridge.steps.html = function (info) {
 					'<div style="margin:8px 0;padding:10px;background:var(--control-bg);border-radius:8px;direction:ltr;text-align:left;">' +
 					'<code style="font-size:12px;word-break:break-all;">' + esc(redirect) + "</code>" +
 					'<button class="btn btn-xs btn-default eo-copy" style="margin-top:6px;">نسخ</button>' +
+					'<div style="margin-top:6px;font-size:12px;color:#b45309;">Note: a public host must use https. Google rejects http for any non-localhost redirect URI.</div>' +
 					"</div>";
 			}
 			if (step.command) {
