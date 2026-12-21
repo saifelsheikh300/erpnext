@@ -24,7 +24,7 @@ echo "ok: bench=$BENCH_DIR site=$SITE erpnext=installed"
 
 say "1/4 easyorders_bridge app (orders in, stock out)"
 if [ ! -d "$BENCH_DIR/apps/easyorders_bridge" ]; then
-  cp -r "$HERE/apps/easyorders_bridge" "$BENCH_DIR/apps/easyorders_bridge"; rm -rf "$BENCH_DIR/apps/easyorders_bridge/.git"; uv pip install -e apps/easyorders_bridge --python env/bin/python; grep -qx easyorders_bridge sites/apps.txt || echo easyorders_bridge >> sites/apps.txt
+  cp -r "$HERE/apps/easyorders_bridge" "$BENCH_DIR/apps/easyorders_bridge"; rm -rf "$BENCH_DIR/apps/easyorders_bridge/.git"; uv pip install -e apps/easyorders_bridge --python env/bin/python; grep -qx easyorders_bridge sites/apps.txt || { [ -n "$(tail -c1 sites/apps.txt)" ] && echo >> sites/apps.txt; echo easyorders_bridge >> sites/apps.txt; }
 else
   echo "apps/easyorders_bridge already there - copying the current files over it"
   cp -r "$HERE/apps/easyorders_bridge/." "$BENCH_DIR/apps/easyorders_bridge/"
