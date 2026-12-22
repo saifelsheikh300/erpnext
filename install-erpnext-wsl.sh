@@ -26,7 +26,7 @@ PW_FILE="$HOME/erpnext-passwords.txt"
 BENCH_BIN="$HOME/.local/bin"
 REPO_OWNER="saifelsheikh300"
 REPO_NAME="erpnext"
-TOTAL=14
+TOTAL=15
 FUNNEL_URL=""
 FUNNEL_TARGET_OK=1
 FUNNEL_DNS_RESOLVED="unknown"
@@ -38,6 +38,20 @@ say()  { echo; echo "═══════════════════�
 ok()   { echo "  ✔ $*"; }
 warn() { echo "  ⚠ $*"; }
 info() { echo "    $*"; }
+
+backup_summary() {
+  local output json
+  output="$(cd "$BENCH_DIR" && bench --site "$SITE" execute accounting_extras.backup.get_settings 2>/dev/null)" || { echo "غير متاح"; return 0; }
+  json="$(printf '%s\n' "$output" | sed -n 's/^ERP_BACKUP_SETTINGS=//p' | tail -n 1)"
+  [ -n "$json" ] || { echo "غير متاح"; return 0; }
+  python3 - "$json" <<'PYBACKUPSUMMARY'
+import json, sys
+x = json.loads(sys.argv[1])
+enabled = "مفعّل" if x.get("enabled") else "متوقف"
+last = x.get("last_successful_backup") or "لم يحدث بعد"
+print(f"{enabled}، {x.get('backup_time')} بتوقيت {x.get('backup_timezone')}، كل {x.get('interval_hours')} ساعة، الاحتفاظ بـ{x.get('backup_count')}، آخر نجاح: {last}")
+PYBACKUPSUMMARY
+}
 
 check_funnel_dns() {
   local funnel_host cert_dir cert_rc
@@ -205,7 +219,14 @@ cleanup_bench_redis() {
     fi
   fi
 }
-trap cleanup_bench_redis EXIT
+
+cleanup_on_exit() {
+  cleanup_bench_redis
+  if [ -n "${SUDO_KEEPALIVE:-}" ]; then
+    kill "$SUDO_KEEPALIVE" 2>/dev/null || true
+  fi
+}
+trap cleanup_on_exit EXIT
 
 on_error() {
   local rc=$?
@@ -274,7 +295,7 @@ ok "النت شغال"
 if command -v systemctl >/dev/null 2>&1 && [ "$(ps -p 1 -o comm= 2>/dev/null)" = "systemd" ]; then
   ok "systemd شغال"
 else
-  warn "systemd مش شغال. التشغيل التلقائي في المرحلة 13/14 محتاج systemd."
+  warn "systemd مش شغال. التشغيل التلقائي في المرحلة 13/15 محتاج systemd."
   warn "شوف README، المحطة 2، سطر «لو ps -p 1 طبع init»."
 fi
 
@@ -296,7 +317,6 @@ say "هنطلب منك باسورد sudo مرة واحدة"
 sudo -v
 ( while true; do sleep 60; sudo -n true 2>/dev/null || exit; done ) >/dev/null 2>&1 &
 SUDO_KEEPALIVE=$!
-trap 'kill ${SUDO_KEEPALIVE:-0} 2>/dev/null || true' EXIT
 
 # ------------------------------------------------------- 1) الحزم
 STAGE="1/$TOTAL  حزم النظام (زي المحطة 3 في README)"
@@ -304,7 +324,7 @@ say "1/$TOTAL  حزم النظام"
 sudo apt-get update -y
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
   git curl ca-certificates build-essential pkg-config python3-dev libffi-dev \
-  mariadb-server mariadb-client libmariadb-dev redis-server cron
+  mariadb-server mariadb-client libmariadb-dev redis-server cron rclone procps util-linux
 ok "الحزم الأساسية اتثبتت"
 
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wkhtmltopdf libxrender1 libxext6 fontconfig \
@@ -323,6 +343,16 @@ start_svc mariadb
 start_svc redis-server
 start_svc cron
 sleep 3
+PERFORMANCE_SCRIPT="$SRC/$REPO_NAME-main/customizations/tune-performance.sh"
+if [ -f "$PERFORMANCE_SCRIPT" ]; then
+  if bash "$PERFORMANCE_SCRIPT"; then
+    ok "إعداد أداء MariaDB اتظبط حسب ذاكرة الجهاز"
+  else
+    warn "تعذر تطبيق إعداد أداء MariaDB؛ راجع الرسالة فوق."
+  fi
+else
+  warn "ملف ضبط الأداء مش موجود: $PERFORMANCE_SCRIPT"
+fi
 
 # Redis لازم يسمع على 6379
 if redis-cli -p 6379 ping 2>/dev/null | grep -q PONG; then
@@ -397,18 +427,49 @@ elif sudo mariadb -e "SELECT 1" >/dev/null 2>&1; then
 else
   warn "مش قادر أدخل على MariaDB. ده معناه إن root عنده باسورد قديم من تثبيت سابق."
   info "هصفّر الباسورد بطريقة skip-grant-tables، وبعدها أحط الباسورد الجديد."
-  sudo systemctl stop mariadb || true
+  mariadb_service_action() {
+    local action="$1"
+    if command -v systemctl >/dev/null 2>&1 && [ "$(ps -p 1 -o comm= 2>/dev/null || true)" = "systemd" ]; then
+      sudo systemctl "$action" mariadb
+    else
+      sudo service mariadb "$action"
+    fi
+  }
+  wait_for_mariadb_stopped() {
+    local attempt
+    for attempt in $(seq 1 30); do
+      if ! pgrep -x mysqld_safe >/dev/null 2>&1 && ! pgrep -x mariadbd >/dev/null 2>&1 && ! pgrep -x mysqld >/dev/null 2>&1; then
+        return 0
+      fi
+      sleep 1
+    done
+    return 1
+  }
+  mariadb_service_action stop || true
+  if ! wait_for_mariadb_stopped; then
+    echo "MariaDB لسه شغال بعد أمر الإيقاف؛ مش هبدأ skip-grant-tables على سوكيت مشغول. راجع service mariadb status وجرّب تاني."
+    exit 1
+  fi
   sudo mysqld_safe --skip-grant-tables --skip-networking >/dev/null 2>&1 &
+  RECOVERY_MYSQL_PID=$!
   sleep 6
   sudo mariadb -e "FLUSH PRIVILEGES; ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('$DBPASS');" || {
-    sudo pkill mysqld_safe || true; sudo pkill mariadbd || true; sleep 3; sudo systemctl start mariadb || true
+    sudo pkill mysqld_safe || true
+    sudo pkill mariadbd || true
+    sudo pkill mysqld || true
+    if wait_for_mariadb_stopped; then mariadb_service_action start || true; fi
     echo "مش قادر أصفّر باسورد MariaDB. شوف README، المحطة 4، قسم «تصفير باسورد root»."
     exit 1
   }
   sudo pkill mysqld_safe || true
   sudo pkill mariadbd || true
-  sleep 3
-  sudo systemctl start mariadb
+  sudo pkill mysqld || true
+  wait "$RECOVERY_MYSQL_PID" 2>/dev/null || true
+  if ! wait_for_mariadb_stopped; then
+    echo "عملية MariaDB المؤقتة لسه شغالة؛ مش هبدأ الخدمة فوقها. راجع العمليات وجرّب تاني."
+    exit 1
+  fi
+  mariadb_service_action start
   sleep 3
   if mariadb -u root -p"$DBPASS" -e "SELECT 1" >/dev/null 2>&1; then
     ok "باسورد root اتصفّر واتظبط"
@@ -570,9 +631,13 @@ bench_healthy() {
 if bench_healthy; then
   ok "الـbench موجود وسليم في $BENCH_DIR"
 else
-  if [ -d "$BENCH_DIR" ]; then
-    warn "فيه مجلد bench من محاولة قديمة بس ناقص (مفيش frappe جواه)، بمسحه وأبنيه من الأول"
-    rm -rf "$BENCH_DIR"
+  if [ -e "$BENCH_DIR" ]; then
+    BROKEN_BENCH_DIR="${BENCH_DIR}.broken.$(date +%Y%m%d_%H%M%S).$$"
+    warn "مجلد bench من محاولة قديمة ناقص؛ هننقله زي ما هو إلى $BROKEN_BENCH_DIR ونبني واحدًا جديدًا من غير مسح بياناته."
+    if ! mv -- "$BENCH_DIR" "$BROKEN_BENCH_DIR"; then
+      echo "تعذر حفظ المجلد القديم في $BROKEN_BENCH_DIR؛ أوقف التثبيت من غير مسح أي بيانات."
+      exit 1
+    fi
   fi
   BACKUP_FLAG=""
   command -v crontab >/dev/null 2>&1 || BACKUP_FLAG="--no-backups"
@@ -793,8 +858,27 @@ STAGE="13/$TOTAL  خدمة systemd (زي المحطة 13 في README)"
 say "13/$TOTAL  التشغيل التلقائي"
 
 cleanup_bench_redis
-if ! sudo systemctl is-active --quiet erpnext 2>/dev/null && { redis-cli -p 11000 ping 2>/dev/null | grep -qx PONG || redis-cli -p 13000 ping 2>/dev/null | grep -qx PONG; }; then
-  warn "في Redis لسه شغال على 11000 أو 13000؛ مش هبدأ الخدمة عشان bench start محتاج المنافذ. اقفله يدويًا الأول."
+stop_stale_bench_redis() {
+  local port attempt
+  if sudo systemctl is-active --quiet erpnext 2>/dev/null; then
+    return 0
+  fi
+  for port in 11000 13000; do
+    if redis-cli -p "$port" ping 2>/dev/null | grep -qx PONG; then
+      warn "هقفل Redis قديم على المنفذ $port لأن خدمة erpnext مش شغالة وbench start محتاج المنفذ."
+      redis-cli -p "$port" shutdown nosave >/dev/null 2>&1 || true
+      for attempt in $(seq 1 10); do
+        if ! redis-cli -p "$port" ping 2>/dev/null | grep -qx PONG; then break; fi
+        sleep 1
+      done
+      if redis-cli -p "$port" ping 2>/dev/null | grep -qx PONG; then
+        warn "Redis لسه شغال على $port؛ مش هبدأ الخدمة فوقه."
+        return 1
+      fi
+    fi
+  done
+}
+if ! stop_stale_bench_redis; then
   exit 1
 fi
 UNIT_FILE="/etc/systemd/system/erpnext.service"
@@ -928,13 +1012,23 @@ if [ "$SELF_CHECK_OK" != "1" ]; then
 fi
 ok "الفحص الذاتي نجح: الخدمة active والموقع بيرجع HTTP 200."
 
-# ------------------------------------------------------- 14) الوصول من بره ثم الملخص
-STAGE="14/$TOTAL  الوصول من بره (Tailscale Funnel)"
-say "14/$TOTAL  الوصول من بره"
+# ------------------------------------------------------- 14) النسخ الاحتياطي
+STAGE="14/$TOTAL  إعداد النسخ الاحتياطي واختباره"
+say "14/$TOTAL  النسخ الاحتياطي إلى Google Drive"
+BACKUP_SETUP="$SRC/$REPO_NAME-main/customizations/setup-backup.sh"
+if [ -f "$BACKUP_SETUP" ]; then
+  bash "$BACKUP_SETUP" "$SITE" "$BENCH_DIR" || warn "إعداد Google Drive ما اكتملش؛ ERPNext المحلي لسه متثبت."
+else
+  warn "ملف إعداد النسخ الاحتياطي مش موجود: $BACKUP_SETUP"
+fi
+
+# ------------------------------------------------------- 15) الوصول من بره ثم الملخص
+STAGE="15/$TOTAL  الوصول من بره (Tailscale Funnel)"
+say "15/$TOTAL  الوصول من بره"
 configure_tailscale_funnel
 
-STAGE="14/$TOTAL  الملخص"
-say "14/$TOTAL  خلص التثبيت"
+STAGE="15/$TOTAL  الملخص"
+say "15/$TOTAL  خلص التثبيت"
 
 echo
 echo "  التطبيقات المركّبة:"
@@ -955,6 +1049,7 @@ echo "  باسورد MariaDB:         $DBPASS"
 echo "  (الاتنين محفوظين في:     $PW_FILE)"
 echo "  حالة الخدمة:            $(systemctl is-active erpnext 2>/dev/null || echo غير معروفة)"
 echo "  بناء الواجهة:           $BUILD_OK"
+echo "  النسخ الاحتياطي:        $(backup_summary)"
 if [ -n "$FUNNEL_URL" ]; then
   if [ "$FUNNEL_TARGET_OK" = "1" ]; then
     echo "  Tailscale Funnel:       $FUNNEL_URL"
