@@ -6217,13 +6217,6 @@ on_error() {
 trap on_error ERR
 
 # ---------------------------------------------------------------- أدوات صغيرة
-win_user() {
-  local u=""
-  if command -v cmd.exe >/dev/null 2>&1; then
-    u="$(cmd.exe /c "echo %USERNAME%" 2>/dev/null | tr -d '\r' || true)"
-  fi
-  echo "${u:-}"
-}
 
 find_zip() { # $1 = file name ; يرجّع المسار لو موجود
   local name="$1" d
@@ -6870,19 +6863,41 @@ else
 fi
 
 # ملف التشغيل مع ويندوز (يفتح WSL مخفي عند تسجيل الدخول)
-DISTRO="${WSL_DISTRO_NAME:-Ubuntu-24.04}"
-WINPROFILE="$(cmd.exe /c "echo %USERPROFILE%" 2>/dev/null | tr -d '\r' || true)"
-if [ -n "$WINPROFILE" ] && command -v wslpath >/dev/null 2>&1; then
-  STARTUP_DIR="$(wslpath "$WINPROFILE")/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup"
-  if [ -d "$STARTUP_DIR" ]; then
-    printf 'Set sh = CreateObject("WScript.Shell")\r\nsh.Run "wsl.exe -d %s -u root --exec sleep infinity", 0, False\r\n' "$DISTRO" \
-      > "$STARTUP_DIR/start-erpnext-on-logon.vbs"
-    ok "ملف التشغيل مع ويندوز اتحط في Startup (ديسترو: $DISTRO)"
+# مش بنعتمد على cmd.exe ولا wslpath: بنلمس مجلد Startup مباشرة من الـmount.
+# Start?Menu بالعلامة ? عشان نتجنب المسافة في اسم المجلد.
+VBS_NAME="start-erpnext-on-logon.vbs"
+STARTUP_DIR=""
+STARTUP_TRIED=""
+for d in /mnt/c/Users/*/AppData/Roaming/Microsoft/Windows/Start?Menu/Programs/Startup; do
+  STARTUP_TRIED="$STARTUP_TRIED
+    $d"
+  if [ -d "$d" ]; then STARTUP_DIR="$d"; break; fi
+done
+
+if [ -n "$STARTUP_DIR" ]; then
+  if printf 'Set sh = CreateObject("WScript.Shell")\r\nsh.Run "wsl.exe -u root --exec sleep infinity", 0, False\r\n' > "$STARTUP_DIR/$VBS_NAME"; then
+    if [ -f "$STARTUP_DIR/$VBS_NAME" ]; then
+      ok "ملف التشغيل مع ويندوز اتحط واتأكدنا إنه موجود: $STARTUP_DIR/$VBS_NAME"
+      echo "    (هيشتغل من أول تسجيل دخول أو أول restart. مش هيشتغل في الجلسة الحالية.)"
+    else
+      warn "الأمر خلص من غير خطأ بس الملف مش موجود: $STARTUP_DIR/$VBS_NAME"
+    fi
   else
-    warn "مجلد Startup مش موجود على ويندوز. حط الملف بإيدك من README، خطوة 57."
+    warn "مقدرتش أكتب الملف في $STARTUP_DIR. استخدم الأمر اليدوي تحت."
+    STARTUP_DIR=""
   fi
-else
-  warn "مش قادر أوصل لمجلد Startup على ويندوز. حط الملف بإيدك من README، خطوة 57."
+fi
+
+if [ -z "$STARTUP_DIR" ]; then
+  echo "  المسارات اللي جربتها:$STARTUP_TRIED"
+  echo
+  echo "  افتح PowerShell على ويندوز وانسخ السطرين دول مرة واحدة:"
+  cat <<'PSEOF'
+    $p = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\start-erpnext-on-logon.vbs"
+    Set-Content -Path $p -Value @('Set sh = CreateObject("WScript.Shell")','sh.Run "wsl.exe -u root --exec sleep infinity", 0, False')
+PSEOF
+  echo
+  echo "  (ده بيعمل نفس الملف في مجلد Startup بتاع المستخدم الحالي.)"
 fi
 
 # فحص نهائي: الخدمة والموقع لازم يفضلوا شغالين قبل إعلان النجاح.
