@@ -33,39 +33,46 @@ h1, h2, h3, h4, h5, h6, label, p, li, td, th, a, .control-label, .sidebar-label 
 }
 
 
-/* Responsive Desk layout: remove desktop gutters without forcing horizontal overflow. */
-.container,
+/* Desk pages: use the available width without Bootstrap's outer row gutters. */
 .page-container,
 .page-container .container {
+  box-sizing: border-box;
   width: 100%;
   max-width: 100%;
 }
 
 .page-container .container {
+  margin-inline: 0;
   padding-inline: 0;
 }
 
-.layout-main-section-wrapper,
-.layout-main-section,
-.layout-main,
-.form-layout,
-.list-view {
+.page-container .layout-main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin-inline: 0;
+}
+
+.page-container .layout-main-section-wrapper,
+.page-container .layout-main-section,
+.page-container .layout-main,
+.page-container .form-layout,
+.page-container .list-view {
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
 }
 
-.layout-main-section-wrapper {
-  width: 100%;
+.page-container .layout-main-section-wrapper {
+  flex: 1 1 0%;
+  width: auto;
+  margin-inline: 0;
+  padding-inline: 0;
 }
 
 @media (max-width: 767.98px) {
-  .page-container .container {
-    padding-inline: 0;
-  }
-
-  .layout-main-section-wrapper,
-  .layout-main-section {
+  .page-container .layout-main-section-wrapper,
+  .page-container .layout-main-section {
     min-width: 0;
   }
 
