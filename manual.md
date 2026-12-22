@@ -13,7 +13,7 @@
 | المرحلة | إيه اللي فيها | الوقت |
 | --- | --- | --- |
 | ٢ | WSL وأوبونتو (ويندوز بس) | 15 دقيقة |
-| ٣ | حزم أوبونتو + MariaDB و Redis و cron و rclone | 10 دقايق |
+| ٣ | حزم أوبونتو + MariaDB و Redis و cron | 10 دقايق |
 | ٤ | باسوردات + ظبط MariaDB | 5 دقايق |
 | ٥ | node 18 و yarn | 5 دقايق |
 | ٦ | uv و bench | 3 دقايق |
@@ -24,7 +24,7 @@
 | ١١ | تركيب easyorders_bridge | 5 دقايق |
 | ١٢ | migrate و build | 10 دقايق |
 | ١٣ | التشغيل التلقائي وأول دخول | 5 دقايق |
-| ١٤ | إعداد النسخ الاحتياطي واختباره | حسب حجم قاعدة البيانات والملفات |
+| ١٤ | النسخ الاحتياطي المحلي كل 12 ساعة، وآخر 7 نسخ | حسب حجم قاعدة البيانات والملفات |
 | ١٥ | الوصول من بره عبر Tailscale Funnel | 20 دقيقة |
 
 المرحلة ٢ للويندوز بس (WSL)، فلو إنت على لينكس ابدأ من المرحلة ٣.
@@ -111,7 +111,7 @@ sudo apt-get update
 #### خطوة ٩: ثبّت الحزم
 
 ```bash
-sudo apt-get install -y git curl ca-certificates build-essential pkg-config python3-dev libffi-dev mariadb-server mariadb-client libmariadb-dev redis-server cron rclone procps util-linux
+sudo apt-get install -y git curl ca-certificates build-essential pkg-config python3-dev libffi-dev mariadb-server mariadb-client libmariadb-dev redis-server cron procps util-linux
 ```
 
 **تأكد:** آخر سطر فيه `Setting up` لآخر حزمة، ومفيش `E:` في الآخر.
@@ -704,20 +704,9 @@ sleep 20; curl -I http://localhost:8000
 
 **تأكد:** أول سطر فيه `HTTP/1.1 200` أو `HTTP/1.1 302`. لو `000`، استنى ٣٠ ثانية وجرب تاني، أول تشغيل بيعمل تهيئة.
 
-#### خطوة ٥٧ (ويندوز بس): خلّي أوبونتو تقوم لوحدها مع ويندوز
+#### خطوة ٥٧ (ويندوز بس): المثبّت يجهّز التشغيل التلقائي
 
-> **ويندوز بس:** الخطوة دي بتعمل ملف في مجلد Startup بتاع ويندوز. لو إنت على لينكس أصلي، متعملهاش وروح على خطوة ٥٨، لأن الخدمة بتقوم لوحدها مع تشغيل الجهاز.
-
-الملف ده بيفتح WSL من غير شباك ظاهر، وsystemd بعدها بيقوم الخدمة لوحده. انسخه في مجلد Startup:
-
-```bash
-cp ~/src/erpnext-main/install/start-erpnext-on-logon.vbs "/mnt/c/Users/kanare/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/"
-```
-
-**تأكد:** `ls "/mnt/c/Users/kanare/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/"` فيه `start-erpnext-on-logon.vbs`.
-
-**ملحوظة:** `kanare` ده مثال لاسم يوزر ويندوز، وبيختلف من جهاز لجهاز. تقدر تجيبه من `ls /mnt/c/Users` وتستخدم الاسم اللي يظهر.
-
+المثبّت بيحط ملف التشغيل التلقائي في مجلد Startup تلقائيًا؛ مش محتاج تنسخه أو تثبّته يدويًا. على لينكس الأصلي، الخدمة بتقوم مع تشغيل الجهاز.
 #### خطوة ٥٨: اعمل ريستارت للجهاز وجرّب من غير أي أمر
 
 بعد الريستارت، استنى دقيقتين، وافتح من متصفح ويندوز:
@@ -756,48 +745,9 @@ cp ~/src/erpnext-main/install/start-erpnext-on-logon.vbs "/mnt/c/Users/kanare/Ap
 
 ---
 
-### المرحلة ١٤: إعداد النسخ الاحتياطي اليومي إلى Google Drive
+### المرحلة ١٤: النسخ الاحتياطي المحلي
 
-بعد ما الموقع يشتغل ويفحصه المثبت، هيطلب إعداد rclone ويجرب نسخة كاملة واحدة. الإعداد والاختبار ممكن ياخدوا وقتًا حسب حجم الموقع.
-
-#### إعداد Google Drive
-
-أنشئ remote في `rclone config` باسم `gdrive` ونوعه Google Drive (`drive`)، وسجّل الدخول في متصفح Google. ملف التصريح وكلمة سر OAuth محفوظان محليًا في `~/.config/rclone/rclone.conf` فقط، وممنوع تحط Client ID أو Client secret في الريبو أو تبعتهم في رسالة.
-
-لو تسجيل الدخول بالـclient المشترك رفضه Google، اعمل OAuth client مجاني:
-
-1. افتح Google Cloud Console وأنشئ مشروعًا جديدًا.
-2. فعّل Google Drive API للمشروع.
-3. في OAuth consent screen اختر External، واجعل حالة النشر Testing وأضف حساب Google المستخدم لـDrive كـtest user.
-4. في Clients أنشئ OAuth client من نوع Desktop app.
-5. افتح `rclone config` وعدّل remote باسم `gdrive`. أدخل Client ID وClient secret داخل إعداد rclone، وأكمل تصريح المتصفح. لا تضعهما في أي ملف من ملفات الريبو.
-
-لو فشل الاتصال أو ما خلصش التصريح، المثبت لا يرفع نسخة ولا يحذف ملفات. بعد إصلاح الاتصال أعد تشغيل الإعداد:
-
-```bash
-bash ~/src/erpnext-main/customizations/setup-backup.sh site1.local ~/frappe/frappe-bench
-```
-
-#### إعدادات النسخ
-
-في ERPNext افتح **Backup Settings** من مساحة العمل. الإعدادات الافتراضية: النسخ مفعّل، الساعة 02:30 بتوقيت `Africa/Cairo`، كل 24 ساعة، الاحتفاظ بآخر 7 مجموعات نسخ مكتملة، ومجلد Google Drive `ERPNext Backups`. غيّر الوقت والمنطقة الزمنية والفاصل والعدد والمجلد من الشاشة حسب الحاجة. المنطقة الزمنية للنسخ لا تغيّر إعداد ERPNext العام. الفاصل يقبل من ساعة إلى 168 ساعة وعدد النسخ من 1 إلى 365.
-
-Frappe Scheduler يراجع الإعدادات كل خمس دقائق، ويبدأ النسخ بعد الوقت المحدد وبعد مرور الفاصل. حساب الفاصل يحوّل الوقت المحفوظ في المنطقة الزمنية العامة لـERPNext إلى وقت مطلق قبل المقارنة. لا يوجد cron مستقل للنسخ. لو الجهاز كان نائمًا عند الوقت، سيُعاد التحقق بعد رجوع الخدمة.
-
-لو تريد تشغيل نسخة يدويًا بعد نجاح تصريح Google Drive:
-
-```bash
-bash ~/.local/bin/erpnext-backup-to-drive site1.local ~/frappe/frappe-bench --force
-```
-
-النسخة تشمل قاعدة البيانات والملفات عبر `bench --site site1.local backup --with-files`. يرفع rclone مجموعة النسخة الجديدة فقط ثم يتحقق منها. بعد نجاح التحقق، يسجل ERPNext وقت آخر نجاح، وبعدها فقط يحذف مجموعات النسخ المكتملة الأقدم من العدد المحدد. لو رفع النسخة أو التحقق فشل، لا يسجل نجاحًا ولا يحذف نسخة قديمة.
-
-#### تحسين ذاكرة MariaDB
-
-المثبت يضبط `innodb_buffer_pool_size` تلقائيًا إلى 25% من الذاكرة، بحد أقصى 4096 MB وحد أدنى 256 MB، ثم يعيد تشغيل MariaDB ويتحقق من الخدمة. لا يغيّر إعدادات durability أو Redis.
-
----
-
+النسخ الاحتياطي محلي على الجهاز كل 12 ساعة، مع الاحتفاظ بآخر 7 نسخ.
 ### المرحلة ١٥: الوصول من بره
 
 المرحلة دي بتيجي بعد تثبيت ERPNext وبناءه وفحص إن الخدمة شغالة. السكريبت يثبّت Tailscale لو مش موجود، ويوصل الجهاز بحسابك، وبعدها يفتح Funnel على المنفذ 8000. لو الإنترنت أو أي خطوة من Tailscale فشلت، السكريبت يطبع تحذير ويكمل الملخص من غير ما يلغّي تثبيت ERPNext.
