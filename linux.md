@@ -71,6 +71,44 @@ cat ~/erpnext-passwords.txt
 
 **إزاي تعرف إن الجزء ده نجح:** `http://localhost:8000` بيفتح صفحة دخول ERPNext، وبتدخل عليها بالباسورد من الملف.
 
+## الوصول من بره (Ubuntu مباشر، Tailscale Funnel)
+
+لو عايز تفتح ERPNext من شبكة تانية، نزّل Tailscale على نفس أوبونتو اللي عليه ERPNext وشغّله:
+
+```bash
+curl -fsSL https://tailscale.com/install.sh -o /tmp/ts.sh
+sudo sh /tmp/ts.sh
+rm -f /tmp/ts.sh
+sudo tailscale up
+```
+
+لو `tailscale up` طبع لينك، افتحه في المتصفح وسجّل بحساب Google المرتبط بـTailscale.
+
+بعدها افتح Funnel للمنفذ 8000:
+
+```bash
+sudo tailscale funnel --bg 8000
+tailscale funnel status
+```
+
+لو Tailscale طلب تفعيل Funnel من لوحة الحساب، وافق هناك ثم أعد أمر Funnel. لو اسم الجهاز في الرابط مش بيتحل عبر DNS، استخدم `tailscale cert` من مجلد مؤقت خارج الريبو:
+
+```bash
+TS_CERT_TMP="$(mktemp -d)"
+(cd "$TS_CERT_TMP" && sudo tailscale cert my-computer.my-tailnet.ts.net)
+sudo rm -rf "$TS_CERT_TMP"
+```
+
+بدّل `my-computer.my-tailnet.ts.net` بالاسم الظاهر في رابطك. المجلد المؤقت فيه ملف مفتاح خاص، فامسحه بعد الأمر ولا تنقل الملفات للريبو.
+
+**الأمان والتشغيل:** Funnel يجعل الرابط متاحًا للعامة على الإنترنت. أي حد معه الرابط يقدر يشوف صفحة دخول ERPNext، ولا يحتاج إلى تطبيق Tailscale على الموبايل. الدخول للنظام يتم بيوزر ERPNext وكلمة السر. خلي الكمبيوتر شغال ومتصّل بالإنترنت، واستخدم كلمة سر قوية ولا تشارك الرابط. `--bg` يحفظ الإعداد بعد إعادة التشغيل، لكنه لا يمنع الجهاز من النوم أو قطع النت.
+
+لإيقاف الوصول العام:
+
+```bash
+sudo tailscale funnel reset
+```
+
 ---
 
 ## لو السكريبت فشل

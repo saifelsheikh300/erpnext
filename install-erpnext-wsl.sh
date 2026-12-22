@@ -27,6 +27,9 @@ BENCH_BIN="$HOME/.local/bin"
 REPO_OWNER="saifelsheikh300"
 REPO_NAME="erpnext"
 TOTAL=14
+FUNNEL_URL=""
+FUNNEL_TARGET_OK=1
+FUNNEL_DNS_RESOLVED="unknown"
 STAGE="0/$TOTAL  البداية"
 BENCH_REDIS_QUEUE_STARTED=0
 BENCH_REDIS_CACHE_STARTED=0
@@ -35,6 +38,152 @@ say()  { echo; echo "═══════════════════�
 ok()   { echo "  ✔ $*"; }
 warn() { echo "  ⚠ $*"; }
 info() { echo "    $*"; }
+
+check_funnel_dns() {
+  local funnel_host cert_dir cert_rc
+  FUNNEL_DNS_RESOLVED="unknown"
+  [ -n "$FUNNEL_URL" ] || return 0
+  funnel_host="${FUNNEL_URL#https://}"
+  funnel_host="${funnel_host%%/*}"
+
+  if ! command -v getent >/dev/null 2>&1; then
+    FUNNEL_DNS_RESOLVED=0
+    warn "أمر getent مش موجود؛ ما قدرتش أتحقق من DNS، والرابط مطبوع في الملخص."
+    return 0
+  fi
+  if getent hosts "$funnel_host" >/dev/null 2>&1; then
+    FUNNEL_DNS_RESOLVED=1
+    return 0
+  fi
+
+  FUNNEL_DNS_RESOLVED=0
+  warn "اسم رابط Funnel لسه مش بيتحل؛ هجرّب تسجيل الشهادة مرة واحدة."
+  if ! cert_dir="$(mktemp -d /tmp/erpnext-tailscale-cert.XXXXXX)"; then
+    warn "تعذر تجهيز مجلد شهادة مؤقت خارج الريبو؛ استنى شوية وجرّب DNS تاني."
+    return 0
+  fi
+
+  cert_rc=0
+  (cd "$cert_dir" && sudo tailscale cert "$funnel_host") || cert_rc=$?
+  if ! sudo rm -rf "$cert_dir"; then
+    warn "تعذر تنظيف مجلد الشهادة المؤقت؛ راجع /tmp، وما فيش مفتاح اتحط في الريبو."
+  fi
+  if [ "$cert_rc" -ne 0 ]; then
+    warn "تسجيل الشهادة ما نجحش؛ ممكن DNS ياخد وقت، والرابط موجود في الملخص لو احتجت تجربه بعدين."
+  fi
+  if getent hosts "$funnel_host" >/dev/null 2>&1; then
+    FUNNEL_DNS_RESOLVED=1
+  else
+    warn "DNS لسه مش جاهز؛ استنى شوية قبل ما تجرّب الرابط من الموبايل."
+  fi
+  return 0
+}
+
+configure_tailscale_funnel() {
+  local status_output installer_dir installer_path install_output install_rc
+  local up_output up_rc login_url funnel_output funnel_rc funnel_host cert_dir cert_rc
+
+  FUNNEL_URL=""
+  FUNNEL_TARGET_OK=1
+  FUNNEL_DNS_RESOLVED="unknown"
+
+  # Funnel is a public Internet endpoint, so do not report it as ready when
+  # this machine cannot reach Tailscale's service.
+  if ! curl -fsS --connect-timeout 5 --max-time 10 -o /dev/null https://tailscale.com/install.sh 2>/dev/null; then
+    warn "مش قادر أوصل بالإنترنت أو بموقع Tailscale؛ تخطيت إعداد الرابط الخارجي."
+    return 0
+  fi
+
+  # Keep reruns safe: leave an existing Funnel alone, especially if it points
+  # at a service other than this ERPNext instance.
+  if command -v tailscale >/dev/null 2>&1; then
+    status_output="$(sudo tailscale funnel status 2>&1 || true)"
+    if printf '%s\n' "$status_output" | grep -Eiq 'Funnel on'; then
+      FUNNEL_URL="$(printf '%s\n' "$status_output" | grep -Eo 'https://[^[:space:]]+' | head -n1 | sed -E 's/[),]+$//; s#/$##' || true)"
+      if printf '%s\n' "$status_output" | grep -Fq 'proxy http://127.0.0.1:8000'; then
+        check_funnel_dns
+        ok "Tailscale Funnel شغال بالفعل على ERPNext؛ سيبت الإعداد زي ما هو."
+        return 0
+      fi
+      FUNNEL_TARGET_OK=0
+      warn "في Funnel شغال بإعداد مختلف؛ ما غيرتوش عشان ما أقطعش خدمة تانية."
+      return 0
+    fi
+  fi
+
+  if ! command -v tailscale >/dev/null 2>&1; then
+    if ! installer_dir="$(mktemp -d /tmp/erpnext-tailscale-install.XXXXXX)"; then
+      warn "تعذر تجهيز ملف تثبيت Tailscale المؤقت؛ هكمل من غير الرابط الخارجي."
+      return 0
+    fi
+    installer_path="$installer_dir/install.sh"
+    if ! curl -fsSL --connect-timeout 8 --max-time 60 https://tailscale.com/install.sh -o "$installer_path"; then
+      if ! rm -rf "$installer_dir"; then
+        warn "تعذر تنظيف ملف Tailscale المؤقت من /tmp."
+      fi
+      warn "تعذر تنزيل مثبت Tailscale؛ هكمل من غير الرابط الخارجي."
+      return 0
+    fi
+    install_rc=0
+    install_output="$(sudo sh "$installer_path" 2>&1)" || install_rc=$?
+    printf '%s\n' "$install_output"
+    if ! rm -rf "$installer_dir"; then
+      warn "تعذر تنظيف ملف Tailscale المؤقت من /tmp."
+    fi
+    if [ "$install_rc" -ne 0 ]; then
+      warn "تثبيت Tailscale فشل؛ هكمل باقي الملخص من غير الرابط الخارجي."
+      return 0
+    fi
+    hash -r || true
+    if ! command -v tailscale >/dev/null 2>&1; then
+      warn "المثبت خلص لكن أمر tailscale مش ظاهر؛ هكمل باقي الملخص من غير الرابط الخارجي."
+      return 0
+    fi
+  fi
+
+  up_rc=0
+  up_output="$(sudo tailscale up 2>&1)" || up_rc=$?
+  printf '%s\n' "$up_output"
+  login_url="$(printf '%s\n' "$up_output" | grep -Eo 'https://login\.tailscale\.com/[^[:space:]]+' | head -n1 | sed -E 's/[),]+$//' || true)"
+  if [ -n "$login_url" ]; then
+    echo
+    echo "افتح الرابط ده في المتصفح وسجّل دخولك بحساب Google بتاع Tailscale:"
+    echo "  $login_url"
+    read -r -p "بعد ما تخلص تسجيل الدخول، ارجع هنا واضغط Enter عشان أكمل: " _ || true
+  elif [ "$up_rc" -ne 0 ]; then
+    warn "الاتصال بـTailscale فشل؛ راجع رسالة الخطأ والإنترنت، وهكمل باقي الملخص."
+    return 0
+  fi
+
+  if ! status_output="$(sudo tailscale status 2>&1)"; then
+    printf '%s\n' "$status_output"
+    warn "Tailscale مش متصل بعد تسجيل الدخول؛ هكمل باقي الملخص من غير الرابط الخارجي."
+    return 0
+  fi
+  if printf '%s\n' "$status_output" | grep -Eiq 'Tailscale is (stopped|starting up)|logged out|not logged in'; then
+    warn "Tailscale لسه مش متصل؛ هكمل باقي الملخص من غير الرابط الخارجي."
+    return 0
+  fi
+
+  funnel_rc=0
+  funnel_output="$(sudo tailscale funnel --bg 8000 2>&1)" || funnel_rc=$?
+  printf '%s\n' "$funnel_output"
+  if [ "$funnel_rc" -ne 0 ]; then
+    warn "تفعيل Tailscale Funnel فشل؛ لو الرسالة بتطلب تفعيله من لوحة Tailscale، وافق هناك ثم شغّل الأمر يدويًا. التثبيت نفسه مكتمل."
+    return 0
+  fi
+
+  status_output="$(sudo tailscale funnel status 2>&1 || true)"
+  FUNNEL_URL="$(printf '%s\n' "$status_output" | grep -Eo 'https://[^[:space:]]+' | head -n1 | sed -E 's/[),]+$//; s#/$##' || true)"
+  if [ -z "$FUNNEL_URL" ] || ! printf '%s\n' "$status_output" | grep -Fq 'proxy http://127.0.0.1:8000'; then
+    warn "الأمر انتهى لكن مش قادر أتأكد إن Funnel بيحوّل للمنفذ 8000؛ راجع sudo tailscale funnel status."
+    FUNNEL_URL=""
+    return 0
+  fi
+
+  check_funnel_dns
+  ok "Tailscale Funnel اتظبط على المنفذ 8000."
+}
 
 cleanup_bench_redis() {
   if [ "$BENCH_REDIS_QUEUE_STARTED" = "1" ]; then
@@ -779,7 +928,11 @@ if [ "$SELF_CHECK_OK" != "1" ]; then
 fi
 ok "الفحص الذاتي نجح: الخدمة active والموقع بيرجع HTTP 200."
 
-# ------------------------------------------------------- 14) الملخص
+# ------------------------------------------------------- 14) الوصول من بره ثم الملخص
+STAGE="14/$TOTAL  الوصول من بره (Tailscale Funnel)"
+say "14/$TOTAL  الوصول من بره"
+configure_tailscale_funnel
+
 STAGE="14/$TOTAL  الملخص"
 say "14/$TOTAL  خلص التثبيت"
 
@@ -802,6 +955,19 @@ echo "  باسورد MariaDB:         $DBPASS"
 echo "  (الاتنين محفوظين في:     $PW_FILE)"
 echo "  حالة الخدمة:            $(systemctl is-active erpnext 2>/dev/null || echo غير معروفة)"
 echo "  بناء الواجهة:           $BUILD_OK"
+if [ -n "$FUNNEL_URL" ]; then
+  if [ "$FUNNEL_TARGET_OK" = "1" ]; then
+    echo "  Tailscale Funnel:       $FUNNEL_URL"
+    if [ "$FUNNEL_DNS_RESOLVED" = "0" ]; then
+      echo "  ملاحظة:                 DNS لسه ما اتحلش؛ استنى شوية قبل التجربة."
+    fi
+  else
+    echo "  Funnel حالي (لم أغيره): $FUNNEL_URL"
+    echo "  ملاحظة:                 إعداد Funnel الحالي مش متأكد إنه بيوصل لـERPNext."
+  fi
+else
+  echo "  Tailscale Funnel:       مش متاح؛ راجع التحذير اللي ظهر فوق."
+fi
 echo "════════════════════════════════════════════════════════"
 echo
 echo "  أول مرة بس: اقفل الجهاز وافتحه، واستنى دقيقتين، وبعدها افتح"
