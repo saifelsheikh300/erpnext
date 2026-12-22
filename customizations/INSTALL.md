@@ -192,23 +192,54 @@ bench --site site1.local execute plex_theme.permissions.run --kwargs '{"dry_run"
 
 ---
 
-## خطوة 7 — النسخ الاحتياطي اليومي على Google Drive
+## خطوة 7 — النسخ الاحتياطي المحلي كل 12 ساعة
 
-في ERPNext، افتح Single DocType **Backup Settings**. القيم الافتراضية: مفعّل، الساعة 02:30 بتوقيت `Africa/Cairo`، كل 24 ساعة، الاحتفاظ بآخر 7 مجموعات نسخ مكتملة، والمجلد `ERPNext Backups`. الوقت والمنطقة الزمنية والفاصل والعدد والمجلد قابلة للتعديل من الشاشة. منطقة النسخ مستقلة ولا تغيّر إعداد ERPNext العام. الفاصل من 1 إلى 168 ساعة، والاحتفاظ من 1 إلى 365 مجموعة.
+المثبت بيثبّت مشغّل النسخ الاحتياطي المحلي ويجدوله كل 12 ساعة، وبعدها يشغّل أول نسخة فورًا للتأكد. مفيش أي سؤال تفاعلي، ومفيش rclone، ومفيش أي بيانات اعتماد في الكود.
 
-يتحقق Frappe Scheduler من الاستحقاق كل خمس دقائق، ولا يستخدم إعدادًا ثابتًا في cron. عند الاستحقاق يشغّل مهمة طويلة بالخلفية. ملف `customizations/backup-to-drive.sh` ينفذ نسخة واحدة بـ`bench --site <site> backup --with-files`، يرفع المجموعة الجديدة بـ`rclone copy`، ثم يتحقق منها بـ`rclone check --one-way`. يسجل `last_successful_backup` بعد التحقق فقط. وبعدها يحذف مجموعات النسخ المكتملة الأقدم من عدد الاحتفاظ. لا يستخدم `rclone sync`، ولا يبدأ الحذف قبل نجاح الرفع والتحقق.
+- المشغّل: `~/.local/bin/erpnext-backup-local` (المصدر في الريبو: `customizations/local-backup.sh`).
+- بينفذ `bench --site <site> backup --with-files`، ويتأكد إن المجموعة كاملة (قاعدة البيانات + الملفات العامة والخاصة + `site_config_backup.json`) قبل ما يمسح أي حاجة.
+- بيحتفظ بآخر 7 مجموعات مكتملة ويمسح الأقدم منها. العدد بيتقرأ من **Backup Settings** لو التطبيق مركّب، وإلا 7.
+- بيسجّل كل خطوة في `~/.local/state/erpnext-backup/<site>.log`.
+- المجدول: `systemd timer` باسم `erpnext-backup.timer` (`OnCalendar=00/12`, `Persistent=true`) على أي جهاز فيه systemd؛ ولو مفيش systemd بيستخدم cron: `0 */12 * * *` + `@reboot`. الاتنين بيكمّلوا بعد إعادة التشغيل.
+- إعادة تشغيل الإعداد بأمان: `bash customizations/setup-backup.sh site1.local ~/frappe/frappe-bench` (مش هيسأل أي سؤال).
 
-إعداد Google Drive يتم مرة واحدة باسم remote ثابت `gdrive`. rclone يضع OAuth token وبيانات OAuth المحلية فقط في `~/.config/rclone/rclone.conf`؛ لا تضف بيانات OAuth إلى Git أو ملفات التثبيت. أولًا يجرب إعداد rclone المعتاد بالـclient المشترك. إذا رفضه Google، `customizations/setup-backup.sh` يطبع الخطوات: إنشاء مشروع في Google Cloud Console، تفعيل Drive API، اختيار External في OAuth consent screen مع وضع Testing وإضافة حساب Google كـtest user، وإنشاء OAuth client من نوع Desktop app. بعدها يدخل المستخدم Client ID وClient secret مباشرة في rclone config، ثم يضغط Enter للاختبار. لا يطبع السكربت محتويات ملف config.
-
-بعد التصريح، ينفذ المثبت نسخة اختبار كاملة واحدة. لو فشل التصريح أو النسخ أو التحقق، لا يسجل النجاح ولا يحذف النسخ القديمة. لإعادة محاولة الإعداد:
+أوامر يدوية:
 
 ```bash
-bash customizations/setup-backup.sh site1.local ~/frappe/frappe-bench
+bash ~/.local/bin/erpnext-backup-local site1.local ~/frappe/frappe-bench --force
+ls -lh ~/frappe/frappe-bench/sites/site1.local/private/backups
 ```
 
-تحقق من الشاشة ووقت آخر نجاح. ملفات النسخ المحلية تحت `sites/<site>/private/backups/`، والنسخ البعيدة تحت `ERPNext Backups/<site>/` في Drive. Bench نفسه ينظف النسخ المحلية الأقدم من 24 ساعة افتراضيًا؛ الاحتفاظ هنا يخص مجموعات Google Drive.
+اختبار الاسترجاع (مرة واحدة، على جهاز تجريبي مش على جهاز فيه بيانات حقيقية):
 
-**ملاحظة OAuth الحالية:** rclone يذكر أن client Google المشترك يتقاعد خلال 2026؛ لذلك لا تفترض أن إعدادًا فارغًا لـClient ID سيظل يعمل. استخدم client شخصيًا عند رفضه.
+```bash
+# 1) ارجع من النسخة على الموقع التجريبي
+cd ~/frappe/frappe-bench
+bench --site site1.local --force restore ~/frappe/frappe-bench/sites/site1.local/private/backups/<timestamp>-site1_local-database.sql.gz --with-public-files ~/frappe/frappe-bench/sites/site1.local/private/backups/<timestamp>-site1_local-files.tar --with-private-files ~/frappe/frappe-bench/sites/site1.local/private/backups/<timestamp>-site1_local-private-files.tar
+# 2) تأكد إن الموقع فتح والبيانات موجودة
+bench --site site1.local list-apps
+```
+
+### Dropbox (اختياري بالكامل)
+
+النسخ المحلي شغال لوحده ومش محتاج Dropbox. لو حبيت ترفع نسخة على Dropbox كمان، المثبت بيسأل سؤال واحد في الآخر: «تحب نفعّل النسخ على Dropbox؟ (y/n)». لو اخترت n، أو مفيش تيرمنال تفاعلي، بيكمّل عادي من غير أي حاجة.
+
+لو اخترت y، المثبت بيطبع خطوات إنشاء التطبيق، ويستنى منك App key وApp secret، ويحفظهم في `site_config.json` على الجهاز (مش في الريبو)، وبعدها بيطلعلك لينك الموافقة ويختبر رفع نسخة واحدة.
+
+خطوات إنشاء التطبيق (مرة واحدة، بحسابك انت):
+
+1. افتح https://www.dropbox.com/developers/apps واضغط **Create app**.
+2. اختار **Scoped access**، ونوع الوصول Full Dropbox أو App folder.
+3. من **Permissions** فعّل `files.content.write` و`files.content.read` و`files.metadata.read`، واضغط Submit.
+4. من **Settings** هات **App key** و**App secret**.
+5. في نفس الصفحة تحت **OAuth 2**، حط **Redirect URI**:
+   `<site-url>/api/method/frappe.integrations.doctype.dropbox_settings.dropbox_settings.dropbox_auth_finish`
+
+بعد كده في البرنامج: **Dropbox Settings** ثم **Allow Dropbox Access** ثم موافقة بحسابك. الـtokens بتتحفظ في الـDocType نفسه. الترددات المتاحة في البرنامج **Daily** و**Weekly** بس؛ النسخ كل 12 ساعة هو النسخ المحلي.
+
+مهم: المتصفح لازم يوصل للموقع بالعنوان المسجل وقت الموافقة، لأن Dropbox بيرجع لـRedirect URI ده.
+
+(لو حبيت Google Drive بدل Dropbox: موجود كمان في frappe — Google Settings (Client ID/Secret) ثم Google Drive ثم Authorize Google Drive Access، بنفس الفكرة: كل تثبيت بيربط حساب صاحبه.)
 
 ---
 
@@ -323,4 +354,4 @@ bash ~/erpnext/customizations/install_shipping_custody.sh site1.local ~/frappe/f
 - تم تشغيل السكربت كاملًا (`install_customizations.sh`) على تثبيت جديد تمامًا في بيئة اختبار منفصلة (bench جديد + سايت جديد)، وانتهى بنجاح حتى الخطوة 6/6.
 - نتيجة `plex_theme.setup.check` بعد التشغيل: كل الفحوص true، و`groups_without_code` فارغة، والرموز: Products 01، Services 02، Raw Material 03، Sub Assemblies 04، Consumables 05.
 - إعادة تشغيل السكربت مرة ثانية لم تنشئ مجموعات جديدة ولم تغيّر أي رمز (`created: []`، `coded: []`)، أي أن السكربت idempotent.
-- ما لم يُختبر بعد: التثبيت الكامل من صفر على سيرفر Ubuntu جديد عبر `install-bench-ubuntu.sh`، وقسم النسخ الاحتياطي على Google Drive (لا يزال قيد التجهيز).
+- ما لم يُختبر بعد: التثبيت الكامل من صفر على سيرفر Ubuntu جديد فيه systemd عبر `install-bench-ubuntu.sh`، وربط Google Drive من داخل البرنامج (المسار موثّق، بس مش متجرب بحساب حقيقي).
