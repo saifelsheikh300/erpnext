@@ -194,7 +194,7 @@ bench --site site1.local execute plex_theme.permissions.run --kwargs '{"dry_run"
 
 ## خطوة 7 — النسخ الاحتياطي المحلي كل 12 ساعة
 
-المثبت بيثبّت مشغّل النسخ الاحتياطي المحلي ويجدوله كل 12 ساعة، وبعدها يشغّل أول نسخة فورًا للتأكد. مفيش أي سؤال تفاعلي، ومفيش rclone، ومفيش أي بيانات اعتماد في الكود.
+المثبت بيثبّت مشغّل النسخ الاحتياطي المحلي ويجدوله كل 12 ساعة، وبعدها يشغّل أول نسخة فورًا للتأكد. مفيش أي سؤال تفاعلي، ومفيش أي بيانات اعتماد في الكود.
 
 - المشغّل: `~/.local/bin/erpnext-backup-local` (المصدر في الريبو: `customizations/local-backup.sh`).
 - بينفذ `bench --site <site> backup --with-files`، ويتأكد إن المجموعة كاملة (قاعدة البيانات + الملفات العامة والخاصة + `site_config_backup.json`) قبل ما يمسح أي حاجة.
@@ -222,26 +222,7 @@ bench --site site1.local list-apps
 
 ### Dropbox (اختياري بالكامل)
 
-النسخ المحلي شغال لوحده ومش محتاج Dropbox. لو حبيت ترفع نسخة على Dropbox كمان، المثبت بيسأل سؤال واحد في الآخر: «تحب نفعّل النسخ على Dropbox؟ (y/n)». لو اخترت n، أو مفيش تيرمنال تفاعلي، بيكمّل عادي من غير أي حاجة.
-
-لو اخترت y، المثبت بيطبع خطوات إنشاء التطبيق، ويستنى منك App key وApp secret، ويحفظهم في `site_config.json` على الجهاز (مش في الريبو)، وبعدها بيطلعلك لينك الموافقة ويختبر رفع نسخة واحدة.
-
-خطوات إنشاء التطبيق (مرة واحدة، بحسابك انت):
-
-1. افتح https://www.dropbox.com/developers/apps واضغط **Create app**.
-2. اختار **Scoped access**، ونوع الوصول Full Dropbox أو App folder.
-3. من **Permissions** فعّل `files.content.write` و`files.content.read` و`files.metadata.read`، واضغط Submit.
-4. من **Settings** هات **App key** و**App secret**.
-5. في نفس الصفحة تحت **OAuth 2**، حط **Redirect URI**:
-   `<site-url>/api/method/frappe.integrations.doctype.dropbox_settings.dropbox_settings.dropbox_auth_finish`
-
-بعد كده في البرنامج: **Dropbox Settings** ثم **Allow Dropbox Access** ثم موافقة بحسابك. الـtokens بتتحفظ في الـDocType نفسه. الترددات المتاحة في البرنامج **Daily** و**Weekly** بس؛ النسخ كل 12 ساعة هو النسخ المحلي.
-
-مهم: المتصفح لازم يوصل للموقع بالعنوان المسجل وقت الموافقة، لأن Dropbox بيرجع لـRedirect URI ده.
-
-(لو حبيت Google Drive بدل Dropbox: موجود كمان في frappe — Google Settings (Client ID/Secret) ثم Google Drive ثم Authorize Google Drive Access، بنفس الفكرة: كل تثبيت بيربط حساب صاحبه.)
-
----
+النسخ المحلي يعمل وحده. لو أردت Dropbox، وافق على سؤال المثبّت، ثم افتح **Dropbox Settings** في البرنامج واضغط **Allow Dropbox Access** ووافق بحسابك.
 
 ## خطوة 8 — حاجات مش في السكربت، ومقصودة
 
@@ -354,4 +335,3 @@ bash ~/erpnext/customizations/install_shipping_custody.sh site1.local ~/frappe/f
 - تم تشغيل السكربت كاملًا (`install_customizations.sh`) على تثبيت جديد تمامًا في بيئة اختبار منفصلة (bench جديد + سايت جديد)، وانتهى بنجاح حتى الخطوة 6/6.
 - نتيجة `plex_theme.setup.check` بعد التشغيل: كل الفحوص true، و`groups_without_code` فارغة، والرموز: Products 01، Services 02، Raw Material 03، Sub Assemblies 04، Consumables 05.
 - إعادة تشغيل السكربت مرة ثانية لم تنشئ مجموعات جديدة ولم تغيّر أي رمز (`created: []`، `coded: []`)، أي أن السكربت idempotent.
-- ما لم يُختبر بعد: التثبيت الكامل من صفر على سيرفر Ubuntu جديد فيه systemd عبر `install-bench-ubuntu.sh`، وربط Google Drive من داخل البرنامج (المسار موثّق، بس مش متجرب بحساب حقيقي).
