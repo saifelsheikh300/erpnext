@@ -87,7 +87,15 @@ app_license = "mit"
 
 # بعد كل migrate: تسمية الـWorkspaces الجاهزة بالعربي (الموارد البشرية، الرواتب...)
 # وضم الشيكات وتوزيع الأرباح جوه بند «المحاسبة».
-after_migrate = ["plex_theme.setup.apply_workspaces"]
+after_migrate = [
+    "plex_theme.setup.apply_workspaces",
+    "plex_theme.guide.refresh",
+]
+
+# صفحة «دليل التكامل للمبرمج» جوه الديسك (بتتولّد من integration-api.md)
+doctype_js = {
+    "Integration Guide": "public/js/integration_guide.js",
+}
 
 # Uninstallation
 # ------------

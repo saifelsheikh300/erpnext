@@ -228,6 +228,12 @@ def run(repo_dir=None):
     repo = repo_dir or os.environ.get("CUSTOMIZATIONS_DIR")
     if not repo or not os.path.isdir(repo):
         raise Exception('pass --kwargs {"repo_dir": "/path/to/repo/customizations"}')
-    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "translations": translations(repo)}
+    guide = None
+    try:
+        from plex_theme import guide as guide_mod
+        guide = guide_mod.refresh(repo)
+    except Exception as e:
+        guide = {"ok": False, "error": str(e)}
+    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "guide": guide, "translations": translations(repo)}
     frappe.db.commit(); frappe.clear_cache(); print(out)
     return out
