@@ -1,0 +1,482 @@
+#!/usr/bin/env bash
+#  doctor.sh — فحص ذاتي وإصلاح تلقائي لـERPNext.
+#
+#  الاستخدام:
+#     bash doctor.sh                 # يفحص ويصلّح لوحده
+#     bash doctor.sh --site SITE --bench DIR --port 8000
+#     bash doctor.sh --no-repair     # فحص بس من غير أي تغيير
+#     bash doctor.sh --quiet         # من غير عناوين المراحل
+#
+#  بيشتغل في أي وقت، وأكتر من مرة (idempotent). المثبت بينادي عليه قبل ما يعلن النجاح.
+#  بعد أي تشغيل أو restart بيستنى لحد 5 دقايق (بيفحص كل 15 ثانية) قبل ما يعتبر أي حاجة فاشلة،
+#  لأن البرنامج فعلاً بياخد حوالي 3 دقايق بعد تشغيل الجهاز.
+#  محتاج sudo للبنود اللي بتصلّح systemd/الخدمة؛ غير كده بيشتغل بأي مستخدم عادي.
+set -uo pipefail
+
+PORT=8000
+SITE=""
+BENCH_DIR=""
+REPAIR=1
+QUIET=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --site)      SITE="${2:-}"; shift 2 ;;
+    --bench)     BENCH_DIR="${2:-}"; shift 2 ;;
+    --port)      PORT="${2:-8000}"; shift 2 ;;
+    --no-repair) REPAIR=0; shift ;;
+    --quiet)     QUIET=1; shift ;;
+    -h|--help)   sed -n '2,15p' "$0"; exit 0 ;;
+    *)           echo "خيار غير معروف: $1" >&2; exit 2 ;;
+  esac
+done
+
+# المهل: 5 دقايق بعد أي تشغيل، وفحص كل 15 ثانية. (المتغيرات دي للتجربة بس.)
+STARTUP_WAIT="${DOCTOR_STARTUP_WAIT:-300}"
+POLL="${DOCTOR_POLL:-15}"
+REPAIR_WAIT="${DOCTOR_REPAIR_WAIT:-120}"
+SLOW_SECONDS="${DOCTOR_SLOW_SECONDS:-45}"
+WAITED=0
+
+say()   { [ "$QUIET" = 1 ] || printf '\n==> %s\n' "$*"; }
+ok()    { printf '  ✔ %s\n' "$*"; }
+fixed() { printf '  ⚙ %s\n' "$*"; }
+warn()  { printf '  ⚠ %s\n' "$*"; }
+info()  { printf '  ℹ %s\n' "$*"; }
+
+NAMES=(); STATES=(); ACTIONS=()
+record() { NAMES+=("$1"); STATES+=("$2"); ACTIONS+=("${3:-}"); }
+
+# ---------------------------------------------------------------- helpers
+is_wsl() {
+  [ -n "${WSL_DISTRO_NAME:-}" ] && return 0
+  [ -n "${WSL_INTEROP:-}" ] && return 0
+  grep -qi 'microsoft' /proc/version 2>/dev/null && return 0
+  [ -e /proc/sys/fs/binfmt_misc/WSLInterop ] && return 0
+  return 1
+}
+
+systemd_ok() {
+  [ "$(ps -p 1 -o comm= 2>/dev/null | tr -d '[:space:]')" = "systemd" ] || return 1
+  local out
+  out="$(systemctl is-system-running 2>&1 || true)"
+  case "$out" in
+    *"Failed to connect to bus"*) return 1 ;;
+    *"System has not been booted with systemd"*) return 1 ;;
+    "") return 1 ;;
+  esac
+  return 0
+}
+
+site_code() {
+  curl -sS -L --max-time 5 -o /dev/null -w '%{http_code}' "http://localhost:$PORT" 2>/dev/null || echo 000
+}
+
+# الخدمة active والموقع بيرد 200؟
+ready() {
+  systemctl is-active --quiet erpnext 2>/dev/null || return 1
+  [ "$(site_code)" = "200" ] || return 1
+  return 0
+}
+
+# بيستنى لحد N ثانية، وبيفحص كل $POLL ثانية. WAITED = الثواني اللي استنيناها فعلاً.
+wait_ready() {
+  local limit="$1" start=$SECONDS deadline
+  deadline=$((SECONDS + limit))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    if ready; then WAITED=$((SECONDS - start)); return 0; fi
+    sleep "$POLL"
+  done
+  WAITED=$((SECONDS - start))
+  return 1
+}
+
+# بيطبع سطر التأخير لو الاستنى كان طويل
+slow_note() {
+  [ "${WAITED:-0}" -ge "$SLOW_SECONDS" ] || return 0
+  info "البرنامج بياخد حوالي ٣ دقايق بعد تشغيل الجهاز، ده طبيعي."
+}
+
+detect_bench() {
+  local c found
+  if [ -z "$BENCH_DIR" ]; then
+    for c in "$HOME/frappe-bench" "$HOME/bench" "$HOME/erpnext-bench"; do
+      if [ -f "$c/sites/common_site_config.json" ]; then BENCH_DIR="$c"; break; fi
+    done
+  fi
+  if [ -z "$BENCH_DIR" ]; then
+    found="$(find "$HOME" -maxdepth 4 -type f -name common_site_config.json -path '*/sites/*' 2>/dev/null | head -n1)"
+    [ -n "$found" ] && BENCH_DIR="${found%/sites/common_site_config.json}"
+  fi
+  if [ -z "$SITE" ] && [ -n "$BENCH_DIR" ] && [ -d "$BENCH_DIR/sites" ]; then
+    found="$(find "$BENCH_DIR/sites" -maxdepth 2 -name site_config.json 2>/dev/null | head -n1)"
+    [ -n "$found" ] && SITE="$(basename "$(dirname "$found")")"
+  fi
+}
+
+print_report() {
+  local i need=0
+  echo
+  echo "════════════════════════════════════════════════════════"
+  echo "  تقرير الفحص الذاتي (doctor.sh)"
+  echo "════════════════════════════════════════════════════════"
+  for i in "${!NAMES[@]}"; do
+    case "${STATES[$i]}" in
+      ok)    printf '  ✔ %s\n' "${NAMES[$i]}" ;;
+      fixed) printf '  ⚙ %s — اتصلح أوتوماتيك\n' "${NAMES[$i]}" ;;
+      fail)  printf '  ✖ %s\n' "${NAMES[$i]}" ;;
+    esac
+  done
+  for i in "${!NAMES[@]}"; do
+    [ "${STATES[$i]}" = "fail" ] || continue
+    need=1
+    echo
+    printf '  ✖ %s — اعمل الآتي: %s\n' "${NAMES[$i]}" "${ACTIONS[$i]}"
+  done
+  echo "════════════════════════════════════════════════════════"
+  if [ "$need" = 0 ]; then
+    echo "  كل حاجة تمام: الخدمة شغالة، الموقع بيرد 200، والتشغيل التلقائي والنسخ الاحتياطي متظبطين."
+    echo "════════════════════════════════════════════════════════"
+    return 0
+  fi
+  echo "  فيه بنود محتاجة إيدك (فوق). الباقي شغال."
+  echo "════════════════════════════════════════════════════════"
+  return 1
+}
+
+finish() { print_report; exit $?; }
+
+# ---------------------------------------------------------------- 1) systemd
+check_systemd() {
+  say "1) systemd"
+  if systemd_ok; then
+    ok "systemd شغال (PID 1 = systemd) و systemctl بيرد"
+    record "systemd" ok
+    return 0
+  fi
+
+  warn "systemd لسه بيقوم؛ هستنى لحد $STARTUP_WAIT ثانية وأعيد الفحص كل $POLL ثانية."
+  local start=$SECONDS
+  while [ $((SECONDS - start)) -lt "$STARTUP_WAIT" ]; do
+    sleep "$POLL"
+    if systemd_ok; then
+      WAITED=$((SECONDS - start))
+      fixed "systemd قام بعد $WAITED ثانية"
+      slow_note
+      record "systemd" fixed
+      return 0
+    fi
+  done
+
+  if [ "$REPAIR" = 1 ]; then
+    warn "systemd لسه مش مستجيب بعد $STARTUP_WAIT ثانية؛ هجرب أعيد تشغيل dbus."
+    sudo systemctl restart dbus >/dev/null 2>&1 || sudo service dbus restart >/dev/null 2>&1 || true
+    local d2=$((SECONDS + 30))
+    while [ "$SECONDS" -lt "$d2" ]; do
+      sleep "$POLL"
+      if systemd_ok; then
+        fixed "systemd قام بعد إعادة تشغيل dbus"
+        record "systemd" fixed
+        return 0
+      fi
+    done
+
+    if is_wsl && [ -x /mnt/c/Windows/System32/wsl.exe ]; then
+      warn "هعيد تشغيل WSL نفسه دلوقتي (wsl.exe --shutdown). النافذة دي هتقفل — افتحها تاني وشغّل doctor.sh."
+      record "systemd" fail "بعد ما WSL يرجع: افتح Ubuntu تاني واكتب: bash ~/doctor.sh (أو من PowerShell: wsl --shutdown)"
+      print_report
+      ( sleep 2; /mnt/c/Windows/System32/wsl.exe --shutdown >/dev/null 2>&1 ) &
+      exit 1
+    fi
+  fi
+
+  if is_wsl; then
+    record "systemd" fail "من ويندوز: افتح PowerShell واكتب الأمر ده مرة واحدة: wsl --shutdown — وبعدها افتح Ubuntu تاني واكتب: bash ~/doctor.sh"
+  else
+    record "systemd" fail "شغّل: sudo systemctl start dbus && sudo systemctl daemon-reexec — ولو لسه بايظ، اعمل reboot للسيرفر."
+  fi
+  return 1
+}
+
+# ---------------------------------------------------------------- 2) الخدمة والموقع
+check_service() {
+  say "2) خدمة ERPNext والموقع على المنفذ $PORT"
+  if ! systemd_ok; then
+    record "خدمة ERPNext" fail "systemd واقف (البند اللي فوق) — صلّحه الأول وبعدين شغّل doctor.sh تاني."
+    return 1
+  fi
+
+  local state=ok
+
+  if systemctl is-enabled --quiet erpnext 2>/dev/null; then
+    ok "الخدمة enabled (بتقوم مع الجهاز)"
+  else
+    if [ "$REPAIR" = 1 ] && sudo systemctl enable erpnext >/dev/null 2>&1 && systemctl is-enabled --quiet erpnext 2>/dev/null; then
+      fixed "الخدمة كانت مش enabled؛ عملتلها enable"
+      state=fixed
+    else
+      record "خدمة ERPNext" fail "شغّل: sudo systemctl enable erpnext"
+      return 1
+    fi
+  fi
+
+  if systemctl is-active --quiet erpnext 2>/dev/null; then
+    ok "الخدمة active"
+  else
+    warn "الخدمة مش active؛ هعمل restart وأستنى لحد $STARTUP_WAIT ثانية."
+    if [ "$REPAIR" = 1 ]; then
+      sudo systemctl restart erpnext >/dev/null 2>&1 || true
+      if wait_ready "$STARTUP_WAIT"; then
+        fixed "الخدمة والموقع بقوا جاهزين بعد $WAITED ثانية"
+        slow_note
+        state=fixed
+      fi
+    fi
+  fi
+
+  # لسه مش جاهز؟ هنا بس بنعتبره مشكلة ونحاول إصلاح أعمق
+  if ! ready; then
+    warn "الموقع لسه مش بيرد 200؛ هستنى شوية كمان وأعيد الفحص كل $POLL ثانية (مهلة $STARTUP_WAIT ثانية)."
+    if wait_ready "$STARTUP_WAIT"; then
+      fixed "الموقع رجع بيرد 200 بعد $WAITED ثانية"
+      slow_note
+      state=fixed
+    fi
+  fi
+
+  if ! ready && [ "$REPAIR" = 1 ]; then
+    warn "لسه مش جاهز؛ هجرب إصلاح: MariaDB و redis و كاش الموقع ثم restart للخدمة."
+    sudo systemctl restart mariadb >/dev/null 2>&1 || true
+    sudo systemctl restart redis-server >/dev/null 2>&1 || sudo systemctl restart redis >/dev/null 2>&1 || true
+    if [ -n "$BENCH_DIR" ] && [ -n "$SITE" ] && command -v bench >/dev/null 2>&1; then
+      ( cd "$BENCH_DIR" && bench --site "$SITE" clear-cache >/dev/null 2>&1 ) || true
+    fi
+    sudo systemctl restart erpnext >/dev/null 2>&1 || true
+    if wait_ready "$REPAIR_WAIT"; then
+      fixed "الموقع رجع بيرد 200 بعد الإصلاح (استنى $WAITED ثانية)"
+      slow_note
+      state=fixed
+    fi
+  fi
+
+  if ready; then
+    ok "الموقع بيرد HTTP 200 على http://localhost:$PORT"
+    record "خدمة ERPNext" "$state"
+    return 0
+  fi
+
+  warn "الموقع لسه بيرد HTTP $(site_code). آخر 30 سطر من سجل الخدمة:"
+  sudo journalctl -u erpnext -n 30 --no-pager 2>&1 | sed 's/^/    /' || true
+  record "خدمة ERPNext" fail "شوف آخر 30 سطر لوج فوق، وشغّل: sudo systemctl status erpnext — ولو الرسالة MariaDB أو redis شوف البند اللي تحت."
+  return 1
+}
+
+# ---------------------------------------------------------------- 3) MariaDB و redis
+check_deps() {
+  say "3) MariaDB و redis"
+  local bad=0 notes=""
+
+  if systemctl is-active --quiet mariadb 2>/dev/null; then
+    ok "MariaDB active"
+  else
+    bad=1
+    if [ "$REPAIR" = 1 ]; then
+      sudo systemctl restart mariadb >/dev/null 2>&1 || true
+      sleep 3
+      if systemctl is-active --quiet mariadb 2>/dev/null; then
+        fixed "MariaDB كان واقف وقام بعد restart"
+        bad=0
+      fi
+    fi
+    [ "$bad" = 1 ] && notes="$notes MariaDB واقف."
+  fi
+
+  if systemctl is-active --quiet redis-server 2>/dev/null || systemctl is-active --quiet redis 2>/dev/null; then
+    ok "redis active"
+  else
+    bad=1
+    if [ "$REPAIR" = 1 ]; then
+      sudo systemctl restart redis-server >/dev/null 2>&1 || sudo systemctl restart redis >/dev/null 2>&1 || true
+      sleep 3
+      if systemctl is-active --quiet redis-server 2>/dev/null || systemctl is-active --quiet redis 2>/dev/null; then
+        fixed "redis كان واقف وقام بعد restart"
+        bad=0
+      fi
+    fi
+    [ "$bad" = 1 ] && notes="$notes redis واقف."
+  fi
+
+  # redis القديم بيقعد على 11000/13000 ويخنق ERPNext
+  if command -v ss >/dev/null 2>&1; then
+    local busy
+    busy="$(ss -ltnp 2>/dev/null | grep -E ':(11000|13000)[[:space:]]' || true)"
+    if [ -n "$busy" ]; then
+      warn "المنافذ 11000/13000 مشغولة (ده بيخنق ERPNext):"
+      printf '%s\n' "$busy" | sed 's/^/    /'
+      bad=1
+      notes="$notes المنافذ 11000/13000 مشغولة — شوف الأمر اللي فوق."
+    fi
+  fi
+
+  if [ "$bad" = 0 ]; then
+    record "MariaDB و redis" ok
+    return 0
+  fi
+  record "MariaDB و redis" fail "${notes:-شغّل: sudo systemctl restart mariadb redis-server}"
+  return 1
+}
+
+# ---------------------------------------------------------------- 4) التشغيل التلقائي مع ويندوز
+check_autostart() {
+  say "4) التشغيل التلقائي"
+  local vbs='start-erpnext-on-logon.vbs'
+  local line1='Set sh = CreateObject("WScript.Shell")'
+  local line2='sh.Run "wsl.exe --exec sleep infinity", 0, False'
+
+  if ! is_wsl; then
+    if systemd_ok && systemctl is-enabled --quiet erpnext 2>/dev/null; then
+      ok "مش WSL، والخدمة enabled مع systemd فبتقوم مع الجهاز"
+      record "التشغيل التلقائي" ok
+      return 0
+    fi
+    record "التشغيل التلقائي" fail "شغّل: sudo systemctl enable erpnext"
+    return 1
+  fi
+
+  local dir="" tried="" d
+  for d in /mnt/c/Users/*/AppData/Roaming/Microsoft/Windows/Start?Menu/Programs/Startup; do
+    tried="$tried
+    $d"
+    if [ -d "$d" ]; then dir="$d"; break; fi
+  done
+
+  if [ -z "$dir" ]; then
+    warn "ملقيتش مجلد Startup على ويندوز. المسارات اللي جربتها:$tried"
+    record "التشغيل التلقائي" fail "من ويندوز افتح PowerShell وانسخ السطر ده مرة واحدة: Set-Content -Path \"\$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\$vbs\" -Value @('Set sh = CreateObject(\"WScript.Shell\")','sh.Run \"wsl.exe --exec sleep infinity\", 0, False')"
+    return 1
+  fi
+
+  local f="$dir/$vbs"
+  if [ -f "$f" ] && grep -Fq 'WScript.Shell' "$f" 2>/dev/null && grep -Fq 'wsl.exe --exec sleep infinity' "$f" 2>/dev/null && ! grep -Fq -- '-u root' "$f" 2>/dev/null; then
+    ok "ملف التشغيل موجود ومحتواه صح: $f"
+    record "التشغيل التلقائي" ok
+    return 0
+  fi
+
+  if [ "$REPAIR" = 1 ]; then
+    if printf '%s\r\n%s\r\n' "$line1" "$line2" > "$f" 2>/dev/null && [ -f "$f" ]; then
+      if grep -Fq 'wsl.exe --exec sleep infinity' "$f" 2>/dev/null && ! grep -Fq -- '-u root' "$f" 2>/dev/null; then
+        fixed "ملف التشغيل اتكتب/اتصلح: $f (هيشتغل من أول restart أو لوجون)"
+        record "التشغيل التلقائي" fixed
+        return 0
+      fi
+    fi
+  fi
+
+  record "التشغيل التلقائي" fail "اكتب الملف ده بإيدك: $f — أو من PowerShell: Set-Content -Path \"\$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\$vbs\" -Value @('Set sh = CreateObject(\"WScript.Shell\")','sh.Run \"wsl.exe --exec sleep infinity\", 0, False')"
+  return 1
+}
+
+# ---------------------------------------------------------------- 5) النسخ الاحتياطي
+check_backup() {
+  say "5) النسخ الاحتياطي المحلي"
+  local runner="$HOME/.local/bin/erpnext-backup-local"
+  local here bkdir="" newest="" age_h="" state=ok problem=""
+
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || echo "")"
+  [ -n "$BENCH_DIR" ] && [ -n "$SITE" ] && bkdir="$BENCH_DIR/sites/$SITE/private/backups"
+
+  if [ ! -x "$runner" ]; then
+    if [ "$REPAIR" = 1 ] && [ -n "$here" ] && [ -f "$here/local-backup.sh" ] && install -D -m 755 "$here/local-backup.sh" "$runner" 2>/dev/null; then
+      fixed "المشغّل كان ناقص واتثبت في $runner"
+      state=fixed
+    else
+      problem="المشغّل مش موجود — شغّل: bash customizations/setup-backup.sh ${SITE:-SITE} ${BENCH_DIR:-BENCH}"
+    fi
+  else
+    ok "المشغّل موجود: $runner"
+  fi
+
+  local sched=0
+  if systemd_ok; then
+    if [ -f /etc/systemd/system/erpnext-backup.timer ] || systemctl is-enabled --quiet erpnext-backup.timer 2>/dev/null; then
+      if [ "$REPAIR" = 1 ]; then sudo systemctl enable --now erpnext-backup.timer >/dev/null 2>&1 || true; fi
+      if systemctl is-enabled --quiet erpnext-backup.timer 2>/dev/null; then
+        sched=1
+        if systemctl is-active --quiet erpnext-backup.timer 2>/dev/null; then
+          ok "المجدول: erpnext-backup.timer شغال"
+        else
+          if [ "$REPAIR" = 1 ] && sudo systemctl start erpnext-backup.timer >/dev/null 2>&1 && systemctl is-active --quiet erpnext-backup.timer 2>/dev/null; then
+            fixed "التايمر كان واقف واتشغّل"
+            state=fixed
+          else
+            ok "التايمر enabled (هيشتغل في معاده)"
+          fi
+        fi
+      fi
+    fi
+  fi
+  if [ "$sched" = 0 ] && crontab -l 2>/dev/null | grep -Fq 'erpnext-backup-local'; then
+    sched=1
+    ok "المجدول: cron فيه مهمة النسخ الاحتياطي"
+  fi
+  if [ "$sched" = 0 ] && [ -z "$problem" ]; then
+    if [ "$REPAIR" = 1 ] && systemd_ok && sudo systemctl enable --now erpnext-backup.timer >/dev/null 2>&1 && systemctl is-enabled --quiet erpnext-backup.timer 2>/dev/null; then
+      fixed "مفيش مجدول كان موجود؛ عملت enable لتايمر النسخ الاحتياطي"
+      state=fixed
+    else
+      problem="مفيش مجدول للنسخ الاحتياطي — شغّل: bash customizations/setup-backup.sh ${SITE:-SITE} ${BENCH_DIR:-BENCH}"
+    fi
+  fi
+
+  if [ -n "$bkdir" ] && [ -d "$bkdir" ]; then
+    newest="$(find "$bkdir" -maxdepth 1 -type f \( -name '*.gz' -o -name '*.tar' -o -name '*.sql.gz' \) -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n1 | cut -d' ' -f2-)"
+  fi
+  if [ -n "$newest" ]; then
+    age_h=$(( ( $(date +%s) - $(stat -c %Y "$newest" 2>/dev/null || echo 0) ) / 3600 ))
+    ok "آخر نسخة احتياطية: $(basename "$newest") (من $age_h ساعة)"
+    if [ "$age_h" -gt 30 ]; then
+      warn "آخر نسخة أقدم من 30 ساعة؛ هجرب أشغّل نسخة دلوقتي."
+      if [ "$REPAIR" = 1 ] && [ -x "$runner" ] && [ -n "$SITE" ] && [ -n "$BENCH_DIR" ]; then
+        if bash "$runner" "$SITE" "$BENCH_DIR" >/dev/null 2>&1; then
+          fixed "نسخة جديدة اتعملت دلوقتي"
+          [ "$state" = ok ] && state=fixed
+        else
+          problem="النسخة الاحتياطية القديمة ($age_h ساعة) والجديدة فشلت — راجع: ~/.local/state/erpnext-backup/$SITE.log"
+        fi
+      fi
+    fi
+  elif [ -z "$problem" ]; then
+    if [ "$REPAIR" = 1 ] && [ -x "$runner" ] && [ -n "$SITE" ] && [ -n "$BENCH_DIR" ]; then
+      if bash "$runner" "$SITE" "$BENCH_DIR" >/dev/null 2>&1; then
+        fixed "مفيش نسخة كانت موجودة؛ عملت نسخة دلوقتي"
+        state=fixed
+      else
+        problem="مفيش أي نسخة احتياطية والنسخة الجديدة فشلت — راجع: ~/.local/state/erpnext-backup/${SITE:-SITE}.log"
+      fi
+    else
+      problem="مفيش أي نسخة احتياطية — شغّل: bash ~/.local/bin/erpnext-backup-local ${SITE:-SITE} ${BENCH_DIR:-BENCH}"
+    fi
+  fi
+
+  if [ -n "$problem" ]; then
+    record "النسخ الاحتياطي" fail "$problem"
+    return 1
+  fi
+  record "النسخ الاحتياطي" "$state"
+  return 0
+}
+
+# ---------------------------------------------------------------- التشغيل
+detect_bench
+say "فحص الجهاز"
+[ -n "$SITE" ] && ok "الموقع: $SITE" || warn "معرفتش أحدد اسم الموقع (استخدم --site)."
+[ -n "$BENCH_DIR" ] && ok "مجلد bench: $BENCH_DIR" || warn "معرفتش أحدد مجلد bench (استخدم --bench)."
+
+check_systemd
+check_service
+check_deps
+check_autostart
+check_backup
+
+finish
