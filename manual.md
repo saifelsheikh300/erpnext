@@ -303,17 +303,21 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 #### خطوة ٢٣: خلّي `~/.local/bin` في PATH لكل شباك جديد
 
+بدّل USERNAME باسم حساب أوبونتو قبل التنفيذ.
+
 ```bash
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
+printf 'export PATH=/home/USERNAME/.local/bin:\044PATH\n' >> /home/USERNAME/.bashrc && source /home/USERNAME/.bashrc
 ```
 
-**تأكد:** `echo $PATH` فيه `/home/saif/.local/bin`.
+**تأكد:** `printenv PATH` فيه `/home/USERNAME/.local/bin`.
 
 #### خطوة ٢٤: ثبّت bench
 
 ```bash
 uv tool install frappe-bench
 ```
+
+bench بيتثبت في `~/.local/bin`. لو الشل قال `command not found`، اتأكد إن `/home/USERNAME/.local/bin` موجود في PATH، وبدّل USERNAME باسم حساب أوبونتو.
 
 **تأكد:** `bench --version` بيطبع رقم زي `5.32.0`.
 
@@ -328,6 +332,8 @@ git config --global user.name saif && git config --global user.email saif@localh
 > السطر ده مش شكليات: من غيره كل `git commit` في الخطوات الجاية بيفشل برسالة `Author identity unknown`، والـ bench مش هيقدر يجهّز الكود.
 
 ### لو حصلت مشكلة (المرحلة ٦)
+
+تشخيص سريع: شغّل `command -v bench`؛ لو مفيش ناتج، اتأكد إن `/home/USERNAME/.local/bin` موجود في PATH.
 
 | المشكلة | السبب | الحل |
 | --- | --- | --- |
@@ -508,11 +514,20 @@ cd ~/frappe/frappe-bench && bench get-app --branch version-15 ~/src/erpnext
 
 #### خطوة ٤١: ركّب erpnext على الموقع
 
+**قبل التثبيت اليدوي:** شغّل Redis queue وcache مؤقتًا بالأمرين دول:
+
+```bash
+redis-server --port 11000 --daemonize yes
+redis-server --port 13000 --daemonize yes
+```
+
 ```bash
 cd ~/frappe/frappe-bench && bench --site site1.local install-app erpnext
 ```
 
 **تأكد:** آخر سطر فيه `Updating Dashboard for erpnext` أو `Success`.
+
+**ملحوظة للتعافي:** لو `install-app erpnext` قال `already installed` بعد فشل جزئي، من داخل `~/frappe/frappe-bench` شغّل `bench --site site1.local migrate`، وبعدها `bench --site site1.local install-app erpnext --force`.
 
 #### خطوة ٤٢: اتأكد من التطبيقات
 
@@ -526,7 +541,7 @@ cd ~/frappe/frappe-bench && bench --site site1.local list-apps
 
 | المشكلة | السبب | الحل |
 | --- | --- | --- |
-| `App erpnext already installed` | اتركب قبل كده | كمّل على المرحلة ١١ |
+| `App erpnext already installed` | لو بعد فشل جزئي، التثبيت محتاج تعافي | ارجع لملاحظة التعافي تحت خطوة ٤١؛ لو التثبيت كامل، كمّل على المرحلة ١١ |
 | `Module import failed for Expense Claim Type` | دي بتحصل مع hrms، مش erpnext | متعملش hrms خالص، شوف قسم [HRMS](#hrms-متعملهاش-دلوقتي) |
 | `get-app` واقف على clone | نفس مشكلة الشبكة | اتأكد إن المسار `~/src/erpnext` هو اللي في الأمر، مش لينك GitHub |
 | `No module named 'erpnext'` بعد التركيب | مكتبة التطبيق مش متثبتة في env | `cd ~/frappe/frappe-bench && uv pip install -e apps/erpnext --python env/bin/python` |
@@ -663,6 +678,15 @@ sudo systemctl daemon-reload
 
 #### خطوة ٥٥: فعّل الخدمة وشغّلها
 
+Redis بتاع bench على 11000 و13000 بيشتغل تلقائي مع `bench start`؛ لو شغّلته بإيدك، اقفله قبل الخدمة.
+
+لو شغّلته يدويًا، اقفله بالأمرين دول قبل تشغيل الخدمة:
+
+```bash
+redis-cli -p 11000 shutdown nosave
+redis-cli -p 13000 shutdown nosave
+```
+
 ```bash
 sudo systemctl enable --now erpnext
 ```
@@ -713,6 +737,10 @@ cp ~/src/erpnext-main/install/start-erpnext-on-logon.vbs "/mnt/c/Users/kanare/Ap
 **تأكد:** القائمة الجانبية ظهرت، وفيها `EasyOrders` و`Employees` و`Items`.
 
 ### لو حصلت مشكلة (المرحلة ١٣)
+
+لو الخدمة بتعمل restart، شوف `sudo journalctl -u erpnext -n 40 --no-pager`؛ لو ظهر `Address already in use`، فيه Redis قديم شغال.
+
+لو ظهر `Lock wait timeout exceeded`، شغّل `sudo systemctl restart mariadb` وبعدها `bench --site site1.local clear-cache`، وجرب تاني.
 
 | المشكلة | السبب | الحل |
 | --- | --- | --- |

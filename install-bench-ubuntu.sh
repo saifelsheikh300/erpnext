@@ -29,11 +29,35 @@ REPO_OWNER="saifelsheikh300"
 REPO_NAME="erpnext"
 TOTAL=14
 STAGE="0/$TOTAL  البداية"
+BENCH_REDIS_QUEUE_STARTED=0
+BENCH_REDIS_CACHE_STARTED=0
 
 say()  { echo; echo "════════════════════════════════════════════════════════"; echo "  $*"; echo "════════════════════════════════════════════════════════"; }
 ok()   { echo "  ✔ $*"; }
 warn() { echo "  ⚠ $*"; }
 info() { echo "    $*"; }
+
+cleanup_bench_redis() {
+  if [ "$BENCH_REDIS_QUEUE_STARTED" = "1" ]; then
+    redis-cli -p 11000 shutdown nosave >/dev/null 2>&1 || true
+    sleep 1
+    if redis-cli -p 11000 ping 2>/dev/null | grep -qx PONG; then
+      warn "Redis اللي السكريبت شغّله لسه شغال على 11000."
+    else
+      BENCH_REDIS_QUEUE_STARTED=0
+    fi
+  fi
+  if [ "$BENCH_REDIS_CACHE_STARTED" = "1" ]; then
+    redis-cli -p 13000 shutdown nosave >/dev/null 2>&1 || true
+    sleep 1
+    if redis-cli -p 13000 ping 2>/dev/null | grep -qx PONG; then
+      warn "Redis اللي السكريبت شغّله لسه شغال على 13000."
+    else
+      BENCH_REDIS_CACHE_STARTED=0
+    fi
+  fi
+}
+trap cleanup_bench_redis EXIT
 
 on_error() {
   local rc=$?
@@ -164,6 +188,30 @@ else
   if redis-cli -p 6379 ping 2>/dev/null | grep -q PONG; then ok "Redis بقى على 6379"; else warn "Redis لسه مش بيرد على 6379، كمّل وهنشوف"; fi
 fi
 
+# Redis بتاع bench مؤقت لخطوات التثبيت، من غير لمس Redis النظام على 6379.
+ensure_bench_redis() {
+  local port
+  for port in 11000 13000; do
+    if ! redis-cli -p "$port" ping 2>/dev/null | grep -qx PONG; then
+      if redis-server --port "$port" --daemonize yes >/dev/null 2>&1; then
+        if [ "$port" = "11000" ]; then
+          BENCH_REDIS_QUEUE_STARTED=1
+        else
+          BENCH_REDIS_CACHE_STARTED=1
+        fi
+        sleep 1
+      fi
+    fi
+    if redis-cli -p "$port" ping 2>/dev/null | grep -qx PONG; then
+      ok "Redis بتاع bench شغال على $port"
+    elif [ "$port" = "11000" ]; then
+      warn "Redis Queue مش شغال. السبب: redis queue واقف على 11000."
+    else
+      warn "Redis بتاع bench واقف على 13000."
+    fi
+  done
+}
+
 # ------------------------------------------------------- 3) الباسوردات
 STAGE="3/$TOTAL  الباسوردات (زي المحطة 4 في README)"
 say "3/$TOTAL  الباسوردات"
@@ -260,7 +308,17 @@ fi
 if ! command -v bench >/dev/null 2>&1; then
   uv tool install frappe-bench
 fi
-ok "bench $(bench --version)"
+touch "$HOME/.bashrc"
+PATH_LINE='export PATH="'$BENCH_BIN':$PATH"'
+if ! grep -Fqx "$PATH_LINE" "$HOME/.bashrc"; then
+  printf '%s\n' "$PATH_LINE" >> "$HOME/.bashrc"
+fi
+export PATH="$BENCH_BIN:$PATH"
+if command -v bench >/dev/null 2>&1; then
+  ok "bench $(bench --version)"
+else
+  warn "bench مش ظاهر بعد التثبيت. السبب: bench مش موجود في $BENCH_BIN أو المسار مش في PATH. الحل: اتأكد إن bench اتثبت وإن المسار موجود في PATH، وبعدها افتح شباك تيرمنال جديد."
+fi
 
 if [ -z "$(git config --global user.name 2>/dev/null || true)" ]; then
   git config --global user.name "$USER"
@@ -435,6 +493,7 @@ if [ ! -d "apps/erpnext" ]; then
   bench get-app --branch "$BRANCH" "$SRC/erpnext"
 fi
 addapp erpnext
+ensure_bench_redis
 if installed erpnext; then ok "erpnext مركّب على $SITE"; else bench --site "$SITE" install-app erpnext; ok "erpnext اتركب"; fi
 
 # ------------------------------------------------------- 11) التطبيق + الأنيميشن
@@ -458,6 +517,7 @@ fi
 uv pip install -e apps/easyorders_bridge --python env/bin/python >/dev/null
 ok "مكاتب التطبيق اتثبتت"
 addapp easyorders_bridge
+ensure_bench_redis
 if installed easyorders_bridge; then ok "easyorders_bridge مركّب"; else bench --site "$SITE" install-app easyorders_bridge; ok "easyorders_bridge اتركب"; fi
 
 # ------------------------------------------------------- 11ب) accounting_extras
@@ -522,6 +582,7 @@ fi
 STAGE="12/$TOTAL  migrate و build (زي المحطة 12 في README)"
 say "12/$TOTAL  migrate و build"
 cd "$BENCH_DIR"
+ensure_bench_redis
 bench --site "$SITE" migrate
 BUILD_OK="تم"
 if ! bench build; then
@@ -537,6 +598,11 @@ ok "migrate و clear-cache و scheduler خلصوا"
 STAGE="13/$TOTAL  خدمة systemd (زي المحطة 13 في README)"
 say "13/$TOTAL  التشغيل التلقائي"
 
+cleanup_bench_redis
+if ! sudo systemctl is-active --quiet erpnext 2>/dev/null && { redis-cli -p 11000 ping 2>/dev/null | grep -qx PONG || redis-cli -p 13000 ping 2>/dev/null | grep -qx PONG; }; then
+  warn "في Redis لسه شغال على 11000 أو 13000؛ مش هبدأ الخدمة عشان bench start محتاج المنافذ. اقفله يدويًا الأول."
+  exit 1
+fi
 UNIT_FILE="/etc/systemd/system/erpnext.service"
 NODE_BIN="$(dirname "$(command -v node)")"
 if [ -f "$UNIT_FILE" ] && grep -q "$BENCH_DIR" "$UNIT_FILE"; then
@@ -564,8 +630,93 @@ UNIT_END
 fi
 
 sudo systemctl daemon-reload
+SERVICE_START_TIME="$(date --iso-8601=seconds)"
 sudo systemctl enable --now erpnext
-ok "الخدمة اتفعّلت"
+sleep 30
+if sudo systemctl is-active --quiet erpnext; then
+  ok "الخدمة active بعد 30 ثانية"
+else
+  warn "الخدمة مش active بعد 30 ثانية. السبب المحتمل: Redis قديم على 11000 أو 13000، أو خطأ في MariaDB/bench؛ هكمل فحص الموقع وأعرض اللوج لو لسه فيه مشكلة."
+fi
+
+# فحص نهائي: الخدمة والموقع لازم يفضلوا شغالين قبل إعلان النجاح.
+wait_for_site_200() {
+  local deadline remaining timeout
+  deadline=$((SECONDS + 60))
+  remaining=0
+  timeout=0
+  SITE_HTTP_STATUS="000"
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    remaining=$((deadline - SECONDS))
+    if [ "$remaining" -lt 5 ]; then timeout="$remaining"; else timeout=5; fi
+    [ "$timeout" -gt 0 ] || break
+    SITE_HTTP_STATUS="$(curl -sS -L --max-time "$timeout" -o /dev/null -w '%{http_code}' http://localhost:8000 2>/dev/null || true)"
+    if [ "$SITE_HTTP_STATUS" = "200" ]; then return 0; fi
+    remaining=$((deadline - SECONDS))
+    if [ "$remaining" -gt 0 ]; then
+      if [ "$remaining" -gt 5 ]; then sleep 5; else sleep "$remaining"; fi
+    fi
+  done
+  return 1
+}
+
+show_site_diagnostics() {
+  echo "حالة الخدمة:"
+  sudo systemctl is-active erpnext 2>&1 || true
+  echo "آخر 20 سطر من سجل الخدمة:"
+  sudo journalctl -u erpnext -n 20 --no-pager 2>&1 || true
+  echo "أشهر 3 أسباب:"
+  echo "1) Redis قديم شغال على 11000 أو 13000، وظهر Address already in use."
+  echo "2) MariaDB عليه قفل أو فيه Lock wait timeout exceeded."
+  echo "3) نقص ذاكرة أو فشل build أو تثبيت ناقص."
+}
+
+SITE_HTTP_STATUS="$(curl -sS -L --max-time 5 -o /dev/null -w '%{http_code}' http://localhost:8000 2>/dev/null || true)"
+LOCK_WAIT_FOUND=0
+if sudo journalctl -u erpnext --since "$SERVICE_START_TIME" --no-pager 2>/dev/null | grep -Fq "Lock wait timeout exceeded"; then
+  LOCK_WAIT_FOUND=1
+fi
+RECOVERY_NEEDED=0
+if [ "$LOCK_WAIT_FOUND" = "1" ] || { [ "$SITE_HTTP_STATUS" != "200" ] && [ "$SITE_HTTP_STATUS" != "000" ]; }; then
+  RECOVERY_NEEDED=1
+elif [ "$SITE_HTTP_STATUS" != "200" ]; then
+  if wait_for_site_200; then
+    SELF_CHECK_OK=1
+  else
+    RECOVERY_NEEDED=1
+  fi
+else
+  SELF_CHECK_OK=1
+fi
+if [ "$RECOVERY_NEEDED" = "1" ]; then
+  warn "الموقع رجّع HTTP $SITE_HTTP_STATUS أو ظهر Lock wait timeout؛ هعمل restart لـMariaDB وأمسح الكاش وأحاول تاني."
+  if sudo systemctl restart mariadb; then
+    ok "MariaDB اتعمله restart"
+  else
+    warn "تعذر عمل restart لـMariaDB."
+  fi
+  cd "$BENCH_DIR"
+  if bench --site "$SITE" clear-cache; then
+    ok "كاش الموقع اتمسح"
+  else
+    warn "تعذر مسح كاش الموقع."
+  fi
+  if wait_for_site_200; then
+    SELF_CHECK_OK=1
+  else
+    SELF_CHECK_OK=0
+  fi
+fi
+
+if ! sudo systemctl is-active --quiet erpnext; then
+  SELF_CHECK_OK=0
+  warn "الخدمة مش active بعد فحص الموقع. السبب المحتمل: Redis قديم أو خطأ في MariaDB؛ راجع التشخيص."
+fi
+if [ "$SELF_CHECK_OK" != "1" ]; then
+  show_site_diagnostics
+  exit 1
+fi
+ok "الفحص الذاتي نجح: الخدمة active والموقع بيرجع HTTP 200."
 
 # ------------------------------------------------------- 14) الملخص
 STAGE="14/$TOTAL  الملخص"

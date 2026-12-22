@@ -92,6 +92,8 @@ sudo systemctl daemon-reload
 
 ```bash
 sudo systemctl stop mariadb redis-server
+redis-cli -p 11000 shutdown nosave 2>/dev/null || true
+redis-cli -p 13000 shutdown nosave 2>/dev/null || true
 ```
 
 **المفروض يحصل بعده:** مفيش رسالة.
@@ -184,6 +186,8 @@ sudo systemctl daemon-reload
 
 ```bash
 sudo systemctl stop mariadb redis-server
+redis-cli -p 11000 shutdown nosave 2>/dev/null || true
+redis-cli -p 13000 shutdown nosave 2>/dev/null || true
 ```
 
 ### ٣.٥ امسح ملفات الـbench

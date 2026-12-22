@@ -162,6 +162,12 @@ sudo apt-get install -y virtualbox-guest-utils virtualbox-guest-dkms
 
 أوبونتو بقى شغال جوه الفيرتوال، فمن هنا بقى زي أي لينكس. افتح [linux.md](linux.md) وابدأ من **الجزء ١: نزّل الملفين**، وهو هيوديك للسكريبت اللي بيعمل كل حاجة.
 
+bench بيتثبت في `~/.local/bin`. لو الشل قال `command not found`، اتأكد إن `/home/USERNAME/.local/bin` موجود في PATH، وبدّل USERNAME باسم حساب أوبونتو.
+
+Redis بتاع bench على 11000 و13000 بيشتغل تلقائي مع `bench start`؛ لو شغّلته بإيدك، اقفله قبل الخدمة.
+
+لو الخدمة بتعمل restart، شوف `sudo journalctl -u erpnext -n 40 --no-pager`؛ لو ظهر `Address already in use`، فيه Redis قديم شغال.
+
 **ولو السكريبت فشل في أي مرحلة**، الخطوات اليدوية كلها في [manual.md](manual.md).
 
 ---
