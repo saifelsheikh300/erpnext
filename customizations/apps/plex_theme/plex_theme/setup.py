@@ -20,6 +20,44 @@ STANDARD_GROUPS = [
 
 ROOT_GROUP = "All Item Groups"
 
+# أسماء عربية للـWorkspaces اللي بتيجي جاهزة من hrms.
+# الـWorkspace الجاي من تطبيق تاني بيتكتب بالإنجليزي، وبيرجع إنجليزي مع كل migrate،
+# فبنعيد تسميته هنا بعد كل تثبيت أو تحديث.
+WORKSPACE_NAMES = {
+    "HR": "الموارد البشرية",
+    "Payroll": "الرواتب",
+    "Leaves": "الإجازات",
+    "Expense Claims": "مطالبات المصروفات",
+    "Performance": "الأداء",
+    "Recruitment": "التوظيف",
+    "Shift & Attendance": "الورديات والحضور",
+    "Employee Lifecycle": "دورة حياة الموظف",
+    "Salary Payout": "صرف الرواتب",
+    "Tax & Benefits": "الضرائب والمزايا",
+}
+
+# بطاقات الشيكات وتوزيع الأرباح بتتحط جوه بند «المحاسبة» اللي موجود في ERPNext
+# أصلًا، مش كـWorkspace مستقل، عشان القائمة الجانبية تفضل قصيرة ومنظمة.
+ACCOUNTING_CARDS = [
+    ("الشيكات", [
+        ("إعدادات الحسابات الإضافية", "Accounting Extras Settings", "DocType", 0),
+        ("الشيكات", "Cheque", "DocType", 0),
+        ("سجل الشيكات", "Cheque Log", "DocType", 0),
+        ("مراجع الشيكات", "Cheque Reference", "DocType", 0),
+        ("أرصدة الشيكات", "Cheque Balances", "Report", 1),
+        ("الشيكات المستحقة قريبًا", "Cheques Due Soon", "Report", 1),
+    ]),
+    ("توزيع الأرباح", [
+        ("الشركاء", "Partner", "DocType", 0),
+        ("توزيع الأرباح", "Profit Distribution", "DocType", 0),
+        ("حصص الأرباح", "Profit Share", "DocType", 0),
+        ("حصة الشريك", "Partner Equity", "Report", 1),
+    ]),
+]
+
+# الـWorkspaces القديمة اللي كانت لوحدها قبل ما ننقلهم جوه المحاسبة
+OLD_EXTRA_WORKSPACES = ("Cheques", "Equity")
+
 
 def fields():
     n = 0
@@ -76,6 +114,91 @@ def groups():
     return {"created": created, "coded": coded, "same_code_left_alone": untouched}
 
 
+def workspaces():
+    """تسمية الـWorkspaces الجاهزة بالعربي: «الموارد البشرية» و«الرواتب» بدل HR وPayroll.
+
+    بتشتغل على الـWorkspaces اللي موجودة فعلًا بس، يعني لو hrms مش متثبت مفيش حاجة
+    بتتعمل. آمنة تتشغّل كل مرة، ومابتوقفش التثبيت لو حصل فيها خطأ.
+    """
+    renamed = {}
+    try:
+        for name, ar in WORKSPACE_NAMES.items():
+            if not frappe.db.exists("Workspace", name):
+                continue
+            cur = frappe.db.get_value("Workspace", name, ["label", "title", "public", "is_hidden"], as_dict=True) or {}
+            if cur.get("label") != ar or cur.get("title") != ar or not cur.get("public") or cur.get("is_hidden"):
+                frappe.db.set_value("Workspace", name, {"label": ar, "title": ar, "public": 1, "is_hidden": 0}, update_modified=False)
+            renamed[name] = ar
+        if renamed:
+            frappe.clear_cache()
+    except Exception as e:
+        return {"renamed": renamed, "error": str(e)}
+    return renamed
+
+
+def accounting_workspace():
+    """تضيف بطاقات الشيكات وتوزيع الأرباح جوه بند «المحاسبة»، وتخفي الـWorkspaces القديمة.
+
+    بتشتغل بس لو accounting_extras متثبت، وآمنة تتشغّل كل مرة.
+    """
+    out = {}
+    if "accounting_extras" not in frappe.get_installed_apps():
+        return {"skipped": "accounting_extras مش متثبت"}
+    for name in OLD_EXTRA_WORKSPACES:
+        if frappe.db.exists("Workspace", name):
+            frappe.db.set_value("Workspace", name, {"is_hidden": 1, "public": 0}, update_modified=False)
+            out.setdefault("hidden", []).append(name)
+    if not frappe.db.exists("Workspace", "Accounting"):
+        out["error"] = "مفيش Workspace اسمه Accounting"
+        return out
+    ws = frappe.get_doc("Workspace", "Accounting")
+    have = {r.label for r in ws.links if r.type == "Card Break"}
+    added = []
+    for card, links in ACCOUNTING_CARDS:
+        if card in have:
+            continue
+        ws.append("links", {"type": "Card Break", "label": card, "link_count": len(links),
+                            "hidden": 0, "onboard": 0, "is_query_report": 0})
+        for label, to, link_type, is_report in links:
+            ws.append("links", {"type": "Link", "label": label, "link_to": to, "link_type": link_type,
+                                "is_query_report": is_report, "dependencies": "", "hidden": 0, "onboard": 0})
+        added.append(card)
+    if added:
+        try:
+            blocks = frappe.parse_json(ws.content) if ws.content else []
+        except Exception:
+            blocks = []
+        if not isinstance(blocks, list):
+            blocks = []
+        cards_there = {b.get("data", {}).get("card_name") for b in blocks
+                       if isinstance(b, dict) and b.get("type") == "card"}
+        for card in added:
+            if card in cards_there:
+                continue
+            blocks.append({"id": "acx-" + str(len(blocks)), "type": "card",
+                           "data": {"card_name": card, "col": 4}})
+        ws.content = frappe.as_json(blocks)
+        ws.flags.ignore_permissions = True
+        ws.save()
+    out["added"] = added
+    return out
+
+
+def apply_workspaces():
+    """بند واحد بيتنادى من after_migrate: أسماء الموارد البشرية + بطاقات المحاسبة."""
+    out = {}
+    for name, fn in (("names", workspaces), ("accounting", accounting_workspace)):
+        try:
+            out[name] = fn()
+        except Exception as e:
+            out[name] = "خطأ: " + str(e)
+    try:
+        frappe.clear_cache()
+    except Exception:
+        pass
+    return out
+
+
 def translations(repo):
     p = os.path.join(repo, "translations", "apply_translations.py")
     spec = importlib.util.spec_from_file_location("shrh_tr", p)
@@ -105,6 +228,6 @@ def run(repo_dir=None):
     repo = repo_dir or os.environ.get("CUSTOMIZATIONS_DIR")
     if not repo or not os.path.isdir(repo):
         raise Exception('pass --kwargs {"repo_dir": "/path/to/repo/customizations"}')
-    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "translations": translations(repo)}
+    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "translations": translations(repo)}
     frappe.db.commit(); frappe.clear_cache(); print(out)
     return out
