@@ -1,0 +1,30 @@
+// Codespace جاهز لـERPNext v15 + تخصيصات الريبو — بيظبط نفسه من غير أي أمر يدوي.
+//
+// ملاحظة عن المهلة: devcontainer.json مفيهاش خانة timeout رسمية لأوامر دورة الحياة،
+// فالحماية اتحطت جوه .devcontainer/setup-demo.sh نفسه: كل خطوة تقيلة ملفوفة في
+// `timeout` (bench init 40 دقيقة، get-app/install-app 15-30 دقيقة، migrate 20 دقيقة)،
+// والسكربت بيسجّل كل خطوة في /tmp/setup-demo.log وبيقدر يكمّل لو اتشغّل تاني.
+// "waitFor": "postCreateCommand" بيخلّي الواجهة تستنى لحد ما التجهيز يخلص.
+{
+  "name": "ERPNext v15 + تخصيصات (Demo)",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "ERPNext",
+      "visibility": "private",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/setup-demo.sh",
+  "postStartCommand": "bash .devcontainer/setup-demo.sh --start-only",
+  "waitFor": "postCreateCommand",
+  "remoteEnv": {
+    "PATH": "${containerEnv:HOME}/.local/bin:${containerEnv:PATH}"
+  }
+}
