@@ -16,6 +16,8 @@
 | `customizations/translations/` | الترجمة العربية وتسميات كروت المخزون |
 | `customizations/apps/easyorders_bridge/` | تطبيق ربط متجر EasyOrders (اختياري — قسم 6 في SETUP.md) |
 | `customizations/install_easyorders_bridge.sh` | سكربت تركيب تطبيق EasyOrders على الموقع |
+| `customizations/apps/eta_compliance/` | تطبيق الفاتورة الإلكترونية المصرية (اختياري — قسم 9 في SETUP.md) |
+| `customizations/install_eta_compliance.sh` | سكربت تركيب تطبيق الفاتورة الإلكترونية على الموقع |
 | `customizations/apps/accounting_extras/` | تطبيق الشيكات وتوزيع الأرباح (اختياري — قسم 9 في SETUP.md) |
 | `customizations/install_accounting_extras.sh` | سكربت تركيب تطبيق الشيكات على الموقع |
 | `install-bench-ubuntu.sh` | تركيب ERPNext نفسه من الصفر على أوبونتو |
@@ -283,6 +285,22 @@ bash ~/erpnext/customizations/install_accounting_extras.sh site1.local ~/frappe/
 ```bash
 bash ~/erpnext/customizations/install_customizations.sh site1.local ~/frappe/frappe-bench
 ```
+
+---
+
+## خطوة 11 — (اختياري) الفاتورة الإلكترونية المصرية (ETA)
+
+لو الشركة مسجلة في منظومة الفاتورة الإلكترونية وعندها شهادة توقيع، فيه تطبيق في الريبو اسمه `eta_compliance` بيوقّع الفواتير ويبعتها لمصلحة الضرائب:
+
+```bash
+bash ~/erpnext/customizations/install_eta_compliance.sh site1.local ~/frappe/frappe-bench
+```
+
+مش هيبعت حاجة لوحده: لازم تفتح `/app/eta-settings` وتحط الـ Client ID والـ Client Secret والشهادة والـ Activity Code والـ Branch ID وتعلّم «مفعّل».
+
+الشرح الكامل — التسجيل عند ETA، الإعداد حقل بحقل، الاختبار على Sandbox، والأخطاء الشائعة — في [SETUP.md](../SETUP.md) قسم **9) الفاتورة الإلكترونية المصرية (ETA)**.
+
+شكل النجاح: بعد الأمر تلاقي شاشة `ETA Settings` في ERPNext، وزرار «إرسال للفاتورة الإلكترونية» على الفاتورة، واللوج في `ETA Submission Log`.
 
 ---
 
