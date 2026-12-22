@@ -18,6 +18,8 @@ say "0/7 checks before we touch anything"
 [ -f "$BENCH_DIR/sites/$SITE/site_config.json" ] || die "site $SITE not found in $BENCH_DIR/sites. check the site name with: ls $BENCH_DIR/sites"
 command -v bench >/dev/null 2>&1 || die "the bench command is not in PATH. open a new terminal or run: export PATH=\$HOME/.local/bin:\$PATH"
 cd "$BENCH_DIR"
+install -d -m 755 "$HOME/.local/bin"
+install -m 755 "$HERE/backup-to-drive.sh" "$HOME/.local/bin/erpnext-backup-to-drive"
 bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx erpnext || die "erpnext is not installed on $SITE. run: bench --site $SITE install-app erpnext"
 echo "ok: bench=$BENCH_DIR site=$SITE erpnext=installed"
 
@@ -33,7 +35,7 @@ else
   echo "apps/plex_theme already there - not downloading it again"
 fi
 if ! bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx plex_theme; then
-  bench --site "$SITE" install-app plex_theme
+  bench --site "$SITE" install-app --force plex_theme
 else
   echo "plex_theme already installed on $SITE"
 fi
@@ -61,16 +63,18 @@ if [ -d "$HERE/apps/shipping_custody" ]; then
     cp -r "$HERE/apps/shipping_custody/." "$BENCH_DIR/apps/shipping_custody/"
   fi
   if ! bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx shipping_custody; then
-    bench --site "$SITE" install-app shipping_custody
+    bench --site "$SITE" install-app --force shipping_custody
   else
     echo "shipping_custody already installed on $SITE"
   fi
   bench build --app shipping_custody
   bench --site "$SITE" clear-cache
+
+  say "6b) Clean up stale Shipping Custody module definitions left by failed installs before migrate"
+  bench --site "$SITE" execute shipping_custody.setup.cleanup_stale_module_defs
 else
   echo "apps/shipping_custody مش موجود في الريبو - اتخطّى"
 fi
-
 
 say "7/7 done - what to check in the browser"
 cat <<'MSG'
