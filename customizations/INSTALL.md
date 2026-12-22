@@ -194,7 +194,7 @@ bench --site site1.local execute plex_theme.permissions.run --kwargs '{"dry_run"
 
 ## خطوة 7 — النسخ الاحتياطي المحلي كل 12 ساعة
 
-المثبت بيثبّت مشغّل النسخ الاحتياطي المحلي ويجدوله كل 12 ساعة، وبعدها يشغّل أول نسخة فورًا للتأكد. مفيش أي سؤال تفاعلي، ومفيش أي بيانات اعتماد في الكود.
+المثبت بيثبّت مشغّل النسخ الاحتياطي المحلي ويجدوله كل 12 ساعة، وبعدها يشغّل أول نسخة فورًا للتأكد. مفيش أي سؤال تفاعلي، ومفيش rclone، ومفيش أي بيانات اعتماد في الكود.
 
 - المشغّل: `~/.local/bin/erpnext-backup-local` (المصدر في الريبو: `customizations/local-backup.sh`).
 - بينفذ `bench --site <site> backup --with-files`، ويتأكد إن المجموعة كاملة (قاعدة البيانات + الملفات العامة والخاصة + `site_config_backup.json`) قبل ما يمسح أي حاجة.
@@ -222,7 +222,26 @@ bench --site site1.local list-apps
 
 ### Dropbox (اختياري بالكامل)
 
-النسخ المحلي يعمل وحده. لو أردت Dropbox، وافق على سؤال المثبّت، ثم افتح **Dropbox Settings** في البرنامج واضغط **Allow Dropbox Access** ووافق بحسابك.
+النسخ المحلي شغال لوحده ومش محتاج Dropbox. لو حبيت ترفع نسخة على Dropbox كمان، المثبت بيسأل سؤال واحد في الآخر: «تحب نفعّل النسخ على Dropbox؟ (y/n)». لو اخترت n، أو مفيش تيرمنال تفاعلي، بيكمّل عادي من غير أي حاجة.
+
+لو اخترت y، المثبت بيطبع خطوات إنشاء التطبيق، ويستنى منك App key وApp secret، ويحفظهم في `site_config.json` على الجهاز (مش في الريبو)، وبعدها بيطلعلك لينك الموافقة ويختبر رفع نسخة واحدة.
+
+خطوات إنشاء التطبيق (مرة واحدة، بحسابك انت):
+
+1. افتح https://www.dropbox.com/developers/apps واضغط **Create app**.
+2. اختار **Scoped access**، ونوع الوصول Full Dropbox أو App folder.
+3. من **Permissions** فعّل `files.content.write` و`files.content.read` و`files.metadata.read`، واضغط Submit.
+4. من **Settings** هات **App key** و**App secret**.
+5. في نفس الصفحة تحت **OAuth 2**، حط **Redirect URI**:
+   `<site-url>/api/method/frappe.integrations.doctype.dropbox_settings.dropbox_settings.dropbox_auth_finish`
+
+بعد كده في البرنامج: **Dropbox Settings** ثم **Allow Dropbox Access** ثم موافقة بحسابك. الـtokens بتتحفظ في الـDocType نفسه. الترددات المتاحة في البرنامج **Daily** و**Weekly** بس؛ النسخ كل 12 ساعة هو النسخ المحلي.
+
+مهم: المتصفح لازم يوصل للموقع بالعنوان المسجل وقت الموافقة، لأن Dropbox بيرجع لـRedirect URI ده.
+
+(لو حبيت Google Drive بدل Dropbox: موجود كمان في frappe — Google Settings (Client ID/Secret) ثم Google Drive ثم Authorize Google Drive Access، بنفس الفكرة: كل تثبيت بيربط حساب صاحبه.)
+
+---
 
 ## خطوة 8 — حاجات مش في السكربت، ومقصودة
 
@@ -335,3 +354,36 @@ bash ~/erpnext/customizations/install_shipping_custody.sh site1.local ~/frappe/f
 - تم تشغيل السكربت كاملًا (`install_customizations.sh`) على تثبيت جديد تمامًا في بيئة اختبار منفصلة (bench جديد + سايت جديد)، وانتهى بنجاح حتى الخطوة 6/6.
 - نتيجة `plex_theme.setup.check` بعد التشغيل: كل الفحوص true، و`groups_without_code` فارغة، والرموز: Products 01، Services 02، Raw Material 03، Sub Assemblies 04، Consumables 05.
 - إعادة تشغيل السكربت مرة ثانية لم تنشئ مجموعات جديدة ولم تغيّر أي رمز (`created: []`، `coded: []`)، أي أن السكربت idempotent.
+- ما لم يُختبر بعد: التثبيت الكامل من صفر على سيرفر Ubuntu جديد فيه systemd عبر `install-bench-ubuntu.sh`، وربط Google Drive من داخل البرنامج (المسار موثّق، بس مش متجرب بحساب حقيقي).
+
+---
+
+## الأداء على الأجهزة الضعيفة (أقل من 6 جيجا رام)
+
+السكريبت بيقرا الرام من `/proc/meminfo` بنفسه، ولو إجمالي الذاكرة أقل من 6 جيجا بيفعّل **بروفايل «رام قليلة»** أوتوماتيك. مش محتاج تعمل حاجة، ومفيش أي سؤال.
+
+**اللي بيتغيّر في البروفايل:**
+
+| المكان | الإعداد | على جهاز 2 جيجا | على جهاز 4 جيجا |
+|---|---|---|---|
+| MariaDB | `innodb_buffer_pool_size` (25% من الرام) | 512M | 1024M |
+| MariaDB | `innodb_log_file_size` | 48M | 48M |
+| MariaDB | `max_connections` | 50 (بدل 151) | 50 |
+| MariaDB | `performance_schema` | off | off |
+| Redis (كاش) | `maxmemory` + `allkeys-lru` | 128mb | 128mb |
+| Redis (طابور) | `maxmemory` + `noeviction`، من غير persistence | 128mb | 128mb |
+| bench | عدد عمّال الطوابير | عامل واحد | عامل واحد |
+| bench | `scheduler_tick_interval` | 300 ثانية (بدل 60) | 300 ثانية |
+| bench | `watch` (إعادة بناء الأصول) | مقفول | مقفول |
+
+**فين بتتحفظ:** `99-erpnext-performance.cnf` في إعدادات MariaDB، و`config/redis_cache.conf` و`config/redis_queue.conf` و`Procfile` و`sites/common_site_config.json` جوه مجلد bench. كلها ملفات إعداد حقيقية، وآمن إن السكربت يتشغّل أكتر من مرة.
+
+**على الأجهزة القوية (6 جيجا أو أكتر):** البروفايل مش بيتطبق خالص، ولو كان متطبق قبل كده بيتشال تلقائي (العمّال و`scheduler` بيرجعوا لطبيعتهم)، ما عدا إعداد MariaDB المتحفظ (`innodb_buffer_pool_size` = 25% من الرام بحد أقصى 4096M).
+
+**إزاي تشغّله بإيدك في أي وقت:**
+
+```bash
+bash ~/erpnext/customizations/tune-performance.sh --bench ~/frappe/frappe-bench
+```
+
+وقبل أي تغيير تقدر تشوف هو هيعمل إيه بس: زوّد `--dry-run`.
