@@ -70,6 +70,46 @@ start_redis() {
   sudo service redis-server start >/dev/null 2>&1 || redis-server --daemonize yes >/dev/null 2>&1 || true
 }
 
+# apps.txt لازم يكون سطر لكل تطبيق. bench بيكتب ساعات آخر سطر من غير newline،
+# فأي إضافة بعده بتلزق الاسمين (hrms + plex_theme = hrmsplex_theme) وbench بيرفض يشتغل
+# بـ ModuleNotFoundError. الدالة دي بتفصل الأسماء الملزوقة وبتضمن newline في الآخر.
+fix_apps_txt() {
+  local f="$BENCH_DIR/sites/apps.txt"
+  [ -f "$f" ] || return 0
+  "$PY" - "$f" <<'PYAPPS' || warn "مقدرتش أصلّح apps.txt"
+import re, sys
+known = ["frappe", "erpnext", "hrms", "plex_theme", "shipping_custody",
+         "accounting_extras", "eta_compliance", "easyorders_bridge"]
+path = sys.argv[1]
+raw = open(path, encoding="utf-8").read()
+out = []
+for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", raw):
+    if token in known:
+        out.append(token)
+        continue
+    rest, parts = token, []
+    while rest:
+        for name in sorted(known, key=len, reverse=True):
+            if rest.startswith(name):
+                parts.append(name)
+                rest = rest[len(name):]
+                break
+        else:
+            parts.append(rest)
+            rest = ""
+    out.extend(parts)
+seen, final = set(), []
+for a in out:
+    if a not in seen:
+        seen.add(a)
+        final.append(a)
+new = "\n".join(final) + "\n"
+if new != raw:
+    open(path, "w", encoding="utf-8").write(new)
+    print("  \u2699 apps.txt \u0627\u062a\u0635\u0644\u0651\u062d: " + " ".join(final))
+PYAPPS
+}
+
 bench_up() { curl -fsS -m 3 "http://localhost:$PORT/api/method/ping" >/dev/null 2>&1; }
 
 start_bench() {
@@ -88,6 +128,7 @@ if [ "$START_ONLY" = 1 ]; then
   say "start-only: التأكد من MariaDB و Redis و bench"
   start_mariadb || warn "MariaDB مش شغال"
   start_redis
+  fix_apps_txt
   start_bench || true
   say "خلص: $(date -Is)"
   exit 0
@@ -147,12 +188,18 @@ say "5) التطبيقات"
 [ -d apps/hrms ] || TO 900 bench get-app --branch version-15 https://github.com/frappe/hrms || warn "get-app hrms فشل"
 [ -d apps/hrms ] && ok "hrms موجود"
 
+fix_apps_txt
+ok "apps.txt: $(tr '\n' ' ' < sites/apps.txt)"
+
 if [ ! -d apps/plex_theme ]; then
   cp -r "$REPO/customizations/apps/plex_theme" apps/plex_theme
   rm -rf apps/plex_theme/.git
   if have uv; then uv pip install -e apps/plex_theme --python env/bin/python >/dev/null 2>&1; fi
   env/bin/pip install -e apps/plex_theme >/dev/null 2>&1 || warn "pip install -e plex_theme فشل"
-  grep -qx plex_theme sites/apps.txt || echo plex_theme >> sites/apps.txt
+  if ! grep -qx plex_theme sites/apps.txt; then
+    fix_apps_txt
+    echo plex_theme >> sites/apps.txt
+  fi
   ok "plex_theme اتنسخ من الريبو"
 else
   ok "plex_theme موجود"
@@ -206,6 +253,8 @@ fi
 
 # ---------------------------------------------------------------- 9) التشغيل
 say "9) تشغيل bench على $PORT"
+fix_apps_txt
+ok "apps.txt: $(tr '\n' ' ' < "$BENCH_DIR/sites/apps.txt" 2>/dev/null)"
 start_mariadb >/dev/null 2>&1 || true
 start_bench || true
 
