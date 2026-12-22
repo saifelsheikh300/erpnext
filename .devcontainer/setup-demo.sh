@@ -66,8 +66,34 @@ start_mariadb() {
   return 1
 }
 
+# bench محتاج Redis على بورت 13000 (cache) و11000 (queue) — مش 6379.
+# خدمة redis-server الافتراضية بتقوم على 6379، فالبنش بيفضل يقول Connection refused.
+REDIS_PORTS="${REDIS_PORTS:-13000 11000}"
+
+redis_ping() { redis-cli -p "$1" ping 2>/dev/null | grep -qx PONG; }
+
 start_redis() {
-  sudo service redis-server start >/dev/null 2>&1 || redis-server --daemonize yes >/dev/null 2>&1 || true
+  local port rc=0
+  sudo service redis-server start >/dev/null 2>&1 || true
+  for port in $REDIS_PORTS; do
+    if redis_ping "$port"; then
+      ok "Redis شغال على $port"
+      continue
+    fi
+    redis-server --port "$port" --daemonize yes >/dev/null 2>&1 || true
+    local i
+    for i in $(seq 1 15); do
+      redis_ping "$port" && break
+      sleep 1
+    done
+    if redis_ping "$port"; then
+      ok "Redis اتشغّل على $port"
+    else
+      warn "Redis مش راضي يقوم على $port — شوف: redis-cli -p $port ping"
+      rc=1
+    fi
+  done
+  return $rc
 }
 
 # apps.txt لازم يكون سطر لكل تطبيق. bench بيكتب ساعات آخر سطر من غير newline،
@@ -167,10 +193,15 @@ start_bench() {
 }
 
 if [ "$START_ONLY" = 1 ]; then
-  say "start-only: التأكد من MariaDB و Redis و bench"
-  start_mariadb || warn "MariaDB مش شغال"
-  start_redis
+  # بعد ما الـCodespace يرجع من suspend: MariaDB وRedis بيفضلوا واقفين،
+  # وأي صفحة بتطلع traceback. فبنقومهم بالترتيب قبل أي حاجة تخص bench.
+  say "start-only: MariaDB ثم Redis (13000/11000) ثم bench"
+  if start_mariadb; then ok "MariaDB شغال"; else warn "MariaDB مش شغال — أي صفحة هتطلع traceback"; fi
+  start_redis || warn "Redis فيه بورت مش شغال"
   fix_apps_txt
+  if have redis-cli; then
+    for _p in $REDIS_PORTS; do redis_ping "$_p" && ok "redis:$_p" || warn "redis:$_p واقف"; done
+  fi
   start_bench || true
   say "خلص: $(date -Is)"
   exit 0
@@ -209,8 +240,7 @@ if [ -n "$missing" ]; then warn "أدوات ناقصة:$missing"; else ok "كل 
 say "2) MariaDB و Redis"
 start_mariadb || die "MariaDB مش راضي يقوم"
 ok "MariaDB شغال"
-start_redis
-ok "Redis شغال"
+start_redis || warn "Redis فيه بورت مش شغال — bench محتاجه على 13000 و11000"
 
 sudo mariadb -e "CREATE USER IF NOT EXISTS '$DB_USER'@'localhost' IDENTIFIED BY '$DB_PASS'; \
 GRANT ALL PRIVILEGES ON *.* TO '$DB_USER'@'localhost' WITH GRANT OPTION; FLUSH PRIVILEGES;" \
@@ -317,6 +347,11 @@ ok "تطبيقات الموقع: $(bench --site "$SITE" list-apps 2>/dev/null | 
 
 # ---------------------------------------------------------------- 7) التخصيصات
 say "7) migrate وتخصيصات plex_theme"
+# Server Scripts بتقرا الإعداد من common_site_config (global)، مش من site_config.
+# لو حطيته في site_config بس، أي Server Script بيرجع ServerScriptNotEnabled.
+bench set-config -g server_script_enabled 1 >/dev/null 2>&1 \
+  && ok "server_script_enabled = 1 في common_site_config" \
+  || warn "مقدرتش أضبط server_script_enabled في common_site_config"
 bench --site "$SITE" set-config server_script_enabled 1 >/dev/null 2>&1 || true
 TO 1200 bench --site "$SITE" migrate || warn "migrate رجع بخطأ — شوف اللوج"
 
@@ -328,6 +363,10 @@ bench --site "$SITE" execute plex_theme.guide.refresh \
   --kwargs "{\"repo_dir\": \"$REPO/customizations\"}" \
   || warn "plex_theme.guide.refresh فشل"
 
+# وحدات القياس: من غيرها أي صنف جديد بيفشل بـ
+# «Could not find Default Unit of Measure: Nos» (الـfixtures مش بتتحمّل على كل سايت)
+bench --site "$SITE" execute plex_theme.setup.uoms \
+  || warn "إنشاء وحدات القياس فشل — شوف اللوج"
 bench build --app plex_theme || warn "bench build فشل"
 bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
 ok "التخصيصات ودليل التكامل اتظبطوا"
