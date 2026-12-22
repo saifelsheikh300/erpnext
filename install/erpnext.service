@@ -1,0 +1,15 @@
+[Unit]
+Description=ERPNext bench
+After=network.target mariadb.service redis-server.service
+
+[Service]
+Type=simple
+User=saif
+Environment=HOME=/home/saif
+WorkingDirectory=/home/saif/frappe/frappe-bench
+ExecStart=/bin/bash -lc "bench start"
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
