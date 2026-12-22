@@ -1,4 +1,4 @@
-"""ERPNext Drive backup settings, scheduler, and long-queue runner."""
+"""ERPNext local backup settings, scheduler, and long-queue runner."""
 
 import json
 from datetime import datetime
@@ -63,7 +63,7 @@ def check_and_enqueue():
 		backup_timezone = ZoneInfo(doc.backup_timezone or "Africa/Cairo")
 		now_in_backup_zone = datetime.now(backup_timezone)
 	except (KeyError, ValueError):
-		frappe.log_error(f"Invalid backup timezone: {doc.backup_timezone}", "Google Drive backup configuration")
+		frappe.log_error(f"Invalid backup timezone: {doc.backup_timezone}", "Backup configuration")
 		return
 	if not backup_is_due(
 		now_in_backup_zone,
@@ -72,20 +72,6 @@ def check_and_enqueue():
 		doc.last_successful_backup,
 		last_success_timezone=get_system_timezone(),
 	):
-		return
-	config = Path.home() / ".config" / "rclone" / "rclone.conf"
-	if not config.is_file():
-		return
-	try:
-		remotes = subprocess.run(["rclone", "listremotes"], check=True, capture_output=True, text=True, timeout=15)
-		if "gdrive:" not in remotes.stdout.splitlines():
-			return
-		# Check access only when a backup is due, so a broken token does not create large local backups.
-		subprocess.run(["rclone", "lsd", "gdrive:"], check=True, capture_output=True, text=True, timeout=30)
-	except (OSError, subprocess.SubprocessError):
-		frappe.logger("accounting_extras.backup").warning(
-			"Drive access check failed; scheduled backup skipped until the remote is reachable."
-		)
 		return
 	frappe.enqueue(
 		run_backup,
@@ -98,17 +84,21 @@ def check_and_enqueue():
 
 
 def run_backup():
-	"""Long worker wrapper. The shell script owns upload, verification, and retention."""
+	"""Long worker wrapper. The local shell runner owns backup, verification, and retention."""
 	site = frappe.local.site
-	lock = frappe.cache().lock(f"erpnext-drive-backup:{site}", timeout=21600)
+	lock = frappe.cache().lock(f"erpnext-local-backup:{site}", timeout=21600)
 	if not lock.acquire(blocking=False):
 		frappe.logger("accounting_extras.backup").info("Backup already running for %s", site)
 		return
 	try:
 		bench_dir = Path(frappe.__file__).resolve().parents[3]
-		script = Path.home() / ".local" / "bin" / "erpnext-backup-to-drive"
+		script = Path.home() / ".local" / "bin" / "erpnext-backup-local"
 		if not script.is_file():
-			frappe.throw(f"Drive backup runner is missing: {script}")
+			# النسخ المحلي مش متاح على الجهاز ده. بنسجّل ونخرج بهدوء بدل ما نفشل الـscheduler.
+			frappe.logger("accounting_extras.backup").warning(
+				"Local backup runner is missing (%s); scheduled backup skipped.", script
+			)
+			return
 		env = os.environ.copy()
 		env["PATH"] = f"{Path.home() / '.local' / 'bin'}:{env.get('PATH', '')}"
 		result = subprocess.run(
@@ -120,8 +110,9 @@ def run_backup():
 			timeout=21600,
 		)
 		frappe.logger("accounting_extras.backup").info("Backup completed for %s: %s", site, result.stdout[-4000:])
+	except subprocess.CalledProcessError as exc:
+		frappe.log_error((exc.stderr or "")[-4000:], "Local backup failed")
 	except Exception:
-		frappe.log_error(frappe.get_traceback(), "Google Drive backup failed")
-		raise
+		frappe.log_error(frappe.get_traceback(), "Local backup failed")
 	finally:
 		lock.release()
