@@ -114,7 +114,12 @@ bench_up() { curl -fsS -m 3 "http://localhost:$PORT/api/method/ping" >/dev/null 
 
 start_bench() {
   if bench_up; then ok "الموقع شغال على $PORT"; return 0; fi
-  [ -d "$BENCH_DIR" ] || { warn "مفيش bench في $BENCH_DIR"; return 1; }
+  have bench || { warn "أمر bench مش موجود في PATH — شغّل: bash .devcontainer/setup-demo.sh"; return 1; }
+  [ -d "$BENCH_DIR" ] || { warn "مفيش bench في $BENCH_DIR — شغّل: bash .devcontainer/setup-demo.sh"; return 1; }
+  if [ ! -f "$BENCH_DIR/Procfile" ]; then
+    warn "مفيش $BENCH_DIR/Procfile — الـbench ناقص (bench start مش هيعرف يشتغل). شغّل: bash .devcontainer/setup-demo.sh"
+    return 1
+  fi
   ( cd "$BENCH_DIR" && nohup bench start > /tmp/bench-start.log 2>&1 < /dev/null & echo $! > /tmp/bench.pid )
   for _ in $(seq 1 60); do
     bench_up && { ok "bench start اشتغل على $PORT (pid $(cat /tmp/bench.pid 2>/dev/null))"; return 0; }
@@ -174,10 +179,21 @@ ok "bench $(bench --version 2>/dev/null | head -1)"
 
 # ---------------------------------------------------------------- 4) bench init
 say "4) bench init ($BENCH_DIR)"
-if [ ! -d "$BENCH_DIR" ]; then
+# bench سليم = فيه Procfile (bench start بيقراه) + apps/frappe. مجرد وجود المجلد مش دليل.
+bench_ok() { [ -f "$BENCH_DIR/Procfile" ] && [ -d "$BENCH_DIR/apps/frappe" ]; }
+
+if bench_ok; then
+  ok "الـbench موجود وسليم (Procfile + apps/frappe)"
+elif [ -d "$BENCH_DIR" ]; then
+  broken="$BENCH_DIR.broken-$(date +%Y%m%d-%H%M%S)"
+  warn "المجلد $BENCH_DIR موجود بس ناقص (مفيش Procfile أو apps/frappe) — بننقله لـ$broken ونعمل bench جديد"
+  mv "$BENCH_DIR" "$broken" || die "مش قادر أنقل الـbench الناقص لـ$broken"
+  ok "الـbench الناقص اتنقل لـ$broken (مش اتمسح)"
+fi
+if ! bench_ok; then
   TO 2400 bench init --frappe-branch version-15 --python "$PY" "$BENCH_DIR" || die "bench init فشل أو خلص وقته (40 دقيقة)"
-else
-  ok "الـbench موجود بالفعل"
+  bench_ok || die "bench init خلص بس لسه مفيش Procfile في $BENCH_DIR — شوف /tmp/setup-demo.log"
+  ok "bench init خلص"
 fi
 cd "$BENCH_DIR" || die "مش قادر أدخل $BENCH_DIR"
 
