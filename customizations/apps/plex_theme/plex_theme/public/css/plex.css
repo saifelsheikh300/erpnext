@@ -104,3 +104,15 @@ h1, h2, h3, h4, h5, h6, label, p, li, td, th, a, .control-label, .sidebar-label 
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
+
+/* Reset only the page-head row and its own columns, not other Desk grids. */
+.page-container .page-head-content {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+.page-container .page-head-content > [class*="col-"] {
+  box-sizing: border-box !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
