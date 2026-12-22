@@ -148,9 +148,25 @@ sudo apt-get update -qq || warn "apt-get update فيه مشكلة، هنكمّل
 sudo apt-get install -y -qq \
   mariadb-server mariadb-client libmariadb-dev \
   redis-server wkhtmltopdf libxrender1 libxext6 fontconfig \
-  pkg-config build-essential python3-dev libffi-dev git curl ca-certificates \
+  cron pkg-config build-essential python3-dev libffi-dev libssl-dev libjpeg-dev zlib1g-dev \
+  git curl ca-certificates \
   || die "تثبيت الحزم فشل"
 ok "الحزم اتثبتت"
+
+# bench بيفحص وجود /usr/bin/crontab وقت bench init، فلو مش موجود بيوقف
+sudo service cron start >/dev/null 2>&1 || sudo cron >/dev/null 2>&1 || true
+if have crontab; then
+  ok "crontab موجود: $(command -v crontab)"
+else
+  warn "crontab مش موجود — bench init ممكن يشتكي منه؛ هنكمّل ونسجّله"
+fi
+
+# فحص سريع للأدوات اللي bench/erpnext محتاجينها (تحذير بس، مش وقف)
+missing=""
+for bin in git curl mariadb mariadb-admin redis-server wkhtmltopdf crontab; do
+  have "$bin" || missing="$missing $bin"
+done
+if [ -n "$missing" ]; then warn "أدوات ناقصة:$missing"; else ok "كل الأدوات المطلوبة موجودة"; fi
 
 # ---------------------------------------------------------------- 2) الخدمات
 say "2) MariaDB و Redis"
