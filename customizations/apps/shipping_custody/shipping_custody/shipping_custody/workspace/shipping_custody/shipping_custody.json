@@ -10,7 +10,7 @@
  "idx": 0,
  "indicator_color": "",
  "is_hidden": 0,
- "label": "الشحن والعهد",
+ "label": "Shipping Custody",
  "links": [
   {
    "hidden": 0,
@@ -169,6 +169,6 @@
    "type": "DocType"
   }
  ],
- "title": "الشحن والعهد",
+ "title": "Shipping Custody",
  "type": "Workspace"
 }
