@@ -151,7 +151,7 @@ rm -f ~/erpnext-passwords.txt
 **فاضل حاجة واحدة برة أوبونتو (في حالة WSL بس):** ملف التشغيل التلقائي في ويندوز. امسحه من مجلد Startup:
 
 ```bash
-rm -f /mnt/c/Users/*/AppData/Roaming/Microsoft/Windows/Start\ Menu/Programs/Startup/start-erpnext-on-logon.vbs
+rm -f "/mnt/c/Users/kanare/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/start-erpnext-on-logon.vbs"
 ```
 
 ---

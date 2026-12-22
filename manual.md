@@ -349,7 +349,7 @@ mkdir -p ~/src
 #### خطوة ٢٨: فكّ frappe جوه أوبونتو
 
 ```bash
-python3 -m zipfile -e "$(ls /mnt/c/Users/*/Downloads/frappe-version-15.zip | head -1)" ~/src
+python3 -m zipfile -e "/mnt/c/Users/kanare/Downloads/frappe-version-15.zip" ~/src
 ```
 
 **تأكد:** `ls ~/src` فيه مجلد اسمه `frappe-version-15`.
@@ -381,7 +381,7 @@ cd ~/src/frappe && git init -q && git add -A && git commit -qm "frappe version-1
 #### خطوة ٣٢: فكّ erpnext جوه أوبونتو
 
 ```bash
-python3 -m zipfile -e "$(ls /mnt/c/Users/*/Downloads/erpnext-version-15.zip | head -1)" ~/src
+python3 -m zipfile -e "/mnt/c/Users/kanare/Downloads/erpnext-version-15.zip" ~/src
 ```
 
 **تأكد:** `ls ~/src` فيه مجلد `erpnext-version-15`.
@@ -408,7 +408,7 @@ cd ~/src/erpnext && git init -q && git add -A && git commit -qm "erpnext version
 | --- | --- | --- |
 | الـZIP بينزل باسم مختلف (`frappe-develop.zip`) | اللينك فتح على الفرع الافتراضي | استخدم اللينك المكتوب فوق بالحرف، هو مثبّت على `version-15` |
 | `zipfile.BadZipFile` أو الملف ناقص | التنزيل اتقطع | امسح الملف من `Downloads` ونزّله تاني |
-| `No such file or directory` في أمر `zipfile` | الـZIP مش في `Downloads`، أو اسم يوزر ويندوز مختلف | `ls /mnt/c/Users` وشوف اسمك، وبعدها `ls /mnt/c/Users/الاسم/Downloads` |
+| `No such file or directory` في أمر `zipfile` | اسم يوزر ويندوز مش `kanare` | `ls /mnt/c/Users` وشوف اسمك، وحطه في الأمر مكان `kanare` |
 | `Author identity unknown` في خطوة ٣٠ أو ٣٤ | git مش متعرّف | ارجع لخطوة ٢٥ |
 
 ---
@@ -533,7 +533,7 @@ cd ~/frappe/frappe-bench && bench --site site1.local list-apps
 #### خطوة ٤٤: فكّ الريبو جوه أوبونتو
 
 ```bash
-python3 -m zipfile -e "$(ls /mnt/c/Users/*/Downloads/erpnext-main.zip | head -1)" ~/src
+python3 -m zipfile -e "/mnt/c/Users/kanare/Downloads/erpnext-main.zip" ~/src
 ```
 
 **تأكد:** `ls ~/src` فيه مجلد `erpnext-main`.
@@ -669,12 +669,12 @@ sleep 20; curl -I http://localhost:8000
 الملف ده بيفتح WSL من غير شباك ظاهر، وsystemd بعدها بيقوم الخدمة لوحده. انسخه في مجلد Startup:
 
 ```bash
-cp ~/src/erpnext-main/install/start-erpnext-on-logon.vbs "$(ls -d /mnt/c/Users/*/AppData/Roaming/Microsoft/Windows/Start\ Menu/Programs/Startup | head -1)"
+cp ~/src/erpnext-main/install/start-erpnext-on-logon.vbs "/mnt/c/Users/kanare/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/"
 ```
 
-**تأكد:** `ls -d /mnt/c/Users/*/AppData/Roaming/Microsoft/Windows/Start\ Menu/Programs/Startup/start-erpnext-on-logon.vbs` بيوريك الملف.
+**تأكد:** `ls "/mnt/c/Users/kanare/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/"` فيه `start-erpnext-on-logon.vbs`.
 
-**ملحوظة:** `kanare` اللي في أي مثال في الشرح ده هو مجرد اسم يوزر ويندوز، وبيختلف من جهاز لجهاز. الأوامر فوق بتدوّر على اليوزر لوحدها، ومش محتاجة تكتب اسمك.
+**ملحوظة:** `kanare` ده مثال لاسم يوزر ويندوز، وبيختلف من جهاز لجهاز. تقدر تجيبه من `ls /mnt/c/Users` وتستخدم الاسم اللي يظهر.
 
 #### خطوة ٥٨: اعمل ريستارت للجهاز وجرّب من غير أي أمر
 
