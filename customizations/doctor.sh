@@ -349,6 +349,13 @@ check_apps() {
     printf '%s\n' "$have" | grep -qx "$a" || missing="$missing $a"
   done
 
+  # HR اختياري: مش بنعتبره ناقص، بس بنقوله حالته
+  if printf '%s\n' "$have" | grep -qx hrms; then
+    ok "HR (hrms) مركّب"
+  else
+    skip "HR (hrms) مش متثبت — اختياري. لتثبيته: INSTALL_HR=1 bash <المثبت>"
+  fi
+
   if [ -z "$missing" ]; then
     ok "كل التطبيقات مركّبة: $expected"
     record "التطبيقات" ok
@@ -383,6 +390,40 @@ check_apps() {
 
   record "التطبيقات" fail "تطبيقات ناقصة:$missing — شغّل: cd $BENCH_DIR && bench --site $SITE install-app --force <اسم التطبيق> (ولو الملفات مش موجودة، شغّل المثبت تاني)"
   return 1
+}
+
+# بند فرعي: الـWorkspaces العربية لازم تكون مستوردة بعد migrate
+check_workspaces() {
+  local ws missing="" w out
+  ws="Accounting Shipping-Custody EasyOrders"
+  command -v bench >/dev/null 2>&1 || return 0
+  [ -n "$SITE" ] && [ -n "$BENCH_DIR" ] || return 0
+
+  for w in $ws; do
+    out="$( cd "$BENCH_DIR" 2>/dev/null && bench --site "$SITE" execute frappe.db.exists --kwargs "{\"doctype\": \"Workspace\", \"name\": \"${w//-/ }\"}" 2>/dev/null | tr -d '[:space:]' )"
+    [ "$out" = "None" ] && missing="$missing ${w//-/ }"
+  done
+
+  if [ -z "$missing" ]; then
+    ok "الـWorkspaces موجودة (المحاسبة، الشحن والعهد، التكاملات)"
+    return 0
+  fi
+  warn "Workspaces ناقصة:$missing"
+  if [ "$REPAIR" = 1 ]; then
+    if ( cd "$BENCH_DIR" && bench --site "$SITE" migrate ) >/dev/null 2>&1; then
+      missing=""
+      for w in $ws; do
+        out="$( cd "$BENCH_DIR" 2>/dev/null && bench --site "$SITE" execute frappe.db.exists --kwargs "{\"doctype\": \"Workspace\", \"name\": \"${w//-/ }\"}" 2>/dev/null | tr -d '[:space:]' )"
+        [ "$out" = "None" ] && missing="$missing ${w//-/ }"
+      done
+      if [ -z "$missing" ]; then
+        fixed "الـWorkspaces ظهرت بعد migrate"
+        return 0
+      fi
+    fi
+  fi
+  warn "لسه ناقصة:$missing — شغّل: cd $BENCH_DIR && bench --site $SITE migrate"
+  return 0
 }
 
 # ---------------------------------------------------------------- 5) التشغيل التلقائي مع ويندوز
@@ -536,6 +577,7 @@ check_systemd
 check_service
 check_deps
 check_apps
+check_workspaces
 check_autostart
 check_backup
 
