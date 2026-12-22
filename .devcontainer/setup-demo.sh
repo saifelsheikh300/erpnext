@@ -18,7 +18,7 @@
 #     6) الموقع site1.local + تثبيت التطبيقات عليه
 #     7) migrate + تخصيصات plex_theme + دليل التكامل + بناء الأصول
 #     8) tune-performance.sh حسب رام الجهاز
-#     9) bench start على البورت 8000 في الخلفية
+#     9) bench serve --noreload على البورت 8000 + worker + scheduler في الخلفية
 #
 #  لو أي خطوة فشلت، السكربت بيكمّل اللي بعدها ويسجّل التحذير؛ شوف اللوج.
 # ============================================================================
@@ -110,23 +110,60 @@ if new != raw:
 PYAPPS
 }
 
-bench_up() { curl -fsS -m 3 "http://localhost:$PORT/api/method/ping" >/dev/null 2>&1; }
+# الصحة: /login هو اللي بيهم فعلاً، والـping احتياطي
+bench_up() {
+  curl -fsS -m 4 -o /dev/null "http://localhost:$PORT/login" 2>/dev/null && return 0
+  curl -fsS -m 4 -o /dev/null "http://localhost:$PORT/api/method/ping" 2>/dev/null && return 0
+  return 1
+}
 
-start_bench() {
-  if bench_up; then ok "الموقع شغال على $PORT"; return 0; fi
-  have bench || { warn "أمر bench مش موجود في PATH — شغّل: bash .devcontainer/setup-demo.sh"; return 1; }
-  [ -d "$BENCH_DIR" ] || { warn "مفيش bench في $BENCH_DIR — شغّل: bash .devcontainer/setup-demo.sh"; return 1; }
-  if [ ! -f "$BENCH_DIR/Procfile" ]; then
-    warn "مفيش $BENCH_DIR/Procfile — الـbench ناقص (bench start مش هيعرف يشتغل). شغّل: bash .devcontainer/setup-demo.sh"
-    return 1
+# bench start بيشغّل الـwatcher، والـwatcher بيفشل على Codespace
+# (TypeError: messages is not iterable) فبيموت السيرفر كله.
+# الحل: bench serve --noreload للسيرفر، وworker وscheduler كل واحد لوحده في الخلفية،
+# وكل واحد بيفشل لوحده من غير ما يوقّع الباقي.
+# تشغيل حاجة في الخلفية بحيث تفضل شغالة بعد ما postCreateCommand يخلص
+launch_bg() {  # launch_bg <logfile> <pidfile> <cmd...>
+  local log="$1" pidfile="$2"; shift 2
+  if have setsid; then
+    ( cd "$BENCH_DIR" && setsid nohup "$@" > "$log" 2>&1 < /dev/null & echo $! > "$pidfile" )
+  else
+    ( cd "$BENCH_DIR" && nohup "$@" > "$log" 2>&1 < /dev/null & echo $! > "$pidfile" )
   fi
-  ( cd "$BENCH_DIR" && nohup bench start > /tmp/bench-start.log 2>&1 < /dev/null & echo $! > /tmp/bench.pid )
-  for _ in $(seq 1 60); do
-    bench_up && { ok "bench start اشتغل على $PORT (pid $(cat /tmp/bench.pid 2>/dev/null))"; return 0; }
+}
+
+start_serve() {
+  if bench_up; then ok "الموقع شغال على $PORT"; return 0; fi
+  launch_bg /tmp/bench-serve.log /tmp/bench.pid bench serve --port "$PORT" --noreload --site "$SITE"
+  for _ in $(seq 1 40); do
+    bench_up && { ok "bench serve اشتغل على $PORT (pid $(cat /tmp/bench.pid 2>/dev/null))"; return 0; }
     sleep 3
   done
-  warn "bench start اشتغل بس $PORT لسه مش بيرد — شوف /tmp/bench-start.log"
+  warn "bench serve اشتغل بس $PORT لسه مش بيرد — شوف /tmp/bench-serve.log"
   return 1
+}
+
+start_worker() {
+  if pgrep -f "frappe.utils.background_jobs" >/dev/null 2>&1; then ok "worker شغال"; return 0; fi
+  launch_bg /tmp/bench-worker.log /tmp/bench-worker.pid bench --site "$SITE" worker
+  ok "worker اشتغل (pid $(cat /tmp/bench-worker.pid 2>/dev/null))"
+}
+
+start_schedule() {
+  if pgrep -f "frappe.utils.scheduler" >/dev/null 2>&1; then ok "scheduler شغال"; return 0; fi
+  launch_bg /tmp/bench-schedule.log /tmp/bench-schedule.pid bench --site "$SITE" schedule
+  ok "scheduler اشتغل (pid $(cat /tmp/bench-schedule.pid 2>/dev/null))"
+}
+
+start_bench() {
+  have bench || { warn "أمر bench مش موجود في PATH — شغّل: bash .devcontainer/setup-demo.sh"; return 1; }
+  [ -d "$BENCH_DIR" ] || { warn "مفيش bench في $BENCH_DIR — شغّل: bash .devcontainer/setup-demo.sh"; return 1; }
+  if [ ! -d "$BENCH_DIR/apps/frappe" ]; then
+    warn "الـbench ناقص (مفيش $BENCH_DIR/apps/frappe) — شغّل: bash .devcontainer/setup-demo.sh"
+    return 1
+  fi
+  start_serve || true
+  start_worker || warn "worker فشل — شوف /tmp/bench-worker.log"
+  start_schedule || warn "scheduler فشل — شوف /tmp/bench-schedule.log"
 }
 
 if [ "$START_ONLY" = 1 ]; then
@@ -304,7 +341,7 @@ else
 fi
 
 # ---------------------------------------------------------------- 9) التشغيل
-say "9) تشغيل bench على $PORT"
+say "9) تشغيل السيرفر على $PORT"
 fix_apps_txt
 ok "apps.txt: $(tr '\n' ' ' < "$BENCH_DIR/sites/apps.txt" 2>/dev/null)"
 start_mariadb >/dev/null 2>&1 || true
@@ -316,6 +353,6 @@ cat <<MSG
   الموقع:  http://localhost:$PORT
   الدخول:  Administrator / $ADMIN_PASS
   دليل التكامل: التكاملات ← إيزي أوردرز ← «دليل التكامل للمبرمج» (أو /app/integration-guide)
-  اللوج:   $LOG  و  /tmp/bench-start.log
+  اللوج:   $LOG  ·  /tmp/bench-serve.log  ·  /tmp/bench-worker.log  ·  /tmp/bench-schedule.log
 
 MSG
