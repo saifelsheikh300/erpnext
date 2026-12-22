@@ -55,7 +55,6 @@ ERPNext v15 فيه ترجمة عربية جاهزة، بس ناقصة في حت�
 | — | حقول الضريبة المصرية | — | لسه |
 | 2026-12-21 | EasyOrders bridge: طلبات المتجر تتحول Sales Order/Invoice، دفع COD، دفع مخزون، لوج | `customizations/apps/easyorders_bridge/` `customizations/install_easyorders_bridge.sh` `SETUP.md` | الكود جاهز — محتاج مفاتيح المتجر واختبار على متجر حقيقي |
 | 2026-12-21 | تركيب كل التطبيقات في سكربت واحد: erpnext → hrms → easyorders_bridge → migrate (idempotent) | `install-bench-ubuntu.sh` `SETUP.md` | خلص |
-| 2026-12-21 | زر «خطوات تفعيل جوجل درايف» في صفحتي Google Drive وGoogle Settings + قسم ٨ في SETUP.md | `customizations/apps/easyorders_bridge/easyorders_bridge/public/js/google_drive_steps.js` `hooks.py` `api.py` `SETUP.md` | خلص |
 | 2026-12-21 | تركيب التلاتة على ماك: `install-bench-macos.sh` بنفس الـ ١٣ خطوة بأوامر brew + قسم ٧ بقى لينكس/ماك/ويندوز بجدول واحد في الأول | `install-bench-macos.sh` `SETUP.md` `README.md` | السكربت مكتوب، متجربش على ماك حقيقي |
 | 2026-12-22 | accounting_extras: دورة حياة الشيك (وارد/صادر، تحصيل بـ Payment Entry، ارتجاع بقيد عكسي + رسوم) وتوزيع الأرباح على الشركاء بقيد واحد + ٣ تقارير + قسم ٩ في SETUP.md | `customizations/apps/accounting_extras/` `customizations/install_accounting_extras.sh` `install-bench-ubuntu.sh` `SETUP.md` `customizations/INSTALL.md` | الكود والاختبارات جاهزين — محتاج ضبط حسابات الشركة وقرارات ٩.٨ |
 
@@ -70,7 +69,6 @@ customizations/translations/stock_fixes_ar.csv = site-level Arabic translations 
 
 **قاعدة:** أي تطبيق جديد (hrms، easyorders_bridge، وأي حاجة بعدهم) بيتكتب في `install-bench-ubuntu.sh` وفي قسم **7** من `SETUP.md` في نفس الـ commit — عشان التركيب على أي جهاز يبقى أمر واحد، من غير خطوات خارجية.
 
-**قاعدة تانية:** أي تفعيل خارجي (جوجل درايف، متجر EasyOrders، أي خدمة بعدهم) لازم يبقى عنده **زر «خطوات» جوه البرنامج نفسه**، والخطوات مكتوبة كمان في `SETUP.md`. مفيش تفعيل بيدخل من الدليل بس.
 
 ## التطبيقات اللي بتتركب مع النظام
 
