@@ -96,6 +96,25 @@ start_redis() {
   return $rc
 }
 
+# ملفات مؤقتة بتتتكتب بالغلط في روت الريبو: نسخ مكررة من الرفع على GitHub
+# («install-bench-ubuntu (2).sh»)، وملفات .orig/.rej من باتشات فاشلة، ولوج nohup.
+# قايمة ثابتة + أنماط محددة، مش rm عشوائي على الريبو.
+clean_repo_root() {
+  [ -d "$REPO" ] || return 0
+  local name f removed=0
+  for name in "install-bench-ubuntu (2).sh" "install-bench-ubuntu (3).sh" \
+              "install-erpnext-wsl (2).sh" "install-erpnext-wsl (3).sh"; do
+    f="$REPO/$name"
+    if [ -e "$f" ]; then rm -f "$f" && { ok "اتشال ملف مؤقت: $name"; removed=$((removed+1)); }; fi
+  done
+  for f in "$REPO"/*.orig "$REPO"/*.rej "$REPO"/nohup.out; do
+    [ -e "$f" ] || continue
+    rm -f "$f" && { ok "اتشال ملف مؤقت: $(basename "$f")"; removed=$((removed+1)); }
+  done
+  [ "$removed" -eq 0 ] && ok "مفيش ملفات مؤقتة في روت الريبو"
+  return 0
+}
+
 # apps.txt لازم يكون سطر لكل تطبيق. bench بيكتب ساعات آخر سطر من غير newline،
 # فأي إضافة بعده بتلزق الاسمين (hrms + plex_theme = hrmsplex_theme) وbench بيرفض يشتغل
 # بـ ModuleNotFoundError. الدالة دي بتفصل الأسماء الملزوقة وبتضمن newline في الآخر.
@@ -209,6 +228,7 @@ fi
 
 say "0) إعداد Codespace لـERPNext — الريبو: $REPO"
 echo "  اللوج: $LOG"
+clean_repo_root
 
 # ---------------------------------------------------------------- 1) الحزم
 say "1) حزم النظام"
@@ -365,8 +385,9 @@ bench --site "$SITE" execute plex_theme.guide.refresh \
 
 # وحدات القياس: من غيرها أي صنف جديد بيفشل بـ
 # «Could not find Default Unit of Measure: Nos» (الـfixtures مش بتتحمّل على كل سايت)
-bench --site "$SITE" execute plex_theme.setup.uoms \
-  || warn "إنشاء وحدات القياس فشل — شوف اللوج"
+# البيانات الأساسية: مجموعات العملاء + المناطق + وحدات القياس
+bench --site "$SITE" execute plex_theme.setup.masters \
+  || warn "إنشاء البيانات الأساسية (Customer Group / Territory / UOM) فشل — شوف اللوج"
 bench build --app plex_theme || warn "bench build فشل"
 bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
 ok "التخصيصات ودليل التكامل اتظبطوا"
