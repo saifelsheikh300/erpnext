@@ -8,8 +8,10 @@
 {
   "name": "ERPNext v15 + تخصيصات (Demo)",
   "image": "mcr.microsoft.com/devcontainers/universal:2",
+  // 2 كور / 8 جيجا / 32 جيجا = نفس مقاس الـCodespace المجاني على GitHub.
+  // طلب أكتر من كده بيروح على machine type مدفوع والبناء بيقف.
   "hostRequirements": {
-    "cpus": 4,
+    "cpus": 2,
     "memory": "8gb",
     "storage": "32gb"
   },
