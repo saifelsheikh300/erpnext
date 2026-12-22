@@ -19,3 +19,13 @@ doc_events = {
 		"on_cancel": "accounting_extras.cheques.protect.on_payment_entry_cancel",
 	},
 }
+
+# Poll every five minutes so the UI's configured wall-clock time is honored
+# to within one scheduler interval, rather than rounding to the hour.
+scheduler_events = {
+	"cron": {
+		"*/5 * * * *": ["accounting_extras.backup.check_and_enqueue"],
+	},
+}
+
+after_migrate = ["accounting_extras.backup.ensure_backup_settings"]
