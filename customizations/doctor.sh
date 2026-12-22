@@ -326,9 +326,68 @@ check_deps() {
   return 1
 }
 
-# ---------------------------------------------------------------- 4) التشغيل التلقائي مع ويندوز
+# ---------------------------------------------------------------- 4) التطبيقات
+check_apps() {
+  say "4) التطبيقات"
+  local expected="erpnext easyorders_bridge accounting_extras shipping_custody eta_compliance"
+  local have missing="" a
+
+  if ! command -v bench >/dev/null 2>&1 || [ -z "$SITE" ] || [ -z "$BENCH_DIR" ]; then
+    skip "bench مش في PATH أو اسم الموقع/مجلد bench مش معروف؛ تخطيت فحص التطبيقات."
+    record "التطبيقات" ok
+    return 0
+  fi
+
+  have="$( cd "$BENCH_DIR" 2>/dev/null && bench --site "$SITE" list-apps 2>/dev/null | awk '{print $1}' )"
+  if [ -z "$have" ]; then
+    skip "مقدرتش أقرا قائمة التطبيقات؛ تخطيت."
+    record "التطبيقات" ok
+    return 0
+  fi
+
+  for a in $expected; do
+    printf '%s\n' "$have" | grep -qx "$a" || missing="$missing $a"
+  done
+
+  if [ -z "$missing" ]; then
+    ok "كل التطبيقات مركّبة: $expected"
+    record "التطبيقات" ok
+    return 0
+  fi
+
+  warn "تطبيقات ناقصة:$missing"
+  if [ "$REPAIR" = 1 ]; then
+    local fixed_any=0
+    for a in $missing; do
+      if [ -d "$BENCH_DIR/apps/$a" ]; then
+        if ( cd "$BENCH_DIR" && bench --site "$SITE" install-app --force "$a" ) >/dev/null 2>&1; then
+          fixed "اتثبت: $a"
+          fixed_any=1
+        else
+          warn "تثبيت $a فشل."
+        fi
+      else
+        warn "ملفات التطبيق $a مش موجودة في $BENCH_DIR/apps."
+      fi
+    done
+    have="$( cd "$BENCH_DIR" 2>/dev/null && bench --site "$SITE" list-apps 2>/dev/null | awk '{print $1}' )"
+    missing=""
+    for a in $expected; do
+      printf '%s\n' "$have" | grep -qx "$a" || missing="$missing $a"
+    done
+    if [ -z "$missing" ]; then
+      [ "$fixed_any" = 1 ] && record "التطبيقات" fixed || record "التطبيقات" ok
+      return 0
+    fi
+  fi
+
+  record "التطبيقات" fail "تطبيقات ناقصة:$missing — شغّل: cd $BENCH_DIR && bench --site $SITE install-app --force <اسم التطبيق> (ولو الملفات مش موجودة، شغّل المثبت تاني)"
+  return 1
+}
+
+# ---------------------------------------------------------------- 5) التشغيل التلقائي مع ويندوز
 check_autostart() {
-  say "4) التشغيل التلقائي"
+  say "5) التشغيل التلقائي"
   local vbs='start-erpnext-on-logon.vbs'
   local line1='Set sh = CreateObject("WScript.Shell")'
   local line2='sh.Run "wsl.exe --exec sleep infinity", 0, False'
@@ -379,7 +438,7 @@ check_autostart() {
 
 # ---------------------------------------------------------------- 5) النسخ الاحتياطي
 check_backup() {
-  say "5) النسخ الاحتياطي المحلي"
+  say "6) النسخ الاحتياطي المحلي"
   local runner="$HOME/.local/bin/erpnext-backup-local"
   local here bkdir="" newest="" age_h="" state=ok problem=""
 
@@ -476,6 +535,7 @@ say "فحص الجهاز"
 check_systemd
 check_service
 check_deps
+check_apps
 check_autostart
 check_backup
 
