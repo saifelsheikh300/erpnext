@@ -63,7 +63,7 @@ win_user() {
 
 find_zip() { # $1 = file name ; يرجّع المسار لو موجود
   local name="$1" d
-  for d in "$ZIPDIR" "$SRC" "$HOME" /mnt/c/Users/*/Downloads; do
+  for d in "$ZIPDIR" "$HOME/Downloads" "$SRC" "$HOME" /mnt/c/Users/*/Downloads; do
     if [ -f "$d/$name" ]; then echo "$d/$name"; return 0; fi
   done
   return 1
