@@ -1,0 +1,145 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:company",
+ "creation": "2026-12-22 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "sb_cheques",
+  "cheque_receivable_account",
+  "cheque_payable_account",
+  "collection_bank_account",
+  "payment_bank_account",
+  "return_fees_account",
+  "mode_of_payment",
+  "sb_equity",
+  "retained_earnings_account",
+  "default_partner_equity_account",
+  "cost_center"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "الشركة",
+   "options": "Company",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "sb_cheques",
+   "fieldtype": "Section Break",
+   "label": "الشيكات"
+  },
+  {
+   "description": "مديونية العميل بتتقفل عليه. لو سيبه فاضي، بياخد default_receivable_account من بيانات الشركة.",
+   "fieldname": "cheque_receivable_account",
+   "fieldtype": "Link",
+   "label": "حساب مديونية العملاء للشيكات",
+   "options": "Account"
+  },
+  {
+   "description": "مديونية المورد بتتقفل عليه. لو سيبه فاضي، بياخد default_payable_account من بيانات الشركة.",
+   "fieldname": "cheque_payable_account",
+   "fieldtype": "Link",
+   "label": "حساب مديونية الموردين للشيكات",
+   "options": "Account"
+  },
+  {
+   "description": "الشيك الوارد بيدخل عليه لما يتحصّل.",
+   "fieldname": "collection_bank_account",
+   "fieldtype": "Link",
+   "label": "الحساب البنكي للتحصيل",
+   "options": "Account"
+  },
+  {
+   "description": "الشيك الصادر بيتدفع منه.",
+   "fieldname": "payment_bank_account",
+   "fieldtype": "Link",
+   "label": "الحساب البنكي للشيكات الصادرة",
+   "options": "Account"
+  },
+  {
+   "description": "بيتخصم عليه رسوم الشيك المرتجع. لو الرسوم بتتحمّل على العميل، سيب السطر ده فاضي وعلّم عليه في TODO في SETUP.md.",
+   "fieldname": "return_fees_account",
+   "fieldtype": "Link",
+   "label": "حساب مصروف رسوم الارتجاع",
+   "options": "Account"
+  },
+  {
+   "fieldname": "mode_of_payment",
+   "fieldtype": "Link",
+   "label": "طريقة الدفع (اختياري)",
+   "options": "Mode of Payment"
+  },
+  {
+   "fieldname": "sb_equity",
+   "fieldtype": "Section Break",
+   "label": "توزيع الأرباح وحقوق الملكية"
+  },
+  {
+   "description": "قيد التوزيع بيمدّنه بمبلغ التوزيع. الحساب ده قرار محاسبي — شوف TODO في SETUP.md.",
+   "fieldname": "retained_earnings_account",
+   "fieldtype": "Link",
+   "label": "حساب الأرباح المحتجزة (الطرف المدين)",
+   "options": "Account"
+  },
+  {
+   "description": "بيتستخدم للشريك اللي مفيش له حساب خاص في بطاقته.",
+   "fieldname": "default_partner_equity_account",
+   "fieldtype": "Link",
+   "label": "حساب حقوق الملكية الافتراضي للشريك",
+   "options": "Account"
+  },
+  {
+   "description": "بيتحط على سطور القيود اللي مش جاية من مستند، لو الشركة بتطلب مركز تكلفة.",
+   "fieldname": "cost_center",
+   "fieldtype": "Link",
+   "label": "مركز التكلفة الافتراضي للقيود",
+   "options": "Cost Center"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Accounting Extras",
+ "name": "Accounting Extras Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "search_fields": "company",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "company",
+ "track_changes": 1
+}

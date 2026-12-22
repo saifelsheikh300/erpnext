@@ -16,6 +16,8 @@
 | `customizations/translations/` | الترجمة العربية وتسميات كروت المخزون |
 | `customizations/apps/easyorders_bridge/` | تطبيق ربط متجر EasyOrders (اختياري — قسم 6 في SETUP.md) |
 | `customizations/install_easyorders_bridge.sh` | سكربت تركيب تطبيق EasyOrders على الموقع |
+| `customizations/apps/accounting_extras/` | تطبيق الشيكات وتوزيع الأرباح (اختياري — قسم 9 في SETUP.md) |
+| `customizations/install_accounting_extras.sh` | سكربت تركيب تطبيق الشيكات على الموقع |
 | `install-bench-ubuntu.sh` | تركيب ERPNext نفسه من الصفر على أوبونتو |
 | `SETUP.md` | مسارات التركيب التانية (ويندوز/ماك/Docker) |
 
@@ -229,6 +231,20 @@ bash ~/erpnext/customizations/install_easyorders_bridge.sh site1.local ~/frappe/
 الشرح الكامل — المفاتيح، الـ webhook، وإزاي تجربه بـ curl وتوقيع — في [SETUP.md](../SETUP.md) قسم **6) ربط EasyOrders**.
 
 شكل النجاح: بعد الأمر تلاقي شاشة `EasyOrders Settings` في ERPNext، واللوج في `EasyOrders Log`.
+
+---
+
+## خطوة 10 — (اختياري) الشيكات وتوزيع الأرباح
+
+تطبيق تالت في الريبو اسمه `accounting_extras` بيدي الشيك دورة حياة كاملة (تحصيل وارتجاع وقيود)، وبيوزّع أرباح الفترة على الشركاء بقيد واحد:
+
+```bash
+bash ~/erpnext/customizations/install_accounting_extras.sh site1.local ~/frappe/frappe-bench
+```
+
+الشرح الكامل — الحسابات المطلوبة، الحالات، التقارير، والقرارات المحاسبية المفتوحة — في [SETUP.md](../SETUP.md) قسم **9**.
+
+شكل النجاح: بعد الأمر تلاقي شاشة `Accounting Extras Settings` و`Cheque` و`Partner` في ERPNext، وسجل الشيكات في `Cheque Log`.
 
 ---
 

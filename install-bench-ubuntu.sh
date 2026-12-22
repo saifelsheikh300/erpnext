@@ -460,6 +460,25 @@ ok "مكاتب التطبيق اتثبتت"
 addapp easyorders_bridge
 if installed easyorders_bridge; then ok "easyorders_bridge مركّب"; else bench --site "$SITE" install-app easyorders_bridge; ok "easyorders_bridge اتركب"; fi
 
+# ------------------------------------------------------- 11ب) accounting_extras
+# تطبيق الشيكات وتوزيع الأرباح. بيتنسخ من الريبو نفسه، وكل خطوة بتتأكد الأول
+# فإعادة تشغيل السكربت مش بتكرر حاجة.
+ACCT_SRC="$SRC/$REPO_NAME-main/customizations/apps/accounting_extras"
+if [ -d "$ACCT_SRC" ]; then
+  if [ ! -f "apps/accounting_extras/accounting_extras/hooks.py" ]; then
+    rm -rf apps/accounting_extras
+    cp -r "$ACCT_SRC" apps/accounting_extras
+    ok "ملفات accounting_extras اتحطت في apps/accounting_extras"
+  else
+    ok "accounting_extras موجود في apps/accounting_extras"
+  fi
+  uv pip install -e apps/accounting_extras --python env/bin/python >/dev/null
+  addapp accounting_extras
+  if installed accounting_extras; then ok "accounting_extras مركّب"; else bench --site "$SITE" install-app accounting_extras; ok "accounting_extras اتركب"; fi
+else
+  warn "التطبيق accounting_extras مش موجود في $ACCT_SRC — شوف customizations/apps في الريبو"
+fi
+
 # أنيميشن القائمة الجانبية: الملفين جايين مع التطبيق من الريبو
 JS_FILE="apps/easyorders_bridge/easyorders_bridge/public/js/sidebar_animation.bundle.js"
 CSS_FILE="apps/easyorders_bridge/easyorders_bridge/public/css/sidebar_animation.bundle.css"

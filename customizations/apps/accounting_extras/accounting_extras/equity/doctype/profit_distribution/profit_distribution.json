@@ -1,0 +1,192 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-22 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "company",
+  "from_date",
+  "to_date",
+  "distribution_date",
+  "cb_period",
+  "profit_source",
+  "net_profit",
+  "distributed_amount",
+  "undistributed_amount",
+  "sb_partners",
+  "partners",
+  "total_share",
+  "sb_entry",
+  "journal_entry",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "default": "PROF-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "السلسلة",
+   "options": "PROF-.YYYY.-",
+   "reqd": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "الشركة",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "من تاريخ",
+   "reqd": 1
+  },
+  {
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "إلى تاريخ",
+   "reqd": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "distribution_date",
+   "fieldtype": "Date",
+   "label": "تاريخ التوزيع",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_period",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Ledger",
+   "description": "Ledger = إيرادات الفترة ناقص مصاريفها من دفتر الأستاذ. Manual = رقم انت بتكتبه بنفسك.",
+   "fieldname": "profit_source",
+   "fieldtype": "Select",
+   "label": "مصدر صافي الربح",
+   "options": "Ledger\nManual",
+   "reqd": 1
+  },
+  {
+   "fieldname": "net_profit",
+   "fieldtype": "Currency",
+   "label": "صافي ربح الفترة",
+   "read_only": 1
+  },
+  {
+   "description": "سيبه زي صافي الربح لو بتوزع كله، أو أقل لو هتحتفظ بجزء.",
+   "fieldname": "distributed_amount",
+   "fieldtype": "Currency",
+   "label": "المبلغ الموزّع",
+   "reqd": 1
+  },
+  {
+   "fieldname": "undistributed_amount",
+   "fieldtype": "Currency",
+   "label": "المحتجز في الشركة",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_partners",
+   "fieldtype": "Section Break",
+   "label": "أنصبة الشركاء"
+  },
+  {
+   "fieldname": "partners",
+   "fieldtype": "Table",
+   "label": "الشركاء",
+   "options": "Profit Share"
+  },
+  {
+   "fieldname": "total_share",
+   "fieldtype": "Currency",
+   "label": "مجموع الأنصبة",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_entry",
+   "fieldtype": "Section Break",
+   "label": "القيد"
+  },
+  {
+   "fieldname": "journal_entry",
+   "fieldtype": "Link",
+   "label": "قيد التوزيع",
+   "no_copy": 1,
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "ملاحظات"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Equity",
+ "name": "Profit Distribution",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts User",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "search_fields": "company,from_date,to_date",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
