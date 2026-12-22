@@ -1,71 +1,141 @@
-# ERPNext v15 + HRMS + EasyOrders — تثبيت بأمر واحد على ويندوز
+**الريبو:** <https://github.com/saifelsheikh300/erpnext>
 
----
+# ERPNext v15 على ويندوز عن طريق WSL2: التثبيت خطوة بخطوة
 
-## ⚡ ابدأ من هنا
+الدليل ده مكتوب لجهاز **نضيف**: مفيش bench، مفيش قاعدة بيانات، مفيش خدمة شغالة، مفيش أي حاجة من التثبيت القديم.
 
-نزّل ملف واحد من الريبو ده (`install-erpnext-wsl.sh`)، انقله جوه أوبونتو (WSL)، وشغّله:
+مفيش سكربت واحد بيعمل كل حاجة. كل خطوة ليها أمر واحد بس في سطر واحد، ومكتوب بعدها إزاي تتأكد إنها نجحت. لو خطوة وقفت، متكملش، شوف قسم «لو حصلت مشكلة» اللي بعد المحطة، وابعت آخر ٥ سطور من الرسالة.
 
-```bash
-bash ~/install-erpnext-wsl.sh
-```
-
-الملف ده بيثبّت كل حاجة لوحده: **ERPNext v15 + HRMS + easyorders_bridge**، وبياخد **30–45 دقيقة**.
-مش محتاج `git clone` للريبو ده (الريبو خاص، والكلون محتاج توكن) — التطبيق بتاعنا مدمج جوه الملف نفسه.
-
-**محتاج:** ويندوز 10 (Build 19041) أو ويندوز 11 · رام 8 جيجا (16 مريحة) · 20 جيجا مساحة فاضية.
+**اللي هينزل في الآخر:** ERPNext v15 شغال على `http://localhost:8000`، وتطبيق `easyorders_bridge` بتاعنا مركّب عليه، والموقع بيقوم لوحده كل ما تفتح الجهاز.
 
 ---
 
 ## المحتويات
 
-- [إيه ده بالظبط](#إيه-ده-بالظبط)
-- [المتطلبات](#المتطلبات)
-- [التثبيت خطوة بخطوة](#التثبيت-خطوة-بخطوة)
-- [أول دخول](#أول-دخول)
-- [كل مرة تفتح الجهاز](#كل-مرة-تفتح-الجهاز)
-- [إيه اللي بيتثبت](#إيه-اللي-بيتثبت)
-- [لو حصلت مشكلة](#لو-حصلت-مشكلة)
+- [قبل ما تبدأ](#قبل-ما-تبدأ)
+- [خريطة الطريق](#خريطة-الطريق)
+- [المحطة ١: نضّف التثبيت القديم](#المحطة-١-نضّف-التثبيت-القديم)
+- [المحطة ٢: WSL وأوبونتو](#المحطة-٢-wsl-وأوبونتو)
+- [المحطة ٣: حزم أوبونتو والخدمات](#المحطة-٣-حزم-أوبونتو-والخدمات)
+- [المحطة ٤: الباسوردات و MariaDB](#المحطة-٤-الباسوردات-و-mariadb)
+- [المحطة ٥: node و yarn](#المحطة-٥-node-و-yarn)
+- [المحطة ٦: uv و bench](#المحطة-٦-uv-و-bench)
+- [المحطة ٧: نزّل frappe و erpnext](#المحطة-٧-نزّل-frappe-و-erpnext)
+- [المحطة ٨: bench init](#المحطة-٨-bench-init)
+- [المحطة ٩: اعمل الموقع](#المحطة-٩-اعمل-الموقع)
+- [المحطة ١٠: ركّب erpnext](#المحطة-١٠-ركّب-erpnext)
+- [المحطة ١١: ركّب easyorders_bridge](#المحطة-١١-ركّب-easyorders_bridge)
+- [المحطة ١٢: migrate و build](#المحطة-١٢-migrate-و-build)
+- [المحطة ١٣: التشغيل التلقائي وأول دخول](#المحطة-١٣-التشغيل-التلقائي-وأول-دخول)
+- [لو وقفت في النص](#لو-وقفت-في-النص)
+- [HRMS: متعملهاش دلوقتي](#hrms-متعملهاش-دلوقتي)
 - [الملفات في الريبو](#الملفات-في-الريبو)
-- [الطريق اليدوي (SETUP.md)](#الطريق-اليدوي-setupmd)
 - [حالة التجربة](#حالة-التجربة)
 
 ---
 
-## إيه ده بالظبط
-
-الريبو ده مش نسخة من كود ERPNext. هو طريقة تشغيل ERPNext v15 على جهازك، والتعديلات بتاعتنا فوق كود Frappe / ERPNext.
-
-- **التثبيت الأساسي** بقى ملف واحد: `install-erpnext-wsl.sh`. بيشتغل على أوبونتو (وكذلك أوبونتو جوه WSL على ويندوز).
-- **التعديلات بتاعتنا** بتتعمل كـ app منفصل اسمه `easyorders_bridge` (وأي app بعد كده)، مش تعديل في قلب كود Frappe.
-- **كود ERPNext نفسه** مش منسوخ هنا — بيتب في `apps/` جوه الـ bench من مستودعات Frappe الرسمية وقت التثبيت.
-
-| الطريق | المشكلة |
-| --- | --- |
-| ننسخ كود ERPNext كله في ريبو ونعدّل فيه | أي تحديث من Frappe بيبقى تعذيب، وكل تعديل بيروح مع أول merge |
-| frappe_docker + app بتاعنا | بيشغّل ERPNext بس، من غير HRMS ومن غير easyorders_bridge |
-| **ملف التثبيت بأمر واحد (الطريق الحالي)** | بيركّب التلاتة مع بعض على جهازك، وبيحدّث نفسه بأمر واحد |
-
----
-
-## المتطلبات
+## قبل ما تبدأ
 
 | الحاجة | المطلوب | ملاحظة |
 | --- | --- | --- |
-| ويندوز | 10 إصدار 2004 (Build 19041) أو أحدث، أو 11 | 64-bit |
+| ويندوز | 10 إصدار 2004 (Build 19041) أو أحدث، أو ويندوز 11 | 64-bit |
 | Virtualization | مفعّل من الـ BIOS | من غيره `wsl --install` بيفشل |
-| رام | 8 جيجا الحد الأدنى، 16 جيجا مريحة | WSL بياخد **50% من رام الجهاز** افتراضيًا |
-| مساحة فاضية | 20 جيجا على `C:` | الـ bench لوحده بياخد حوالي 2.5 جيجا |
-| نت | التنزيلات حوالي 2.5 جيجا | أول تثبيت بس |
-| الوقت | 30–45 دقيقة | حسب سرعة النت |
+| رام | 8 جيجا الحد الأدنى، 16 مريحة | WSL بياخد 50% من رام الجهاز افتراضيًا |
+| مساحة فاضية | 20 جيجا على `C:` | الـ bench لوحده حوالي 2.5 جيجا |
+| نت | حوالي 2.5 جيجا تنزيل في التثبيت | أول مرة بس |
+| الوقت | من ساعة لساعة ونص | حسب النت وسرعة الجهاز |
 
-> **جهازك 8 جيجا رام؟** WSL هيدّي أوبونتو 4 جيجا بس، وده مش كفاية لبناء الواجهة. اعمل خطوة [اختيارية 4](#4-اختياري--لو-الرام-8-جيجا) تحت.
+**قبل أي حاجة، خد بالك من تلات حاجات:**
+
+1. **متخليش الـ bench على `/mnt/c`.** قرص ويندوز بطيء جدًا على bench، والبناء ممكن يفشل. كل حاجة بتتحط في `/home/saif`.
+2. **اسم يوزر أوبونتو خليه `saif`.** ملف الخدمة في الريبو مكتوب باسم `saif`، ولو غيّرته فيه خطوة صغيرة في الآخر بتظبطه.
+3. **سيب شباك أوبونتو مفتوح وإنت شغال.** الأوامر بتتنفّذ جواه، مش في PowerShell.
 
 ---
 
-## التثبيت خطوة بخطوة
+## خريطة الطريق
 
-### 1) ثبّت WSL وأوبونتو
+| المحطة | إيه اللي فيها | الوقت |
+| --- | --- | --- |
+| ١ | مسح التثبيت القديم من جذوره | 5 دقايق |
+| ٢ | تثبيت WSL وأوبونتو | 15 دقيقة + ريستارت |
+| ٣ | حزم أوبونتو + MariaDB و Redis و cron | 10 دقايق |
+| ٤ | باسوردات + ظبط MariaDB | 5 دقايق |
+| ٥ | node 18 و yarn | 5 دقايق |
+| ٦ | uv و bench | 3 دقايق |
+| ٧ | تنزيل frappe و erpnext كملفات ZIP | 10 دقايق |
+| ٨ | bench init | 10 لـ 20 دقيقة |
+| ٩ | إنشاء الموقع | 5 دقايق |
+| ١٠ | تركيب erpnext | 10 دقايق |
+| ١١ | تركيب easyorders_bridge | 5 دقايق |
+| ١٢ | migrate و build | 10 دقايق |
+| ١٣ | التشغيل التلقائي وأول دخول | 5 دقايق |
+
+---
+
+## المحطة ١: نضّف التثبيت القديم
+
+الطريق الآمن والوحيد اللي بيمسح كل حاجة فعلًا هو مسح توزيعة أوبونتو كلها من WSL وإعادة تنزيلها. ده بيمسح الـ bench وقاعدة البيانات والخدمة والمستخدمين، ومفيش حاجة قديمة بتفضل تعطّل التثبيت الجديد.
+
+> **تحذير:** الأمر ده بيمسح **كل** حاجة جوه أوبونتو، مش ERPNext بس. لو عندك ملفات تانية جوه أوبونتو عايز تحتفظ بيها، خدها الأول على ويندوز، أو استخدم الطريق البديل في آخر المحطة.
+
+### خطوة ١: شوف اسم التوزيعة عندك
+
+في PowerShell **كمسؤول**:
+
+```powershell
+wsl -l -v
+```
+
+**تأكد:** هتشوف جدول فيه اسم التوزيعة (غالبًا `Ubuntu-24.04` أو `Ubuntu`). خد الاسم ده زي ما هو مكتوب بالحرف.
+
+### خطوة ٢: امسح التوزيعة
+
+```powershell
+wsl --unregister Ubuntu-24.04
+```
+
+**تأكد:** `wsl -l -v` مبقاش فيه أوبونتو خالص.
+
+> لو ظهرت رسالة إن الاسم مش موجود، يبقى اسم توزيعتك مختلف. اكتب الاسم اللي ظهر في خطوة ١ مكان `Ubuntu-24.04`.
+
+بعد كده روح على [المحطة ٢](#المحطة-٢-wsl-وأوبونتو) على طول.
+
+### الطريق البديل: تمسح ERPNext بس وتسيب أوبونتو
+
+لو مش عايز تمسح أوبونتو، نفّذ الستة أوامر دي بالترتيب جوه شباك أوبونتو. الأمر الأول بيوقف الخدمة، والتاني بيوقف قاعدة البيانات، والتالت بيمسح الـ bench، والرابع بيوريك قواعد البيانات، والخامس بيمسح قاعدة بيانات الموقع، والسادس بيرجّع مستخدم root لحالته الأصلية.
+
+```bash
+sudo systemctl disable --now erpnext
+```
+
+```bash
+sudo systemctl stop mariadb redis-server
+```
+
+```bash
+rm -rf ~/frappe ~/src ~/hrms-off
+```
+
+```bash
+sudo mariadb -e "SHOW DATABASES;"
+```
+
+```bash
+sudo mariadb -e "DROP DATABASE \`_1bd3e0294da19198\`;"
+```
+
+```bash
+sudo mariadb -e "ALTER USER 'root'@'localhost' IDENTIFIED VIA unix_socket; FLUSH PRIVILEGES;"
+```
+
+**تأكد:** في خطوة `SHOW DATABASES` هتشوف قاعدة اسمها شبه `_1bd3e0294da19198`. انسخ الاسم بالحرف من عندك وحطه في أمر `DROP DATABASE` بين علامتين backtick. لو الأمر التاني (`systemctl disable`) قال إن الخدمة مش موجودة، عادي، كمّل.
+
+---
+
+## المحطة ٢: WSL وأوبونتو
+
+### خطوة ٣: ثبّت WSL وأوبونتو
 
 في PowerShell **كمسؤول**:
 
@@ -73,156 +143,785 @@ bash ~/install-erpnext-wsl.sh
 wsl --install -d Ubuntu-24.04
 ```
 
-لو ظهرت رسالة مساعدة أو "command not found": `wsl --update` وبعدها كرر الأمر.
-لو واقف عند 0%: `wsl --install --web-download -d Ubuntu-24.04`
+**تأكد:** هتلاقي رسالة إن التنزيل بدأ، وفي الآخر بيطلب منك ريستارت.
 
-### 2) اعمل ريستارت
+### خطوة ٤: اعمل ريستارت للجهاز
 
-### 3) افتح Ubuntu من قائمة ابدأ
+**تأكد:** بعد ما الجهاز يقوم، `wsl -l -v` في PowerShell بيوريك `Ubuntu-24.04` وجنبها `2` في خانة VERSION.
 
-أول مرة هيطلب منك **اسم مستخدم لينكس** و**باسورد** (الباسورد مش بيظهر وإنت بتكتبه — ده طبيعي).
-ده يوزر أوبونتو، مش يوزر ويندوز.
+### خطوة ٥: افتح Ubuntu من قائمة ابدأ
 
-### 4) (اختياري — لو الرام 8 جيجا)
+أول مرة هيسألك على **اسم مستخدم** و**باسورد** لأوبونتو. الاسم خليه `saif`. الباسورد مش بيظهر وإنت بتكتبه، وده طبيعي.
 
-من PowerShell:
+**تأكد:** السطر بقى شكله `saif@DESKTOP-XXXX:~$`. ده الشباك اللي هتشتغل فيه لكل الخطوات الجاية.
+
+### خطوة ٦: اتأكد إن systemd شغال
+
+```bash
+ps -p 1 -o comm=
+```
+
+**تأكد:** لازم يطبع `systemd`. لو طبع `init`، شوف قسم المشاكل تحت، لأن التشغيل التلقائي في المحطة ١٣ بيعتمد عليه.
+
+### خطوة ٧ (اختياري، لو الرام 8 جيجا): وسّع رام أوبونتو
+
+في PowerShell:
 
 ```powershell
 notepad $env:USERPROFILE\.wslconfig
 ```
 
-وحط:
+اكتب فيه السطرين دول واحفظ:
 
 ```ini
 [wsl2]
 memory=6GB
 ```
 
-بعدها: `wsl --shutdown` وافتح Ubuntu تاني.
+وبعدين في PowerShell:
 
-### 5) نزّل ملف التثبيت وانقله جوه أوبونتو
-
-نزّل `install-erpnext-wsl.sh` من صفحة الريبو دي (لأنك داخل بحسابك)، وخليه في `Downloads` مثلًا.
-وبعدين في شباك Ubuntu:
-
-```bash
-cp "/mnt/c/Users/<اسم-يوزر-ويندوز>/Downloads/install-erpnext-wsl.sh" ~
+```powershell
+wsl --shutdown
 ```
 
-### 6) شغّله
+وافتح Ubuntu تاني من قائمة ابدأ.
 
-```bash
-bash ~/install-erpnext-wsl.sh
-```
+**تأكد:** جوه أوبونتو `free -g` هيوريك حوالي 6 جيجا في خانة total.
 
-هيطلب باسورد sudo **مرة واحدة** (باسورد يوزر أوبونتو). بعد كده سيبها تخلص لوحدها — كل خطوة بتطبع رقمها بالعربي.
-
-في الآخر هتلاقي:
-
-```
-  افتح من متصفح ويندوز:   http://localhost:8000
-  المستخدم:               Administrator
-  الباسورد:               <مطبوع — انسخه واحفظه>
-```
-
----
-
-## أول دخول
-
-1. افتح <http://localhost:8000> من متصفح ويندوز.
-2. المستخدم: **Administrator** — الباسورد: اللي اتطبع في آخر التثبيت (بيتولّد تلقائيًا، مفيش باسورد افتراضي زي `admin`).
-3. أول شاشة هتطلب بيانات الشركة (الاسم، العملة EGP، الدولة) — كمّلها واحفظ.
-4. EasyOrders: `/app/easyorders-settings` · الموظفين: `/app/employee`
-
----
-
-## كل مرة تفتح الجهاز
-
-**مرة واحدة بس:** تثبيت WSL، وملف `.wslconfig`، وتشغيل `install-erpnext-wsl.sh`، وأول إعداد للشركة.
-
-**كل مرة:**
-
-```bash
-bash ~/frappe/start-erpnext.sh
-```
-
-الأمر ده بيشغّل قاعدة البيانات و Redis وبعدها الموقع. سيب شباك Ubuntu مفتوح — لو قفلته الموقع بيقف.
-بعد الريستارت لازم تشغّله تاني، الموقع مش بيقوم لوحده.
-
----
-
-## إيه اللي بيتثبت
-
-| المكوّن | إيه فيه |
-| --- | --- |
-| frappe framework v15 | الإطار نفسه |
-| ERPNext v15 | المحاسبة، المخزون، المبيعات، المشتريات |
-| HRMS | الموظفين، الحضور، الإجازات، الرواتب |
-| easyorders_bridge | ربط متجر EasyOrders: الطلبات تدخل، المخزون يطلع |
-| MariaDB + Redis + cron + wkhtmltopdf | قاعدة البيانات، الكاش، المهام المجدولة، طباعة PDF |
-
-التحقق بعد التثبيت:
-
-```bash
-cd ~/frappe/frappe-bench
-bench --site site1.local list-apps
-bench --site site1.local execute easyorders_bridge.api.check_install
-```
-
-المفروض تشوف أربع تطبيقات: `frappe` · `erpnext` · `hrms` · `easyorders_bridge`،
-والدوك تايبس: `EasyOrders Settings` · `EasyOrders Order` · `EasyOrders Item Map` · `EasyOrders Log`.
-
----
-
-## لو حصلت مشكلة
+### لو حصلت مشكلة (المحطة ٢)
 
 | المشكلة | السبب | الحل |
 | --- | --- | --- |
-| `wsl --install` بيقول command not found | WSL مش متثبت أو ويندوز قديم | `wsl --update`، وبعدها كرر الأمر. لو برضه، فعّل Virtualization من الـ BIOS |
-| `wsl --install` واقف عند 0% | تحميل التوزيعة | `wsl --install --web-download -d Ubuntu-24.04` |
-| التثبيت وقف عند `bench init` | cron أو redis مش شغال | `sudo apt-get install -y cron redis-server` وبعدها شغّل الملف تاني (بيكمّل من مكانه) |
-| `Access denied for user ... (using password: YES)` | مستخدمين قدامى متعارضين في MariaDB | الملف بينضفهم في خطوة 4. شغّله تاني |
-| الصفحة مش بتفتح على 8000 | `bench start` مش شغال أو الشباك مقفول | افتح Ubuntu واكتب `bash ~/frappe/start-erpnext.sh`، وجرّب `curl -I http://localhost:8000` |
-| الجهاز بيهنج / التثبيت بطيء جدًا | نقص رام | `.wslconfig` بـ `memory=6GB`، اقفل البرامج التقيلة، شغّل الملف تاني |
-| بناء الواجهة فشل (`bench build`) | نقص رام وقت البناء | كل حاجة تانية بتكون مركّبة. اقفل برامج وشغّل: `cd ~/frappe/frappe-bench && bench build` |
-| طباعة PDF مش شغالة | wkhtmltopdf مش متثبت | `sudo apt-get install -y wkhtmltopdf` |
-| عايز تبدأ من الأول | — | `rm -rf ~/frappe` وبعدها شغّل الملف تاني (ده بيمسح كل حاجة) |
+| `wsl` بيقول command not found | WSL مش متثبت أو ويندوز قديم | `wsl --update` وبعدها كرر أمر التثبيت |
+| التنزيل واقف عند 0% | تحميل التوزيعة من Microsoft Store | `wsl --install --web-download -d Ubuntu-24.04` |
+| `ps -p 1 -o comm=` طبع `init` | systemd مقفول | `sudo tee /etc/wsl.conf` بالمحتوى `[boot]` و`systemd=true`، وبعدها `wsl --shutdown` من PowerShell وافتح تاني |
+| مش لاقي نت جوه أوبونتو | WSL علّق شبكته | `wsl --shutdown` من PowerShell، وبعدها افتح Ubuntu تاني |
+| نسيت باسورد أوبونتو | مفيش | `wsl -d Ubuntu-24.04 -u root passwd saif` من PowerShell |
 
-> **متحطّش الـ bench على `/mnt/c`** — قرص ويندوز بطيء جدًا على bench، والبناء ممكن يفشل. الملف بيحط كل حاجة في `/home/<user>`.
+---
+
+## المحطة ٣: حزم أوبونتو والخدمات
+
+### خطوة ٨: حدّث قائمة الحزم
+
+```bash
+sudo apt-get update
+```
+
+**تأكد:** آخر سطر فيه `Reading package lists... Done` من غير أخطاء.
+
+### خطوة ٩: ثبّت الحزم
+
+```bash
+sudo apt-get install -y git curl ca-certificates build-essential pkg-config python3-dev libffi-dev mariadb-server mariadb-client libmariadb-dev redis-server cron
+```
+
+**تأكد:** آخر سطر فيه `Setting up` لآخر حزمة، ومفيش `E:` في الآخر.
+
+> `build-essential` و`pkg-config` و`python3-dev` مش رفاهية: من غيرهم `bench init` بيفشل بـ `Python.h: No such file` في مكتبة hiredis.
+
+### خطوة ١٠: ثبّت wkhtmltopdf للطباعة
+
+```bash
+sudo apt-get install -y wkhtmltopdf libxrender1 libxext6 fontconfig
+```
+
+**تأكد:** `wkhtmltopdf --version` بيطبع رقم إصدار. لو الحزمة مش متاحة في نسختك، سيبها وكمّل، بس الطباعة PDF مش هتشتغل.
+
+### خطوة ١١: شغّل الخدمات وخليها تقوم مع كل تشغيل
+
+```bash
+sudo systemctl enable --now mariadb redis-server cron
+```
+
+**تأكد:** `systemctl is-active mariadb redis-server cron` بيطبع تلات سطور، كلها `active`.
+
+### خطوة ١٢: اتأكد إن Redis بيرد
+
+```bash
+redis-cli ping
+```
+
+**تأكد:** بيرد `PONG`.
+
+### لو حصلت مشكلة (المحطة ٣)
+
+| المشكلة | السبب | الحل |
+| --- | --- | --- |
+| `Could not get lock /var/lib/dpkg/lock` | عملية apt تانية شغالة | استنى دقيقة وكرر الأمر |
+| `Temporary failure resolving` | DNS في WSL | `wsl --shutdown` من PowerShell، وافتح Ubuntu تاني |
+| `redis-cli ping` بيرد Connection refused | الخدمة مش شغالة | `sudo systemctl restart redis-server` |
+| `mariadb` مش `active` | أول تشغيل بيعمل تهيئة | `sudo systemctl restart mariadb` وبعدها `systemctl is-active mariadb` |
+
+---
+
+## المحطة ٤: الباسوردات و MariaDB
+
+باسوردين بس: واحد لـ root بتاع قاعدة البيانات، وواحد لدخول ERPNext باسم Administrator. هنولّدهم ونحفظهم في ملف، عشان مفيش باسورد ثابت في الدليل ومفيش كتابة يدوية تتحوّل لغلطة.
+
+### خطوة ١٣: ولّد الباسوردين واحفظهم
+
+```bash
+printf 'DBPASS=%s\nADMINPASS=%s\n' "$(head -c12 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')" "$(head -c9 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')" > ~/erpnext-passwords.txt
+```
+
+**تأكد:** الملف موجود: `ls -l ~/erpnext-passwords.txt`.
+
+### خطوة ١٤: اقرأ الباسوردين واحفظهم في مكان آمن
+
+```bash
+cat ~/erpnext-passwords.txt
+```
+
+**تأكد:** هتشوف سطرين: `DBPASS=` و`ADMINPASS=`. الباسورد بتاع `ADMINPASS` هو اللي هتدخل بيه على ERPNext، فخده في الملاحظات أو في مدير الباسوردات.
+
+### خطوة ١٥: حمّل الباسوردين في الشباك الحالي
+
+```bash
+source ~/erpnext-passwords.txt
+```
+
+**تأكد:** `echo $ADMINPASS` بيطبع الباسورد.
+
+> كل شباك أوبونتو جديد تفتحه، ابدأ بسطر `source ~/erpnext-passwords.txt` قبل أي أمر فيه `$DBPASS` أو `$ADMINPASS`. من غير السطر ده الأوامر هتاخد باسورد فاضي.
+
+### خطوة ١٦: ظبط root بتاع MariaDB
+
+```bash
+sudo mariadb -e "DELETE FROM mysql.user WHERE User=''; ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('$DBPASS'); FLUSH PRIVILEGES;"
+```
+
+**تأكد:** الأمر بيرجع من غير أي رسالة. ده معناه إنه نجح.
+
+### خطوة ١٧: اتأكد إنك بتدخل بباسورد root
+
+```bash
+mariadb -u root -p"$DBPASS" -e "SELECT 1"
+```
+
+**تأكد:** بيطبع جدول صغير فيه `1`.
+
+### لو حصلت مشكلة (المحطة ٤)
+
+| المشكلة | السبب | الحل |
+| --- | --- | --- |
+| `Access denied for user 'root'@'localhost'` في خطوة ١٦ | root عنده باسورد قديم من التثبيت اللي فات | الطريق اللي تحت: تصفير باسورد root |
+| `SELECT 1` بيرجع Access denied | الباسورد مش مطابق | `source ~/erpnext-passwords.txt` وبعدها كرر خطوة ١٦ |
+| `ERROR 1175 safe update mode` | MariaDB بيمنع DELETE من غير مفتاح | `SET SQL_SAFE_UPDATES=0;` قبل الـ DELETE في نفس الأمر |
+
+**تصفير باسورد root** (لو خطوة ١٦ نفسها رفضت تدخل): وقّف الخدمة، شغّل MariaDB من غير فحص الباسورد، امسح الباسورد القديم، وقّفها، شغّلها تاني، وبعدها كرر خطوة ١٦.
+
+```bash
+sudo systemctl stop mariadb
+```
+
+```bash
+sudo mysqld_safe --skip-grant-tables --skip-networking &
+```
+
+```bash
+sleep 5; sudo mariadb -e "FLUSH PRIVILEGES; ALTER USER 'root'@'localhost' IDENTIFIED VIA unix_socket;"
+```
+
+```bash
+sudo pkill mysqld_safe; sudo pkill mariadbd; sleep 3
+```
+
+```bash
+sudo systemctl start mariadb
+```
+
+**تأكد:** `sudo mariadb -e "SELECT 1"` بيدخل من غير باسورد. بعدها ارجع لخطوة ١٦.
+
+---
+
+## المحطة ٥: node و yarn
+
+ERPNext v15 بيبني واجهته بـ node، وbench بيحتاج node 18 بالتحديد.
+
+### خطوة ١٨: نزّل nvm
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+```
+
+**تأكد:** آخر سطر فيه `=> Close and reopen your terminal to start using nvm`.
+
+### خطوة ١٩: حمّل nvm في الشباك الحالي
+
+```bash
+source ~/.nvm/nvm.sh
+```
+
+**تأكد:** `nvm --version` بيطبع رقم زي `0.40.3`.
+
+### خطوة ٢٠: ثبّت node 18
+
+```bash
+nvm install 18
+```
+
+**تأكد:** `node -v` بيطبع `v18.` في الأول.
+
+### خطوة ٢١: ثبّت yarn
+
+```bash
+npm install -g yarn
+```
+
+**تأكد:** `yarn --version` بيطبع `1.22.` في الأول.
+
+### لو حصلت مشكلة (المحطة ٥)
+
+| المشكلة | السبب | الحل |
+| --- | --- | --- |
+| `nvm: command not found` | الشباك فتح قبل التثبيت | `source ~/.nvm/nvm.sh` |
+| `node -v` بيرجع رقم 10 أو 12 | node النظام القديم هو اللي شغال | `nvm use 18` وبعدها `node -v` |
+| `yarn: command not found` | npm ثبّت في مسار مش في PATH | `source ~/.nvm/nvm.sh` وبعدها `npm install -g yarn` |
+
+---
+
+## المحطة ٦: uv و bench
+
+### خطوة ٢٢: ثبّت uv
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+**تأكد:** آخر سطر فيه `installed to` ومسار فيه `.local/bin`.
+
+### خطوة ٢٣: خلّي `~/.local/bin` في PATH لكل شباك جديد
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
+```
+
+**تأكد:** `echo $PATH` فيه `/home/saif/.local/bin`.
+
+### خطوة ٢٤: ثبّت bench
+
+```bash
+uv tool install frappe-bench
+```
+
+**تأكد:** `bench --version` بيطبع رقم زي `5.32.0`.
+
+### خطوة ٢٥: عرّف git باسمك
+
+```bash
+git config --global user.name saif && git config --global user.email saif@localhost
+```
+
+**تأكد:** `git config --global user.name` بيطبع `saif`.
+
+> السطر ده مش شكليات: من غيره كل `git commit` في الخطوات الجاية بيفشل برسالة `Author identity unknown`، والـ bench مش هيقدر يجهّز الكود.
+
+### لو حصلت مشكلة (المحطة ٦)
+
+| المشكلة | السبب | الحل |
+| --- | --- | --- |
+| `bench: command not found` | PATH لسه مش متحدّث في الشباك ده | `source ~/.bashrc` |
+| `uv: command not found` | نفس السبب | `source ~/.bashrc` وبعدها كرر خطوة ٢٤ |
+| `uv tool install` فشل في النص | تحميل مقطوع | كرر خطوة ٢٤، هي كمّل من مكانه |
+
+---
+
+## المحطة ٧: نزّل frappe و erpnext
+
+على الشبكة بتاعتك `git clone` من GitHub فشل أربع مرات بأخطاء مختلفة (`curl 92`، `curl 18`، `early EOF`)، وكل محاولات الإصلاح (HTTP/1.1، MTU، إيقاف IPv6) ما نفعتش. اللي نجح فعلًا: تنزيل ZIP من المتصفح. عشان كده الدليل ده بيستخدم الـZIP من الأول، مش كخطة بديلة.
+
+الطريقة: تفتح لينك، الملف بينزل في `Downloads` على ويندوز، وبعدها أمر واحد جوه أوبونتو بيفكّه.
+
+### خطوة ٢٦: اعمل مجلد المصادر
+
+```bash
+mkdir -p ~/src
+```
+
+**تأكد:** `ls ~/src` بيرجع من غير أخطاء.
+
+### خطوة ٢٧: نزّل frappe (فرع version-15)
+
+افتح اللينك ده في كروم على ويندوز:
+
+<https://github.com/frappe/frappe/archive/refs/heads/version-15.zip>
+
+**تأكد:** ملف اسمه `frappe-version-15.zip` موجود في `Downloads`.
+
+### خطوة ٢٨: فكّ frappe جوه أوبونتو
+
+```bash
+python3 -m zipfile -e "/mnt/c/Users/kanare/Downloads/frappe-version-15.zip" ~/src
+```
+
+**تأكد:** `ls ~/src` فيه مجلد اسمه `frappe-version-15`.
+
+### خطوة ٢٩: غيّر اسم مجلد frappe
+
+```bash
+mv ~/src/frappe-version-15 ~/src/frappe
+```
+
+**تأكد:** `ls ~/src` فيه `frappe`.
+
+### خطوة ٣٠: حوّل frappe لمستودع git على فرع version-15
+
+```bash
+cd ~/src/frappe && git init -q && git add -A && git commit -qm "frappe version-15" && git branch -M version-15
+```
+
+**تأكد:** `git branch --show-current` بيطبع `version-15`.
+
+### خطوة ٣١: نزّل erpnext (فرع version-15)
+
+افتح اللينك ده في كروم:
+
+<https://github.com/frappe/erpnext/archive/refs/heads/version-15.zip>
+
+**تأكد:** ملف `erpnext-version-15.zip` في `Downloads`.
+
+### خطوة ٣٢: فكّ erpnext جوه أوبونتو
+
+```bash
+python3 -m zipfile -e "/mnt/c/Users/kanare/Downloads/erpnext-version-15.zip" ~/src
+```
+
+**تأكد:** `ls ~/src` فيه مجلد `erpnext-version-15`.
+
+### خطوة ٣٣: غيّر اسم مجلد erpnext
+
+```bash
+mv ~/src/erpnext-version-15 ~/src/erpnext
+```
+
+**تأكد:** `ls ~/src` فيه `frappe` و`erpnext`.
+
+### خطوة ٣٤: حوّل erpnext لمستودع git على فرع version-15
+
+```bash
+cd ~/src/erpnext && git init -q && git add -A && git commit -qm "erpnext version-15" && git branch -M version-15
+```
+
+**تأكد:** `git branch --show-current` بيطبع `version-15`.
+
+### لو حصلت مشكلة (المحطة ٧)
+
+| المشكلة | السبب | الحل |
+| --- | --- | --- |
+| الـZIP بينزل باسم مختلف (`frappe-develop.zip`) | اللينك فتح على الفرع الافتراضي | استخدم اللينك المكتوب فوق بالحرف، هو مثبّت على `version-15` |
+| `zipfile.BadZipFile` أو الملف ناقص | التنزيل اتقطع | امسح الملف من `Downloads` ونزّله تاني |
+| `No such file or directory` في أمر `zipfile` | اسم يوزر ويندوز مش `kanare` | `ls /mnt/c/Users` وشوف اسمك، وحطه في الأمر مكان `kanare` |
+| `Author identity unknown` في خطوة ٣٠ أو ٣٤ | git مش متعرّف | ارجع لخطوة ٢٥ |
+
+---
+
+## المحطة ٨: bench init
+
+### خطوة ٣٥: اعمل مجلد frappe
+
+```bash
+mkdir -p ~/frappe
+```
+
+**تأكد:** `ls ~/frappe` بيرجع من غير أخطاء.
+
+### خطوة ٣٦: ابدأ الـ bench من المصدر اللي نزّلته
+
+```bash
+cd ~/frappe && bench init --frappe-path ~/src/frappe --frappe-branch version-15 frappe-bench
+```
+
+الخطوة دي أطول خطوة في الدليل، من ١٠ لـ ٢٠ دقيقة، وبتنزّل مكاتب python وnode وتبني الواجهة.
+
+**تأكد:** آخر سطر فيه `Bench frappe already initialized` أو `SUCCESS`, و`ls ~/frappe/frappe-bench` فيه `apps` و`sites` و`env` و`Procfile`.
+
+### لو حصلت مشكلة (المحطة ٨)
+
+| المشكلة | السبب | الحل |
+| --- | --- | --- |
+| `Python.h: No such file` | مكتبات البناء ناقصة | `sudo apt-get install -y python3-dev build-essential pkg-config` وبعدها كرر خطوة ٣٦ |
+| `fatal: could not read Username for 'https://github.com'` | bench بيحاول يعمل clone من النت | اتأكد إن `--frappe-path ~/src/frappe` مكتوب في الأمر، وإن مجلد `~/src/frappe/.git` موجود |
+| `command not found: bench` | PATH | `source ~/.bashrc` وبعدها كرر خطوة ٣٦ |
+| وقف في النص وقعد ساكت | تنزيل مكاتب بطيء | استنى ١٠ دقايق، لو لسه ساكت اضغط `Ctrl+C` وكرر خطوة ٣٦ بعد ما تمسح `~/frappe/frappe-bench` |
+| `frappe-bench already exists` | الخطوة اتعملت قبل كده | متعملهاش تاني، روح على المحطة ٩ |
+
+---
+
+## المحطة ٩: اعمل الموقع
+
+### خطوة ٣٧: اتأكد إن الباسوردين محمّلين
+
+```bash
+source ~/erpnext-passwords.txt && echo $ADMINPASS
+```
+
+**تأكد:** بيطبع الباسورد بتاع Administrator.
+
+### خطوة ٣٨: اعمل الموقع
+
+```bash
+cd ~/frappe/frappe-bench && bench new-site site1.local --db-root-password "$DBPASS" --admin-password "$ADMINPASS" --set-default
+```
+
+**تأكد:** آخر سطر فيه `Site site1.local created` أو `Installing frappe...` وبعده `Success`.
+
+### خطوة ٣٩: اتأكد من تطبيقات الموقع
+
+```bash
+cd ~/frappe/frappe-bench && bench --site site1.local list-apps
+```
+
+**تأكد:** القائمة فيها `frappe` بس في المرحلة دي.
+
+### لو حصلت مشكلة (المحطة ٩)
+
+| المشكلة | السبب | الحل |
+| --- | --- | --- |
+| `Access denied for user 'root'@'localhost'` | باسورد MariaDB مش مطابق | ارجع لخطوة ١٦، وبعدها `source ~/erpnext-passwords.txt` وكرر خطوة ٣٨ |
+| `Database already exists` | الموقع اتعمل قبل كده | `bench --site site1.local list-apps` لو رجّع قائمة، يبقى الموقع موجود، روح المحطة ١٠ |
+| `Can't connect to local server through socket` | MariaDB واقف | `sudo systemctl start mariadb` وبعدها كرر خطوة ٣٨ |
+
+---
+
+## المحطة ١٠: ركّب erpnext
+
+### خطوة ٤٠: ضيف erpnext للـ bench
+
+```bash
+cd ~/frappe/frappe-bench && bench get-app --branch version-15 ~/src/erpnext
+```
+
+**تأكد:** آخر سطر فيه `Successfully installed erpnext` أو `erpnext` في قائمة `apps`.
+
+### خطوة ٤١: ركّب erpnext على الموقع
+
+```bash
+cd ~/frappe/frappe-bench && bench --site site1.local install-app erpnext
+```
+
+**تأكد:** آخر سطر فيه `Updating Dashboard for erpnext` أو `Success`.
+
+### خطوة ٤٢: اتأكد من التطبيقات
+
+```bash
+cd ~/frappe/frappe-bench && bench --site site1.local list-apps
+```
+
+**تأكد:** القائمة فيها `frappe` و`erpnext`.
+
+### لو حصلت مشكلة (المحطة ١٠)
+
+| المشكلة | السبب | الحل |
+| --- | --- | --- |
+| `App erpnext already installed` | اتركب قبل كده | كمّل على المحطة ١١ |
+| `Module import failed for Expense Claim Type` | دي بتحصل مع hrms، مش erpnext | متعملش hrms خالص، شوف قسم [HRMS](#hrms-متعملهاش-دلوقتي) |
+| `get-app` واقف على clone | نفس مشكلة الشبكة | اتأكد إن المسار `~/src/erpnext` هو اللي في الأمر، مش لينك GitHub |
+| `No module named 'erpnext'` بعد التركيب | مكتبة التطبيق مش متثبتة في env | `cd ~/frappe/frappe-bench && uv pip install -e apps/erpnext --python env/bin/python` |
+
+---
+
+## المحطة ١١: ركّب easyorders_bridge
+
+التطبيق بتاعنا موجود جوه نفس الريبو ده، تحت `customizations/apps/easyorders_bridge`. بننزّل الريبو كـZIP من المتصفح، بنفكّه، وبنحط مجلد التطبيق جوه `apps/`. مفيش `git clone` ومفيش توكن.
+
+### خطوة ٤٣: نزّل ريبو التطبيق
+
+افتح اللينك ده في كروم (وإنت داخل بحسابك على GitHub):
+
+<https://github.com/saifelsheikh300/erpnext/archive/refs/heads/main.zip>
+
+**تأكد:** ملف `erpnext-main.zip` في `Downloads`.
+
+### خطوة ٤٤: فكّ الريبو جوه أوبونتو
+
+```bash
+python3 -m zipfile -e "/mnt/c/Users/kanare/Downloads/erpnext-main.zip" ~/src
+```
+
+**تأكد:** `ls ~/src` فيه مجلد `erpnext-main`.
+
+### خطوة ٤٥: انسخ التطبيق جوه الـ bench
+
+```bash
+cp -r ~/src/erpnext-main/customizations/apps/easyorders_bridge ~/frappe/frappe-bench/apps/
+```
+
+**تأكد:** `ls ~/frappe/frappe-bench/apps` فيه `easyorders_bridge`.
+
+### خطوة ٤٦: ثبّت مكاتب التطبيق
+
+```bash
+cd ~/frappe/frappe-bench && uv pip install -e apps/easyorders_bridge --python env/bin/python
+```
+
+**تأكد:** آخر سطر فيه `Installed` أو `Successfully installed easyorders-bridge`.
+
+### خطوة ٤٧: ضيف التطبيق لقائمة الـ bench
+
+```bash
+echo easyorders_bridge >> ~/frappe/frappe-bench/sites/apps.txt
+```
+
+**تأكد:** `cat ~/frappe/frappe-bench/sites/apps.txt` فيه سطر `easyorders_bridge`.
+
+### خطوة ٤٨: ركّب التطبيق على الموقع
+
+```bash
+cd ~/frappe/frappe-bench && bench --site site1.local install-app easyorders_bridge
+```
+
+**تأكد:** آخر سطر فيه `Success` أو `Installing easyorders_bridge`.
+
+### خطوة ٤٩: فحص التطبيق
+
+```bash
+cd ~/frappe/frappe-bench && bench --site site1.local execute easyorders_bridge.api.check_install
+```
+
+**تأكد:** بيرجع بيانات فيها أسماء التطبيقات والدوك تايبس: `EasyOrders Settings` و`EasyOrders Order` و`EasyOrders Item Map` و`EasyOrders Log`.
+
+### لو حصلت مشكلة (المحطة ١١)
+
+| المشكلة | السبب | الحل |
+| --- | --- | --- |
+| `No such file or directory` في خطوة ٤٥ | الـZIP فُكّ في مكان تاني | `ls ~/src` وشوف اسم المجلد بالظبط |
+| `error: package directory ... does not exist` | نسخت مجلد غلط | اتأكد إن جوه `apps/easyorders_bridge` فيه `pyproject.toml` |
+| `install-app` بيقول `App easyorders_bridge not found` | السطر مش في `apps.txt` | كرر خطوة ٤٧ |
+| `check_install` بيرجع خطأ | التطبيق مركّب بس الدوك تايبس مش متعملة | `cd ~/frappe/frappe-bench && bench --site site1.local migrate` |
+
+---
+
+## المحطة ١٢: migrate و build
+
+### خطوة ٥٠: طبّق التغييرات على قاعدة البيانات
+
+```bash
+cd ~/frappe/frappe-bench && bench --site site1.local migrate
+```
+
+**تأكد:** آخر سطر فيه `Updating DocTypes` وبعده `Success`.
+
+### خطوة ٥١: ابني الواجهة
+
+```bash
+cd ~/frappe/frappe-bench && bench build
+```
+
+**تأكد:** آخر سطر فيه `DONE` و`Total Build Time`. لو فشل بنقص ذاكرة، شوف الجدول تحت.
+
+### خطوة ٥٢: نضّف الكاش وشغّل المهام المجدولة
+
+```bash
+cd ~/frappe/frappe-bench && bench --site site1.local clear-cache && bench --site site1.local enable-scheduler
+```
+
+**تأكد:** الأمرين بيرجعوا من غير أخطاء.
+
+### لو حصلت مشكلة (المحطة ١٢)
+
+| المشكلة | السبب | الحل |
+| --- | --- | --- |
+| `bench build` اتقتل بنقص ذاكرة | الرام المتاحة لأوبونتو قليلة | اقفل البرامج التانية، واعمل خطوة ٧ بـ `memory=6GB`، وبعدها كرر خطوة ٥١ |
+| `ModuleNotFoundError: No module named 'hrms'` | جرّبت hrms قبل كده وفشل | شوف قسم [HRMS](#hrms-متعملهاش-دلوقتي) |
+| `bench build` بياخد وقت طويل | طبيعي أول مرة | استنى ١٠ دقايق |
+| migrate بيفشل على دوك تايب | نسخة قاعدة البيانات قديمة | `bench --site site1.local migrate --skip-search-index` وكرر |
+
+---
+
+## المحطة ١٣: التشغيل التلقائي وأول دخول
+
+`bench start` لوحده بيقف أول ما تقفل الشباك، لأن honcho بياخد إشارة إغلاق وبيقفل السيرفر معاه. الحل اللي نجح فعلًا على الجهاز: خدمة systemd اسمها `erpnext`، بتحافظ على السيرفر شغال، وبتقوم لوحدها كل ما أوبونتو يشتغل.
+
+### خطوة ٥٣: انسخ ملف الخدمة
+
+```bash
+sudo cp ~/src/erpnext-main/install/erpnext.service /etc/systemd/system/erpnext.service
+```
+
+**تأكد:** `cat /etc/systemd/system/erpnext.service` بيطبع محتوى الملف.
+
+### خطوة ٥٤: حدّث systemd بالملف الجديد
+
+```bash
+sudo systemctl daemon-reload
+```
+
+**تأكد:** الأمر بيرجع من غير أي رسالة.
+
+### خطوة ٥٥: فعّل الخدمة وشغّلها
+
+```bash
+sudo systemctl enable --now erpnext
+```
+
+**تأكد:** `systemctl is-active erpnext` بيطبع `active`.
+
+### خطوة ٥٦: اتأكد إن الموقع بيرد
+
+```bash
+sleep 20; curl -I http://localhost:8000
+```
+
+**تأكد:** أول سطر فيه `HTTP/1.1 200` أو `HTTP/1.1 302`. لو `000`، استنى ٣٠ ثانية وجرب تاني، أول تشغيل بيعمل تهيئة.
+
+### خطوة ٥٧: خلّي أوبونتو تقوم لوحدها مع ويندوز
+
+الملف ده بيفتح WSL من غير شباك ظاهر، وsystemd بعدها بيقوم الخدمة لوحده. انسخه في مجلد Startup:
+
+```bash
+cp ~/src/erpnext-main/install/start-erpnext-on-logon.vbs "/mnt/c/Users/kanare/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/"
+```
+
+**تأكد:** `ls "/mnt/c/Users/kanare/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/"` فيه `start-erpnext-on-logon.vbs`.
+
+### خطوة ٥٨: اعمل ريستارت للجهاز وجرّب من غير أي أمر
+
+بعد الريستارت، استنى دقيقتين، وافتح من متصفح ويندوز:
+
+<http://localhost:8000>
+
+**تأكد:** صفحة تسجيل الدخول بتظهر لوحدها من غير ما تفتح أوبونتو ولا تكتب أي أمر.
+
+### خطوة ٥٩: ادخل أول مرة
+
+- المستخدم: `Administrator`
+- الباسورد: قيمة `ADMINPASS` من `~/erpnext-passwords.txt`
+
+**تأكد:** وصلت لشاشة إعداد الشركة (الاسم، العملة EGP، الدولة).
+
+### خطوة ٦٠: كمّل إعداد الشركة
+
+الاسم والعملة `EGP` والدولة، واحفظ.
+
+**تأكد:** القائمة الجانبية ظهرت، وفيها `EasyOrders` و`Employees` و`Items`.
+
+### لو حصلت مشكلة (المحطة ١٣)
+
+| المشكلة | السبب | الحل |
+| --- | --- | --- |
+| `systemctl is-active erpnext` بيرجع `failed` | الخدمة وقعت | `sudo journalctl -u erpnext -n 30 --no-pager` وشوف آخر ٣٠ سطر |
+| `Failed to determine user 'saif'` | اسم يوزر أوبونتو مختلف | `sudo sed -i "s|/home/saif|$HOME|g; s|^User=saif|User=$USER|" /etc/systemd/system/erpnext.service && sudo systemctl daemon-reload && sudo systemctl restart erpnext` |
+| `bench: command not found` في لوج الخدمة | PATH مش موجود في بيئة الخدمة | `sudo sed -i "s|ExecStart=.*|ExecStart=/bin/bash -lc \"$HOME/.local/bin/bench start\"|" /etc/systemd/system/erpnext.service && sudo systemctl daemon-reload && sudo systemctl restart erpnext` |
+| الصفحة مش بتفتح على 8000 بعد الريستارت | WSL مقفولة | افتح Ubuntu من قائمة ابدأ مرة، وبعدها `systemctl is-active erpnext` |
+| الصفحة بترجع 502 أو بتحمّل للأبد | السيرفر لسه بيقوم | استنى دقيقة، وبعدها `sudo systemctl restart erpnext` |
+| الباسورد مش مقبول في الدخول | نسخت باسورد الداتابيز بدل باسورد الأدمن | `cat ~/erpnext-passwords.txt` وخد `ADMINPASS` |
+
+---
+
+## لو وقفت في النص
+
+كل خطوة ليها سطر تأكد. لو وقفت، اعمل الآتي بالترتيب:
+
+1. **شوف آخر خطوة نجحت.** نفّذ سطر «تأكد» بتاعها. لو نجح، يبقى الخطوة اللي بعدها هي اللي وقفت.
+2. **شوف رسالة الخطأ.** آخر ٥ سطور منها كفاية، وهي مكتوبة فوق في نفس الشباك.
+3. **راجع قسم المشاكل** اللي بعد المحطة اللي وقفت فيها.
+4. **كمّل من الخطوة اللي بعدها**، مش من الأول.
+
+تلات خطوات بس مش آمن إنك تعيدها من غير تفكير. اعرف حالتها الأول:
+
+| الخطوة | إزاي تعرف إنها اتعملت | لو اتعملت |
+| --- | --- | --- |
+| ٣٦ `bench init` | `ls ~/frappe/frappe-bench` | متعملهاش تاني، روح المحطة ٩ |
+| ٣٨ `new-site` | `bench --site site1.local list-apps` بيرجع قائمة | متعملهاش تاني، روح المحطة ١٠ |
+| ٤٨ `install-app easyorders_bridge` | `list-apps` فيه `easyorders_bridge` | متعملهاش تاني، روح المحطة ١٢ |
+
+أي خطوة تانية (apt، تنزيل، نسخ، build، migrate، الخدمة) آمن إنك تعيدها.
+
+**لو الرسالة مش مفهومة:** ابعت آخر ٥ سطور من الشباك زي ما هي، ومعاها رقم الخطوة.
+
+---
+
+## HRMS: متعملهاش دلوقتي
+
+قسم الموارد البشرية (الحضور، الإجازات، مسير الرواتب، العقود) مش في نواة ERPNext، هو تطبيق منفصل اسمه `hrms`.
+
+جرّبناه على الجهاز وفشل، والسبب عيب معروف عند frappe نفسها (issue مفتوح في ريبو hrms):
+
+```
+Module import failed for Expense Claim Type
+Error: No module named 'frappe.core.doctype.expense_claim_type'
+```
+
+يعني: نسخة `hrms` الحالية مش متوافقة مع نسخة ERPNext v15 الحالية. اللي بيسوء أكتر إن المحاولة الفاشلة بتسيب الموقع فاكر إن hrms مركّب، وبعدها `migrate` بيفشل بـ `No module named 'hrms'`.
+
+**القرار:** التثبيت ده بيطلّع ERPNext كامل من غير hrms. الموظفين والأقسام والدرجات موجودين في نواة ERPNext، الناقص بس الحضور والرواتب والعقود.
+
+**لو جرّبت hrms وظهر خطأ `Expense Claim Type`**، شيله من قائمة تطبيقات الموقع بالأمر ده، وبعدها كمّل من المحطة ١٢:
+
+```bash
+cd ~/frappe/frappe-bench && bench --site site1.local mariadb -e "SET SQL_SAFE_UPDATES=0; DELETE FROM \`tabInstalled Application\` WHERE app_name='hrms';" && echo تم
+```
+
+**تأكد:** `bench --site site1.local list-apps` مبقاش فيه `hrms`.
 
 ---
 
 ## الملفات في الريبو
 
-| الملف | إيه فيه |
-| --- | --- |
-| `install-erpnext-wsl.sh` | **الطريق الأساسي**: تثبيت كل حاجة بأمر واحد (التطبيق مدمج جواه) |
-| `README.md` | الملف ده |
-| `SETUP.md` | الطريق اليدوي خطوة بخطوة (bench) + مسارات لينكس وماك + إعداد EasyOrders و Google Drive |
-| `CHANGES.md` | التعديلات فوق كود Frappe وحالتها |
-| `customizations/` | التخصيصات وتطبيقات Frappe، ومنها `easyorders_bridge` |
-| `docker-compose.yml` | نسخة Docker (ERPNext بس، من غير HRMS و easyorders_bridge) |
-| `install-bench-ubuntu.sh` / `install-bench-macos.sh` | السكربتات القديمة (محتاجة `git clone` — مش هتشتغل على ريبو خاص من غير توكن) |
-
----
-
-## الطريق اليدوي (SETUP.md)
-
-`SETUP.md` فيه نفس التثبيت بس خطوة خطوة، مع المصادر الرسمية لكل أمر، ومسارات لينكس وماك،
-وإعداد EasyOrders (OAuth + Webhook) وإعداد Google Drive للنسخ الاحتياطي.
-
-**تحذير:** الأوامر في `SETUP.md` بتفترض إنك عملت `git clone` للريبو — والريبو خاص، فالكلون محتاج
-Personal Access Token. الطريق اللي مش محتاج توكن هو `install-erpnext-wsl.sh`.
+| المسار | إيه فيه | بتستخدمه في |
+| --- | --- | --- |
+| `README.md` | الدليل ده | من أول خطوة لآخر خطوة |
+| `install/erpnext.service` | ملف خدمة systemd اللي بتشغّل الموقع وتخليه شغال | خطوة ٥٣ |
+| `install/start-erpnext-on-logon.vbs` | بيفتح WSL من غير شباك عند تسجيل الدخول في ويندوز | خطوة ٥٧ |
+| `install/start-erpnext.sh` | تشغيل يدوي بديل، لو systemd مش شغال عندك | بديل للمحطة ١٣ |
+| `customizations/apps/easyorders_bridge/` | تطبيق EasyOrders كامل | خطوة ٤٥ |
+| `SETUP.md` | الدليل القديم بأوامر مفصّلة ومسارات لينكس وماك وإعداد EasyOrders و Google Drive | مرجع، مش جزء من المسار |
+| `CHANGES.md` | التعديلات فوق كود Frappe وحالتها | مرجع |
+| `docker-compose.yml` | نسخة Docker، ERPNext بس من غير التطبيق بتاعنا | مش مستخدم هنا |
+| `install-erpnext-wsl.sh` | السكربت القديم بأمر واحد (فيه التطبيق مدمج كـbase64) | **متستخدمهوش**، الدليل ده بديله |
+| `install-bench-ubuntu.sh` و`install-bench-macos.sh` | سكربتات قديمة بتفترض `git clone` | مش مستخدمة هنا |
 
 ---
 
 ## حالة التجربة
 
-- `install-erpnext-wsl.sh` اتجرب فعليًا على أوبونتو من أول خطوة لآخر خطوة: `bench init` → `new-site` →
-  `install-app erpnext` → `install-app hrms` → `install-app easyorders_bridge` → `bench build` →
-  الصفحة فتحت (`HTTP 200` على `/login`) → `check_install` رجّع الأربع تطبيقات والأربع دوك تايبس.
-- **اللي لسه متجربش على ويندوز نفسه:** خطوات `wsl --install` و apt و sudo — دي مكتوبة من أوثّق الأوامر
-  الرسمية، مش متجربة على جهاز ويندوز حقيقي.
-- بناء واجهة HRMS الأمامية (vite) محتاج رام — على أقل من 4 جيجا متاحة لأوبونتو ممكن يتقتل بنقص ذاكرة.
-  لو حصل، شغّل `bench build` تاني بعد ما تقفل برامج.
+اللي **اتجرب فعلًا** على جهاز ويندوز حقيقي (WSL2، أوبونتو 24.04) في ليلة ٢١ و٢٢ ديسمبر ٢٠٢٦:
 
+- حزم أوبونتو، MariaDB و Redis و cron، وظبط باسورد root بتاع MariaDB.
+- node 18 و yarn، وuv و bench 5.32.
+- تنزيل ZIP لـ frappe و erpnext، فكّه، و`git init` و`bench init --frappe-path`.
+- `new-site`، و`install-app erpnext`، و`install-app easyorders_bridge` بـ`uv pip install -e`.
+- `migrate` و`build` و`clear-cache`.
+- خدمة systemd اسمها `erpnext` قامت لوحدها، والموقع رد على المتصفح، ودخلت بحساب Administrator مرة واحدة.
+
+اللي **مش متجرب** وبيتكلم من أوامر رسمية أو من تجربة جزئية:
+
+- أوامر `wsl --install` و`wsl --unregister` وملف `.wslconfig`: دي أوامر ويندوز، ومفيش ويندوز عندي أختبرها عليه.
+- خطوة ٥٧ (ملف الـVBS في Startup): اتعملت بنفس الفكرة على الجهاز، بس الملف نفسه لسه محتاج أول ريستارت يتأكد منه.
+- `bench build` لو الرام أقل من ٤ جيجا متاحة لأوبونتو ممكن يتقتل. ساعتها كرره بعد ما تقفل برامج.
+- خطوات HRMS: متعمدة إنها مش موجودة، لأنها فشلت على الجهاز بسبب عيب عند frappe.
+
+---
+
+## أسئلة سريعة
+
+**عايز أشغّل الموقع بإيدي من غير الخدمة؟**
+
+```bash
+sudo systemctl start erpnext
+```
+
+**عايز أوقفه؟**
+
+```bash
+sudo systemctl stop erpnext
+```
+
+**عايز أشوف اللوج؟**
+
+```bash
+sudo journalctl -u erpnext -f
+```
+
+**عايز أعرف إيه اللي مركّب؟**
+
+```bash
+cd ~/frappe/frappe-bench && bench --site site1.local list-apps
+```
+
+**عايز أعرف إصدارات كل حاجة؟**
+
+```bash
+cd ~/frappe/frappe-bench && bench version
+```
