@@ -356,9 +356,17 @@ if [ "$("$PYTHON_FOR_ENV" -c "$PY_HAS_HEADERS" 2>/dev/null)" != "True" ]; then
   ok "python3-dev اتثبت و Python.h موجود"
 fi
 
-if [ -d "$BENCH_DIR" ]; then
-  ok "الـbench موجود من تشغيل سابق في $BENCH_DIR"
+bench_healthy() {
+  [ -x "$BENCH_DIR/env/bin/python" ] && "$BENCH_DIR/env/bin/python" -c "import frappe" >/dev/null 2>&1
+}
+
+if bench_healthy; then
+  ok "الـbench موجود وسليم في $BENCH_DIR"
 else
+  if [ -d "$BENCH_DIR" ]; then
+    warn "فيه مجلد bench من محاولة قديمة بس ناقص (مفيش frappe جواه)، بمسحه وأبنيه من الأول"
+    rm -rf "$BENCH_DIR"
+  fi
   BACKUP_FLAG=""
   command -v crontab >/dev/null 2>&1 || BACKUP_FLAG="--no-backups"
   cd "$HOME/frappe"
@@ -369,6 +377,8 @@ else
     echo
     if grep -q 'Python\.h' "$INIT_LOG"; then
       echo "  ❌ ناقص python3-dev. شغّل: sudo apt-get install -y python3-dev build-essential، وبعدها شغّل السكربت تاني."
+    elif grep -q "No module named 'frappe'" "$INIT_LOG"; then
+      echo "  ❌ الـbench ناقص من محاولة سابقة. امسحه: rm -rf $HOME/frappe/frappe-bench، وبعدها شغّل السكربت تاني."
     else
       echo "  ❌ bench init فشل. آخر 30 سطر من اللوج:"
       tail -30 "$INIT_LOG"
@@ -382,8 +392,18 @@ cd "$BENCH_DIR"
 # ------------------------------------------------------- 9) الموقع
 STAGE="9/$TOTAL  إنشاء الموقع (زي المحطة 9 في README)"
 say "9/$TOTAL  الموقع $SITE"
-if [ -d "sites/$SITE" ]; then
-  ok "الموقع موجود من تشغيل سابق"
+site_healthy() {
+  [ -f "sites/$SITE/site_config.json" ] && bench --site "$SITE" list-apps >/dev/null 2>&1
+}
+
+if site_healthy; then
+  ok "الموقع موجود وسليم"
+elif [ -d "sites/$SITE" ]; then
+  warn "فيه مجلد للموقع من محاولة سابقة بس مش سليم (مش بيرد على bench)"
+  echo
+  echo "  امسحه بالأمر ده، وبعدها شغّل السكربت تاني وهو هيكمّل من هنا:"
+  echo "     cd $BENCH_DIR && bench --site $SITE drop-site --force --db-root-password \"$DBPASS\""
+  exit 1
 else
   bench new-site "$SITE" --db-root-password "$DBPASS" --admin-password "$ADMINPASS" --set-default
   ok "الموقع اتعمل"
@@ -418,7 +438,8 @@ if [ ! -d "$APP_SRC" ]; then
   exit 1
 fi
 
-if [ ! -d "apps/easyorders_bridge" ]; then
+if [ ! -f "apps/easyorders_bridge/easyorders_bridge/hooks.py" ]; then
+  rm -rf apps/easyorders_bridge
   cp -r "$APP_SRC" apps/easyorders_bridge
   ok "ملفات التطبيق اتحطت في apps/easyorders_bridge"
 else

@@ -491,6 +491,8 @@ cd ~/frappe/frappe-bench && bench --site site1.local list-apps
 | `Access denied for user 'root'@'localhost'` | باسورد MariaDB مش مطابق | ارجع لخطوة ١٦، وبعدها `source ~/erpnext-passwords.txt` وكرر خطوة ٣٨ |
 | `Database already exists` | الموقع اتعمل قبل كده | `bench --site site1.local list-apps` لو رجّع قائمة، يبقى الموقع موجود، روح المرحلة ١٠ |
 | `Can't connect to local server through socket` | MariaDB واقف | `sudo systemctl start mariadb` وبعدها كرر خطوة ٣٨ |
+| `No module named 'frappe'` وانت بتعمل الموقع | الـbench ناقص من محاولة فاشلة قديمة (المرحلة ٨ وقفت في النص) | امسحه: `rm -rf ~/frappe/frappe-bench`، وبعدها ارجع للمرحلة ٨ وشغّلها من جديد |
+| `bench --site site1.local list-apps` بيرجع `No module named 'frappe'` | نفس السبب: مجلد الـbench موجود بس `env` جواه مش مكتمل | نفس الحل: `rm -rf ~/frappe/frappe-bench` وبعدها المرحلة ٨ |
 
 ---
 
