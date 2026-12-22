@@ -14,13 +14,13 @@
 
 **اللي هينزل في الآخر:** ERPNext v15 شغال على `http://localhost:8000`، وتطبيق `easyorders_bridge` مركّب عليه، والموقع بيقوم لوحده كل ما تفتح الجهاز.
 
-**الطريق المعتاد:** [windows.md](windows.md) فيه كل حاجة: تثبيت WSL وأوبونتو، وبعدها التثبيت بالسكريبت بأمر واحد. ولو السكريبت فشل، الخطوات اليدوية كلها في [manual.md](manual.md)، وبتشتغل على ويندوز ولينكس.
+**الطريق المعتاد:** [windows.md](windows.md) فيه كل حاجة: تثبيت WSL وأوبونتو، وبعدها التثبيت بالسكريبت بأمر واحد. ولو السكريبت فشل، الخطوات اليدوية كلها في [manual.md](manual.md)، وبتشتغل على ويندوز ولينكس. على ويندوز، المثبّت يجهّز ملف التشغيل التلقائي بنفسه.
 
-## النسخ الاحتياطي إلى Google Drive
+## النسخ الاحتياطي
 
-في المرحلة 14، قبل خطوة Tailscale الأخيرة، يجهّز المثبّت اتصال Google Drive ويجرب نسخة كاملة. أول مرة، أنشئ في `rclone config` اتصالًا باسم `gdrive` ونوع `drive`، ثم أكمل تسجيل الدخول. إعداد OAuth يبقى محليًا في `~/.config/rclone/rclone.conf`. لو Google رفض العميل المشترك، اتبع خطوات OAuth المخصصة التي يطبعها المثبّت.
+النسخ الاحتياطي محلي على الجهاز كل 12 ساعة، مع الاحتفاظ بآخر 7 نسخ.
 
-في ERPNext افتح شاشة **Backup Settings**. الإعداد الافتراضي مفعّل، الساعة 02:30 بتوقيت `Africa/Cairo`، كل 24 ساعة، الاحتفاظ بآخر 7 مجموعات نسخ مكتملة، ومجلد Drive باسم `ERPNext Backups`. من الشاشة تقدر تغيّر الوقت والمنطقة الزمنية والفاصل والعدد والمجلد، وتشوف وقت آخر نسخة ناجحة. لا تُحذف النسخ الأقدم إلا بعد رفع النسخة الجديدة والتحقق منها. تفاصيل الإعداد اليدوي وإعادة المحاولة في [manual.md، المرحلة 14](manual.md#المرحلة-١٤-إعداد-النسخ-الاحتياطي-اليومي-إلى-google-drive).
+Dropbox اختياري: افتح **Dropbox Settings** ثم **Allow Dropbox Access** ووافق بحسابك.
 
 ## الملفات في الريبو
 
@@ -46,3 +46,81 @@
 اللي **اتجرب فعلًا** على جهاز ويندوز حقيقي (WSL2، أوبونتو 24.04) في ليلة 21 و22 ديسمبر 2026: حزم أوبونتو، MariaDB و Redis و cron، node 18 و yarn، uv و bench 5.32، تنزيل ZIP لـ frappe و erpnext وفكّه و`bench init --frappe-path`، `new-site`، `install-app erpnext`، `install-app easyorders_bridge`، `migrate` و`build`، وخدمة systemd اسمها `erpnext` قامت لوحدها ودخلت بحساب Administrator.
 
 اللي **مش متجرب**: أوامر ويندوز نفسها (`wsl --install`، `wsl --unregister`، `.wslconfig`)، وسكربت لينكس (اتجرب ببيئة أوامر وهمية بس)، والماك (مش مدعوم). السكربتين اتجربوا كاملين على بيئة فيها أوامر وهمية بدل apt و bench و MariaDB و systemd: الترتيب، والاستئناف، وحقن `hooks.py`، وملف الخدمة، والملخص.
+
+## لو حصلت مشكلة
+
+### لو قفلت أوبونتو والسيرفر وقف
+
+اعرض حالة الخدمة:
+
+```bash
+sudo systemctl status erpnext --no-pager
+```
+
+أعد تشغيل الخدمة:
+
+```bash
+sudo systemctl restart erpnext
+```
+
+تأكد إن الخدمة شغالة:
+
+```bash
+sudo systemctl is-active erpnext
+```
+
+### لو عملت restart للجهاز والبرنامج ما فتحش
+
+تأكد إن ملف التشغيل التلقائي موجود:
+
+```bash
+ls -l "/mnt/c/Users/kanare/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/start-erpnext-on-logon.vbs"
+```
+
+لو الملف مش موجود، اكتبه في مجلد Startup:
+
+```bash
+printf 'Set sh = CreateObject("WScript.Shell")\r\nsh.Run "wsl.exe -u root --exec sleep infinity", 0, False\r\n' > "/mnt/c/Users/kanare/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/start-erpnext-on-logon.vbs"
+```
+
+شغّل الخدمة:
+
+```bash
+sudo systemctl start erpnext
+```
+
+### لو النت فصل والبرنامج مش شغال
+
+اختبر الاتصال بالإنترنت:
+
+```bash
+ping -c 2 google.com
+```
+
+أعد تشغيل الخدمة:
+
+```bash
+sudo systemctl restart erpnext
+```
+
+اختبر إن الموقع بيرد محليًا:
+
+```bash
+curl -I http://localhost:8000
+```
+
+### لو عايز تشوف سجل الخدمة
+
+اعرض آخر 50 سطرًا من السجل:
+
+```bash
+sudo journalctl -u erpnext -n 50 --no-pager
+```
+
+### لو عايز تتأكد إن الخدمة بتقوم تلقائيًا
+
+اعرض إعداد التشغيل التلقائي:
+
+```bash
+sudo systemctl is-enabled erpnext
+```
