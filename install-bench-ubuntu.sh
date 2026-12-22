@@ -489,6 +489,29 @@ addapp() {
 }
 installed() { bench --site "$SITE" list-apps 2>/dev/null | cut -d' ' -f1 | grep -qx "$1"; }
 
+check_auto_item_code() {
+  local check key
+  if ! check="$(bench --site "$SITE" execute plex_theme.setup.check 2>&1)"; then
+    warn "فحص التكويد التلقائي فشل؛ راجع إن plex_theme وcustomizations/install_customizations.sh اتركبوا."
+    return 0
+  fi
+  if ! printf '%s\n' "$check" | grep -Eq "['\"]server_script_enabled['\"][[:space:]]*:[[:space:]]*1([,}]|[[:space:]]|$)"; then
+    warn "التكويد التلقائي مش مفعّل: Server Scripts مقفولة أو فحص plex_theme مش سليم."
+    return 0
+  fi
+  for key in app_installed field_item_group_code field_item_code_mode server_script client_script_item client_script_item_group; do
+    if ! printf '%s\n' "$check" | grep -Eq "['\"]${key}['\"][[:space:]]*:[[:space:]]*(True|true)([,}]|[[:space:]]|$)"; then
+      warn "التكويد التلقائي مش مكتمل: العنصر ${key} مش متأكد إنه مفعّل."
+      return 0
+    fi
+  done
+  if ! printf '%s\n' "$check" | grep -Eq "['\"]groups_without_code['\"][[:space:]]*:[[:space:]]*\[\]"; then
+    warn "فيه مجموعة أصناف من غير كود؛ راجع نتيجة plex_theme.setup.check قبل الاعتماد على التكويد التلقائي."
+    return 0
+  fi
+  ok "التكويد التلقائي مفعّل: الحقول والسكربتات موجودة ومجموعات الأصناف كلها متكوّدة."
+}
+
 if [ ! -d "apps/erpnext" ]; then
   bench get-app --branch "$BRANCH" "$SRC/erpnext"
 fi
@@ -556,6 +579,17 @@ if [ -d "$SHIP_SRC" ]; then
   if installed shipping_custody; then ok "shipping_custody مركّب"; else bench --site "$SITE" install-app shipping_custody; ok "shipping_custody اتركب"; fi
 else
   warn "التطبيق shipping_custody مش موجود في $SHIP_SRC — شوف customizations/apps في الريبو"
+fi
+
+# تفعيل التكويد التلقائي وباقي تخصيصات المخزون. السكربت نفسه يثبّت plex_theme
+# ويحمّل الحقول وسكربتات الصنف ومجموعات الأصناف والترجمات بشكل آمن لإعادة التشغيل.
+CUSTOMIZATIONS_SCRIPT="$SRC/$REPO_NAME-main/customizations/install_customizations.sh"
+if [ -f "$CUSTOMIZATIONS_SCRIPT" ]; then
+  bash "$CUSTOMIZATIONS_SCRIPT" "$SITE" "$BENCH_DIR"
+else
+  echo "ملف التخصيصات مش موجود: $CUSTOMIZATIONS_SCRIPT"
+  echo "التثبيت مش مكتمل لأن التكويد التلقائي مش هيتفعّل. اتأكد إن $REPO_NAME-main.zip كامل من الريبو وشغّل السكربت تاني."
+  exit 1
 fi
 
 # أنيميشن القائمة الجانبية: الملفين جايين مع التطبيق من الريبو
@@ -728,6 +762,10 @@ bench --site "$SITE" list-apps || true
 echo
 echo "  فحص easyorders_bridge:"
 bench --site "$SITE" execute easyorders_bridge.api.check_install || warn "الفحص مرجّعش بيانات، شوف README المحطة 11"
+
+echo
+echo "  فحص التكويد التلقائي:"
+check_auto_item_code
 echo
 echo "════════════════════════════════════════════════════════"
 echo "  لينك النظام:            http://localhost:8000"

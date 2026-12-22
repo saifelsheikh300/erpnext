@@ -31,3 +31,47 @@ h1, h2, h3, h4, h5, h6, label, p, li, td, th, a, .control-label, .sidebar-label 
 .svg-icon, .feather, .lucide {
   font-family: inherit;
 }
+
+
+/* Responsive Desk layout: remove desktop gutters without forcing horizontal overflow. */
+.container,
+.page-container,
+.page-container .container {
+  width: 100%;
+  max-width: 100%;
+}
+
+.page-container .container {
+  padding-inline: clamp(12px, 2vw, 32px);
+}
+
+.layout-main-section-wrapper,
+.layout-main-section,
+.layout-main,
+.form-layout,
+.list-view {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.layout-main-section-wrapper {
+  width: 100%;
+}
+
+@media (max-width: 767.98px) {
+  .page-container .container {
+    padding-inline: 12px;
+  }
+
+  .layout-main-section-wrapper,
+  .layout-main-section {
+    min-width: 0;
+  }
+
+  .page-head .title-area,
+  .page-head .page-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
