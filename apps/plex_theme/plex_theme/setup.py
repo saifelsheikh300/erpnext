@@ -264,6 +264,58 @@ def uoms():
     return {"created": created, "existing": existing}
 
 
+# البيانات الأساسية اللي erpnext بيفترض إنها موجودة: (doctype, name, parent, is_group)
+MASTERS = [
+    ("Customer Group", "All Customer Groups", None, 1),
+    ("Customer Group", "Individual", "All Customer Groups", 0),
+    ("Customer Group", "Commercial", "All Customer Groups", 0),
+    ("Territory", "All Territories", None, 1),
+    ("Territory", "Egypt", "All Territories", 0),
+]
+
+
+def masters():
+    """مجموعات العملاء والمناطق ووحدات القياس — الجذور الأول وبعدها الأبناء.
+
+    على سايت جديد الـfixtures ساعات مش بتتحمّل، فـtabCustomer Group وtabTerritory
+    بيطلعوا فاضيين تمامًا (ولا حتى الجذور)، وأول عميل بيفشل بـ
+    «Could not find Customer Group: Individual» أو «Could not find Territory: Egypt».
+    """
+    created, existing, errors = [], [], []
+    for doctype, name, parent, is_group in MASTERS:
+        try:
+            if frappe.db.exists(doctype, name):
+                existing.append(name)
+                continue
+            doc = {"doctype": doctype, "is_group": is_group}
+            if doctype == "Customer Group":
+                doc["customer_group_name"] = name
+                if parent:
+                    doc["parent_customer_group"] = parent
+            elif doctype == "Territory":
+                doc["territory_name"] = name
+                if parent:
+                    doc["parent_territory"] = parent
+            else:
+                doc["name"] = name
+                if parent:
+                    doc[parent[0]] = parent[1]
+            frappe.get_doc(doc).insert(ignore_permissions=True)
+            created.append(name)
+        except Exception as e:
+            errors.append("%s/%s: %s" % (doctype, name, e))
+    out = {"created": created, "existing": existing, "errors": errors}
+    try:
+        out["uoms"] = uoms()
+    except Exception as e:
+        out["uoms"] = "خطأ: " + str(e)
+    try:
+        frappe.db.commit()
+    except Exception:
+        pass
+    return out
+
+
 def languages():
     """الترجمة العربية مبتتطبقش غير لما لغة السايت ولغة المستخدم تبقى ar.
 
@@ -294,7 +346,7 @@ def languages():
 def apply_workspaces():
     """بند واحد بيتنادى من after_migrate: أسماء الموارد البشرية + بطاقات المحاسبة."""
     out = {}
-    for name, fn in (("uoms", uoms), ("names", workspaces), ("translations", workspace_translations), ("accounting", accounting_workspace)):
+    for name, fn in (("masters", masters), ("names", workspaces), ("translations", workspace_translations), ("accounting", accounting_workspace)):
         try:
             out[name] = fn()
         except Exception as e:
@@ -341,6 +393,6 @@ def run(repo_dir=None):
         guide = guide_mod.refresh(repo)
     except Exception as e:
         guide = {"ok": False, "error": str(e)}
-    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "uoms": uoms(), "languages": languages(), "guide": guide, "translations": translations(repo)}
+    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "languages": languages(), "guide": guide, "translations": translations(repo)}
     frappe.db.commit(); frappe.clear_cache(); print(out)
     return out
