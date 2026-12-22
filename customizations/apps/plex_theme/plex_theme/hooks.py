@@ -85,6 +85,10 @@ app_license = "mit"
 # before_install = "plex_theme.install.before_install"
 # after_install = "plex_theme.install.after_install"
 
+# بعد كل migrate: تسمية الـWorkspaces الجاهزة بالعربي (الموارد البشرية، الرواتب...)
+# وضم الشيكات وتوزيع الأرباح جوه بند «المحاسبة».
+after_migrate = ["plex_theme.setup.apply_workspaces"]
+
 # Uninstallation
 # ------------
 
