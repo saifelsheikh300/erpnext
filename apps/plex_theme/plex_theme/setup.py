@@ -57,6 +57,22 @@ ACCOUNTING_CARDS = [
     ]),
 ]
 
+# كروت التكاملات بتتحط جوه Workspace «Integrations» الأصلي بتاع ERPNext
+# (النسخ الاحتياطي، جوجل، المصادقة، الويب هوك) — مش Workspace جديد بنفس الاسم.
+INTEGRATION_CARDS = [
+    ("إيزي أوردرز", [
+        ("إعدادات إيزي أوردرز", "EasyOrders Settings", "DocType", 0),
+        ("أوردرات إيزي أوردرز", "EasyOrders Order", "DocType", 0),
+        ("ربط الأصناف", "EasyOrders Item Map", "DocType", 0),
+        ("سجل المزامنة", "EasyOrders Log", "DocType", 0),
+        ("دليل التكامل للمبرمج", "Integration Guide", "DocType", 0),
+    ]),
+    ("الفاتورة الإلكترونية", [
+        ("إعدادات الفاتورة الإلكترونية", "ETA Settings", "DocType", 0),
+        ("سجل الإرسال للمصلحة", "ETA Submission Log", "DocType", 0),
+    ]),
+]
+
 # الـWorkspaces القديمة اللي كانت لوحدها قبل ما ننقلهم جوه المحاسبة
 OLD_EXTRA_WORKSPACES = ("Cheques", "Equity")
 
@@ -179,6 +195,63 @@ def workspace_translations():
     except Exception as e:
         return {"translations": added, "error": str(e)}
     return added
+
+
+def integrations_workspace():
+    """كروت إيزي أوردرز والفاتورة الإلكترونية جوه Workspace «Integrations» الأصلي.
+
+    «Integrations» موجود أصلًا في ERPNext (النسخ الاحتياطي، جوجل، المصادقة، الويب هوك)،
+    وكان عندنا Workspace تاني بنفس الاسم فبيتعارض معاه و`/app/integrations` بيفتح
+    واحد منهم بس. فبقينا نحط كروتنا جوه الأصلي، والـWorkspace القديم «EasyOrders»
+    بيتخفي. البطاقات بتتضاف مرة واحدة بس (بنفحص الـCard Break بالاسم).
+    """
+    out = {}
+    if frappe.db.exists("Workspace", "EasyOrders"):
+        frappe.db.set_value("Workspace", "EasyOrders", {"is_hidden": 1, "public": 0}, update_modified=False)
+        out["hidden"] = ["EasyOrders"]
+    if not frappe.db.exists("Workspace", "Integrations"):
+        out["error"] = "مفيش Workspace اسمه Integrations"
+        return out
+    # لو نسخة قديمة من التطبيق كانت عملت Workspace بنفس الاسم وغيّرت محتواه،
+    # نرجّع نسخة ERPNext الأصلية الأول (best-effort: لو المسار مش موجود بنكمّل عادي).
+    for module in ("ERPNext", "Setup", "erpnext", "setup"):
+        try:
+            frappe.reload_doc(module, "workspace", "integrations", force=True)
+            out["restored_from"] = module
+            break
+        except Exception:
+            continue
+    ws = frappe.get_doc("Workspace", "Integrations")
+    have = {r.label for r in ws.links if r.type == "Card Break"}
+    added = []
+    for card, links in INTEGRATION_CARDS:
+        if card in have:
+            continue
+        ws.append("links", {"type": "Card Break", "label": card, "link_count": len(links),
+                            "hidden": 0, "onboard": 0, "is_query_report": 0})
+        for label, to, link_type, is_report in links:
+            ws.append("links", {"type": "Link", "label": label, "link_to": to, "link_type": link_type,
+                                "is_query_report": is_report, "dependencies": "", "hidden": 0, "onboard": 0})
+        added.append(card)
+    if added:
+        try:
+            blocks = frappe.parse_json(ws.content) if ws.content else []
+        except Exception:
+            blocks = []
+        if not isinstance(blocks, list):
+            blocks = []
+        cards_there = {b.get("data", {}).get("card_name") for b in blocks
+                       if isinstance(b, dict) and b.get("type") == "card"}
+        for card in added:
+            if card in cards_there:
+                continue
+            blocks.append({"id": "igx-" + str(len(blocks)), "type": "card",
+                           "data": {"card_name": card, "col": 6}})
+        ws.content = frappe.as_json(blocks)
+        ws.flags.ignore_permissions = True
+        ws.save()
+    out["added"] = added
+    return out
 
 
 def accounting_workspace():
@@ -346,7 +419,7 @@ def languages():
 def apply_workspaces():
     """بند واحد بيتنادى من after_migrate: أسماء الموارد البشرية + بطاقات المحاسبة."""
     out = {}
-    for name, fn in (("masters", masters), ("names", workspaces), ("translations", workspace_translations), ("accounting", accounting_workspace)):
+    for name, fn in (("masters", masters), ("names", workspaces), ("translations", workspace_translations), ("integrations", integrations_workspace), ("accounting", accounting_workspace)):
         try:
             out[name] = fn()
         except Exception as e:
