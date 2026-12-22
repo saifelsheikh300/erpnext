@@ -13,7 +13,7 @@
 | المرحلة | إيه اللي فيها | الوقت |
 | --- | --- | --- |
 | ٢ | WSL وأوبونتو (ويندوز بس) | 15 دقيقة |
-| ٣ | حزم أوبونتو + MariaDB و Redis و cron | 10 دقايق |
+| ٣ | حزم أوبونتو + MariaDB و Redis و cron و rclone | 10 دقايق |
 | ٤ | باسوردات + ظبط MariaDB | 5 دقايق |
 | ٥ | node 18 و yarn | 5 دقايق |
 | ٦ | uv و bench | 3 دقايق |
@@ -24,7 +24,8 @@
 | ١١ | تركيب easyorders_bridge | 5 دقايق |
 | ١٢ | migrate و build | 10 دقايق |
 | ١٣ | التشغيل التلقائي وأول دخول | 5 دقايق |
-| ١٤ | الوصول من بره عبر Tailscale Funnel | 20 دقيقة |
+| ١٤ | إعداد النسخ الاحتياطي واختباره | حسب حجم قاعدة البيانات والملفات |
+| ١٥ | الوصول من بره عبر Tailscale Funnel | 20 دقيقة |
 
 المرحلة ٢ للويندوز بس (WSL)، فلو إنت على لينكس ابدأ من المرحلة ٣.
 
@@ -110,7 +111,7 @@ sudo apt-get update
 #### خطوة ٩: ثبّت الحزم
 
 ```bash
-sudo apt-get install -y git curl ca-certificates build-essential pkg-config python3-dev libffi-dev mariadb-server mariadb-client libmariadb-dev redis-server cron
+sudo apt-get install -y git curl ca-certificates build-essential pkg-config python3-dev libffi-dev mariadb-server mariadb-client libmariadb-dev redis-server cron rclone procps util-linux
 ```
 
 **تأكد:** آخر سطر فيه `Setting up` لآخر حزمة، ومفيش `E:` في الآخر.
@@ -222,7 +223,7 @@ mariadb -u root -p"$DBPASS" -e "SELECT 1"
 **تصفير باسورد root** (لو خطوة ١٦ نفسها رفضت تدخل): وقّف الخدمة، شغّل MariaDB من غير فحص الباسورد، امسح الباسورد القديم، وقّفها، شغّلها تاني، وبعدها كرر خطوة ١٦.
 
 ```bash
-sudo systemctl stop mariadb
+if command -v systemctl >/dev/null 2>&1 && [ "$(ps -p 1 -o comm=)" = systemd ]; then sudo systemctl stop mariadb; else sudo service mariadb stop; fi
 ```
 
 ```bash
@@ -230,6 +231,8 @@ sudo mysqld_safe --skip-grant-tables --skip-networking &
 ```
 
 ```bash
+for i in $(seq 1 30); do if ! pgrep -x mysqld_safe >/dev/null && ! pgrep -x mariadbd >/dev/null && ! pgrep -x mysqld >/dev/null; then break; fi; sleep 1; done
+sudo mysqld_safe --skip-grant-tables --skip-networking &
 sleep 5; sudo mariadb -e "FLUSH PRIVILEGES; ALTER USER 'root'@'localhost' IDENTIFIED VIA unix_socket;"
 ```
 
@@ -238,7 +241,7 @@ sudo pkill mysqld_safe; sudo pkill mariadbd; sleep 3
 ```
 
 ```bash
-sudo systemctl start mariadb
+if command -v systemctl >/dev/null 2>&1 && [ "$(ps -p 1 -o comm=)" = systemd ]; then sudo systemctl start mariadb; else sudo service mariadb start; fi
 ```
 
 **تأكد:** `sudo mariadb -e "SELECT 1"` بيدخل من غير باسورد. بعدها ارجع لخطوة ١٦.
@@ -497,8 +500,8 @@ cd ~/frappe/frappe-bench && bench --site site1.local list-apps
 | `Access denied for user 'root'@'localhost'` | باسورد MariaDB مش مطابق | ارجع لخطوة ١٦، وبعدها `source ~/erpnext-passwords.txt` وكرر خطوة ٣٨ |
 | `Database already exists` | الموقع اتعمل قبل كده | `bench --site site1.local list-apps` لو رجّع قائمة، يبقى الموقع موجود، روح المرحلة ١٠ |
 | `Can't connect to local server through socket` | MariaDB واقف | `sudo systemctl start mariadb` وبعدها كرر خطوة ٣٨ |
-| `No module named 'frappe'` وانت بتعمل الموقع | الـbench ناقص من محاولة فاشلة قديمة (المرحلة ٨ وقفت في النص) | امسحه: `rm -rf ~/frappe/frappe-bench`، وبعدها ارجع للمرحلة ٨ وشغّلها من جديد |
-| `bench --site site1.local list-apps` بيرجع `No module named 'frappe'` | نفس السبب: مجلد الـbench موجود بس `env` جواه مش مكتمل | نفس الحل: `rm -rf ~/frappe/frappe-bench` وبعدها المرحلة ٨ |
+| `No module named 'frappe'` وانت بتعمل الموقع | الـbench ناقص من محاولة فاشلة قديمة (المرحلة ٨ وقفت في النص) | احتفظ بالمجلد بدل مسحه: `mv ~/frappe/frappe-bench ~/frappe/frappe-bench.broken.$(date +%Y%m%d_%H%M%S)`، وبعدها ارجع للمرحلة ٨ |
+| `bench --site site1.local list-apps` بيرجع `No module named 'frappe'` | نفس السبب: مجلد الـbench موجود بس `env` جواه مش مكتمل | نفس أمر النقل للمجلد `.broken.TIMESTAMP`، وبعدها المرحلة ٨ |
 
 ---
 
@@ -678,7 +681,7 @@ sudo systemctl daemon-reload
 
 #### خطوة ٥٥: فعّل الخدمة وشغّلها
 
-Redis بتاع bench على 11000 و13000 بيشتغل تلقائي مع `bench start`؛ لو شغّلته بإيدك، اقفله قبل الخدمة.
+Redis بتاع bench على 11000 و13000 بيشتغل تلقائي مع `bench start`؛ لو شغّلته بإيدك، اقفله قبل الخدمة. المثبّت يقفل Redis القديم على المنفذين دول بنفسه لما خدمة erpnext مش شغالة، وبعدين يبدأ الخدمة.
 
 لو شغّلته يدويًا، اقفله بالأمرين دول قبل تشغيل الخدمة:
 
@@ -753,11 +756,53 @@ cp ~/src/erpnext-main/install/start-erpnext-on-logon.vbs "/mnt/c/Users/kanare/Ap
 
 ---
 
-### المرحلة ١٤: الوصول من بره
+### المرحلة ١٤: إعداد النسخ الاحتياطي اليومي إلى Google Drive
+
+بعد ما الموقع يشتغل ويفحصه المثبت، هيطلب إعداد rclone ويجرب نسخة كاملة واحدة. الإعداد والاختبار ممكن ياخدوا وقتًا حسب حجم الموقع.
+
+#### إعداد Google Drive
+
+أنشئ remote في `rclone config` باسم `gdrive` ونوعه Google Drive (`drive`)، وسجّل الدخول في متصفح Google. ملف التصريح وكلمة سر OAuth محفوظان محليًا في `~/.config/rclone/rclone.conf` فقط، وممنوع تحط Client ID أو Client secret في الريبو أو تبعتهم في رسالة.
+
+لو تسجيل الدخول بالـclient المشترك رفضه Google، اعمل OAuth client مجاني:
+
+1. افتح Google Cloud Console وأنشئ مشروعًا جديدًا.
+2. فعّل Google Drive API للمشروع.
+3. في OAuth consent screen اختر External، واجعل حالة النشر Testing وأضف حساب Google المستخدم لـDrive كـtest user.
+4. في Clients أنشئ OAuth client من نوع Desktop app.
+5. افتح `rclone config` وعدّل remote باسم `gdrive`. أدخل Client ID وClient secret داخل إعداد rclone، وأكمل تصريح المتصفح. لا تضعهما في أي ملف من ملفات الريبو.
+
+لو فشل الاتصال أو ما خلصش التصريح، المثبت لا يرفع نسخة ولا يحذف ملفات. بعد إصلاح الاتصال أعد تشغيل الإعداد:
+
+```bash
+bash ~/src/erpnext-main/customizations/setup-backup.sh site1.local ~/frappe/frappe-bench
+```
+
+#### إعدادات النسخ
+
+في ERPNext افتح **Backup Settings** من مساحة العمل. الإعدادات الافتراضية: النسخ مفعّل، الساعة 02:30 بتوقيت `Africa/Cairo`، كل 24 ساعة، الاحتفاظ بآخر 7 مجموعات نسخ مكتملة، ومجلد Google Drive `ERPNext Backups`. غيّر الوقت والمنطقة الزمنية والفاصل والعدد والمجلد من الشاشة حسب الحاجة. المنطقة الزمنية للنسخ لا تغيّر إعداد ERPNext العام. الفاصل يقبل من ساعة إلى 168 ساعة وعدد النسخ من 1 إلى 365.
+
+Frappe Scheduler يراجع الإعدادات كل خمس دقائق، ويبدأ النسخ بعد الوقت المحدد وبعد مرور الفاصل. حساب الفاصل يحوّل الوقت المحفوظ في المنطقة الزمنية العامة لـERPNext إلى وقت مطلق قبل المقارنة. لا يوجد cron مستقل للنسخ. لو الجهاز كان نائمًا عند الوقت، سيُعاد التحقق بعد رجوع الخدمة.
+
+لو تريد تشغيل نسخة يدويًا بعد نجاح تصريح Google Drive:
+
+```bash
+bash ~/.local/bin/erpnext-backup-to-drive site1.local ~/frappe/frappe-bench --force
+```
+
+النسخة تشمل قاعدة البيانات والملفات عبر `bench --site site1.local backup --with-files`. يرفع rclone مجموعة النسخة الجديدة فقط ثم يتحقق منها. بعد نجاح التحقق، يسجل ERPNext وقت آخر نجاح، وبعدها فقط يحذف مجموعات النسخ المكتملة الأقدم من العدد المحدد. لو رفع النسخة أو التحقق فشل، لا يسجل نجاحًا ولا يحذف نسخة قديمة.
+
+#### تحسين ذاكرة MariaDB
+
+المثبت يضبط `innodb_buffer_pool_size` تلقائيًا إلى 25% من الذاكرة، بحد أقصى 4096 MB وحد أدنى 256 MB، ثم يعيد تشغيل MariaDB ويتحقق من الخدمة. لا يغيّر إعدادات durability أو Redis.
+
+---
+
+### المرحلة ١٥: الوصول من بره
 
 المرحلة دي بتيجي بعد تثبيت ERPNext وبناءه وفحص إن الخدمة شغالة. السكريبت يثبّت Tailscale لو مش موجود، ويوصل الجهاز بحسابك، وبعدها يفتح Funnel على المنفذ 8000. لو الإنترنت أو أي خطوة من Tailscale فشلت، السكريبت يطبع تحذير ويكمل الملخص من غير ما يلغّي تثبيت ERPNext.
 
-#### خطوة ٦١: سجّل دخول Tailscale
+#### خطوة ٦٥: سجّل دخول Tailscale
 
 أول مرة، `sudo tailscale up` بيطبع لينك تسجيل الدخول. افتحه في المتصفح وسجّل بحساب Google المرتبط بـTailscale، وبعدها ارجع لشباك أوبونتو واضغط Enter. السكريبت بيعمل ده تلقائيًا في آخر مرحلة من تثبيت WSL.
 
@@ -777,7 +822,7 @@ sudo tailscale up
 
 **تأكد:** `tailscale status` بيعرض الجهاز متصل. لو ظهر لينك تسجيل الدخول، افتحه وسجّل بحساب Google بتاع Tailscale.
 
-#### خطوة ٦٢: افتح ERPNext على الإنترنت
+#### خطوة ٦٦: افتح ERPNext على الإنترنت
 
 ```bash
 sudo tailscale funnel --bg 8000
@@ -793,7 +838,7 @@ tailscale funnel status
 
 النتيجة بتعرض لينك `https://...ts.net` وتحته تحويل للمنفذ `127.0.0.1:8000`. السكريبت يطبع اللينك في الملخص النهائي لو قدر يتأكد منه.
 
-#### خطوة ٦٣: لو اسم اللينك مش بيتحل
+#### خطوة ٦٧: لو اسم اللينك مش بيتحل
 
 خد اسم الجهاز الكامل من اللينك، مثلًا `my-computer.my-tailnet.ts.net`، وجرب:
 
@@ -811,7 +856,7 @@ sudo rm -rf "$TS_CERT_TMP"
 
 بدّل الاسم بالمضيف الموجود في لينكك. لو الاسم لسه مش بيتحل، استنى شوية وجرب تاني. مفيش شهادة أو مفتاح يتحط في ملفات الريبو.
 
-#### خطوة ٦٤: جرّب من بره البيت
+#### خطوة ٦٨: جرّب من بره البيت
 
 افتح اللينك من موبايلك بعد ما تقفل الـWi-Fi وتستخدم بيانات الموبايل. ادخل بيوزر ERPNext وكلمة السر.
 

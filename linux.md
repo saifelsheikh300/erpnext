@@ -49,7 +49,7 @@ Redis بتاع bench على 11000 و13000 بيشتغل تلقائي مع `bench 
 
 لو الخدمة بتعمل restart، شوف `sudo journalctl -u erpnext -n 40 --no-pager`؛ لو ظهر `Address already in use`، فيه Redis قديم شغال.
 
-**المفروض يحصل بعده:** بيطلب باسورد sudo مرة واحدة، وبعدها بيطبع 14 مرحلة، وفي الآخر ملخص فيه لينك النظام والمستخدم والباسورد.
+**المفروض يحصل بعده:** بيطلب باسورد sudo مرة واحدة، وبعدها بيطبع 15 مرحلة، وفي الآخر ملخص فيه لينك النظام والمستخدم والباسورد.
 
 **لو محصلش:** شوف [لو السكريبت فشل](#لو-السكريبت-فشل) تحت.
 
@@ -70,6 +70,22 @@ cat ~/erpnext-passwords.txt
 **المفروض يحصل بعده:** صفحة تسجيل الدخول ظهرت، ودخلت وشفت القائمة الجانبية.
 
 **إزاي تعرف إن الجزء ده نجح:** `http://localhost:8000` بيفتح صفحة دخول ERPNext، وبتدخل عليها بالباسورد من الملف.
+
+## النسخ الاحتياطي على Google Drive
+
+في نهاية التثبيت، قبل الملخص، السكربت يجهّز rclone ويجرب نسخة كاملة. سجّل الدخول مرة واحدة، وأنشئ remote باسم `gdrive` ونوعه Google Drive (`drive`). إعدادات Google OAuth تبقى محليًا في `~/.config/rclone/rclone.conf` فقط، ولا تدخل في GitHub أو المحادثات.
+
+لو client rclone المشترك مرفوض، المثبت يشرح إعداد OAuth client مجاني في Google Cloud Console: مشروع جديد، تفعيل Drive API، consent screen من نوع External بوضع Testing مع إضافة حساب Google المستخدم كـtest user، ثم OAuth client من نوع Desktop. أدخل Client ID والسر داخل rclone config فقط.
+
+في ERPNext افتح **Backup Settings**: القيم الافتراضية التفعيل، 02:30 بتوقيت `Africa/Cairo`، كل 24 ساعة، آخر 7 مجموعات نسخ مكتملة، ومجلد `ERPNext Backups`. عدّل الوقت والمنطقة الزمنية والفاصل والعدد والمجلد من الشاشة. منطقة النسخ مستقلة ولا تغيّر إعداد ERPNext العام. Frappe Scheduler يراجع كل خمس دقائق. بعد رفع كل مجموعة جديدة والتحقق منها، يسجل النجاح ثم ينظف النسخ المكتملة الأقدم من العدد المحدد. فشل الرفع أو التحقق لا يحذف نسخة قديمة. لإعادة إعداد الاتصال بعد التثبيت:
+
+```bash
+bash ~/src/erpnext-main/customizations/setup-backup.sh site1.local ~/frappe/frappe-bench
+```
+
+السكريبت يضبط `innodb_buffer_pool_size` إلى 25% من الذاكرة (حد أقصى 4096 MB وحد أدنى 256 MB) ويعيد تشغيل MariaDB، من غير تغيير إعدادات durability.
+
+---
 
 ## الوصول من بره (Ubuntu مباشر، Tailscale Funnel)
 
