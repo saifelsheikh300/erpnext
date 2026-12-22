@@ -33,46 +33,39 @@ h1, h2, h3, h4, h5, h6, label, p, li, td, th, a, .control-label, .sidebar-label 
 }
 
 
-/* Desk pages: use the available width without Bootstrap's outer row gutters. */
+/* Responsive Desk layout: remove desktop gutters without forcing horizontal overflow. */
+.container,
 .page-container,
 .page-container .container {
-  box-sizing: border-box;
   width: 100%;
   max-width: 100%;
 }
 
 .page-container .container {
-  margin-inline: 0;
-  padding-inline: 0;
+  padding-inline: clamp(12px, 2vw, 32px);
 }
 
-.page-container .layout-main {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  margin-inline: 0;
-}
-
-.page-container .layout-main-section-wrapper,
-.page-container .layout-main-section,
-.page-container .layout-main,
-.page-container .form-layout,
-.page-container .list-view {
+.layout-main-section-wrapper,
+.layout-main-section,
+.layout-main,
+.form-layout,
+.list-view {
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
 }
 
-.page-container .layout-main-section-wrapper {
-  flex: 1 1 0%;
-  width: auto;
-  margin-inline: 0;
-  padding-inline: 0;
+.layout-main-section-wrapper {
+  width: 100%;
 }
 
 @media (max-width: 767.98px) {
-  .page-container .layout-main-section-wrapper,
-  .page-container .layout-main-section {
+  .page-container .container {
+    padding-inline: 12px;
+  }
+
+  .layout-main-section-wrapper,
+  .layout-main-section {
     min-width: 0;
   }
 
@@ -81,38 +74,4 @@ h1, h2, h3, h4, h5, h6, label, p, li, td, th, a, .control-label, .sidebar-label 
     min-width: 0;
     overflow-wrap: anywhere;
   }
-}
-
-/* Keep these overrides limited to the Desk layout columns and row. */
-.page-container .layout-main-section-wrapper,
-.page-container .row.layout-main,
-.page-container .layout-side-section {
-  box-sizing: border-box !important;
-}
-
-.page-container .layout-main-section-wrapper {
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-}
-
-.page-container .row.layout-main {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-}
-
-.page-container .layout-side-section {
-  padding-left: 0 !important;
-  padding-right: 0 !important;
-}
-
-/* Reset only the page-head row and its own columns, not other Desk grids. */
-.page-container .page-head-content {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-}
-
-.page-container .page-head-content > [class*="col-"] {
-  box-sizing: border-box !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
 }
