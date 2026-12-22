@@ -1,0 +1,182 @@
+{
+ "actions": [],
+ "autoname": "field:company_name",
+ "creation": "2026-12-22 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company_name",
+  "disabled",
+  "sb_contact",
+  "phone",
+  "coverage",
+  "supplier",
+  "sb_price",
+  "calculation_method",
+  "rate",
+  "expense_account",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "company_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "اسم شركة الشحن",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "موقوفة"
+  },
+  {
+   "fieldname": "sb_contact",
+   "fieldtype": "Section Break",
+   "label": "بيانات الشركة"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "التليفون",
+   "options": "Phone"
+  },
+  {
+   "description": "المناطق أو المحافظات اللي الشركة بتوصلها.",
+   "fieldname": "coverage",
+   "fieldtype": "Small Text",
+   "label": "التغطية"
+  },
+  {
+   "description": "عليه بيتسجل المصروف والسداد، عشان يبقى لكل شركة رصيد واضح.",
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "label": "المورد في ERPNext",
+   "options": "Supplier",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sb_price",
+   "fieldtype": "Section Break",
+   "label": "السعر وطريقة الحساب"
+  },
+  {
+   "default": "Flat per shipment",
+   "fieldname": "calculation_method",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "طريقة الحساب",
+   "options": "Flat per shipment\nBy weight\nPercent of invoice value\nManual",
+   "reqd": 1
+  },
+  {
+   "description": "مبلغ ثابت، أو سعر الكيلو، أو نسبة من قيمة الفاتورة — حسب طريقة الحساب.",
+   "fieldname": "rate",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "السعر"
+  },
+  {
+   "description": "فاضي = حساب المصروف اللي في إعدادات الشحن.",
+   "fieldname": "expense_account",
+   "fieldtype": "Link",
+   "label": "حساب المصروف",
+   "options": "Account"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "ملاحظات"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Shipping & Custody",
+ "name": "Shipping Company",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 0,
+   "cancel": 0,
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "submit": 0,
+   "write": 1
+  },
+  {
+   "amend": 0,
+   "cancel": 0,
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts User",
+   "share": 1,
+   "submit": 0,
+   "write": 0
+  },
+  {
+   "amend": 0,
+   "cancel": 0,
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "submit": 0,
+   "write": 0
+  },
+  {
+   "amend": 0,
+   "cancel": 0,
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Stock Manager",
+   "share": 1,
+   "submit": 0,
+   "write": 0
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

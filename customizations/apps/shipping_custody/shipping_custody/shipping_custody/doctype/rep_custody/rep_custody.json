@@ -1,0 +1,237 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-12-22 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "sales_person",
+  "employee",
+  "company",
+  "posting_date",
+  "source_warehouse",
+  "custody_warehouse",
+  "sb_items",
+  "items",
+  "total_qty",
+  "total_value",
+  "sb_entries",
+  "load_stock_entry",
+  "return_stock_entry",
+  "shortage_stock_entry",
+  "overage_stock_entry",
+  "settled",
+  "settled_on",
+  "notes"
+ ],
+ "fields": [
+  {
+   "default": "CUST-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "hidden": 1,
+   "label": "السلسلة",
+   "options": "CUST-.YYYY.-",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sales_person",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "المندوب",
+   "options": "Sales Person",
+   "reqd": 1
+  },
+  {
+   "description": "اختياري، لو المندوب مسجل في HR.",
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "الموظف",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "الشركة",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "تاريخ التحميل",
+   "reqd": 1
+  },
+  {
+   "fieldname": "source_warehouse",
+   "fieldtype": "Link",
+   "label": "المخزن المصدر",
+   "options": "Warehouse",
+   "reqd": 1
+  },
+  {
+   "description": "المخزن اللي بيمثل العهدة. الأفضل مخزن لكل مندوب، عشان الأرقام تفضل واضحة.",
+   "fieldname": "custody_warehouse",
+   "fieldtype": "Link",
+   "label": "مخزن العهدة",
+   "options": "Warehouse",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sb_items",
+   "fieldtype": "Section Break",
+   "label": "الأصناف"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "الأصناف",
+   "options": "Rep Custody Item"
+  },
+  {
+   "fieldname": "total_qty",
+   "fieldtype": "Float",
+   "label": "إجمالي الكميات",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_value",
+   "fieldtype": "Currency",
+   "label": "قيمة العهدة",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_entries",
+   "fieldtype": "Section Break",
+   "label": "حركات المخزون"
+  },
+  {
+   "fieldname": "load_stock_entry",
+   "fieldtype": "Link",
+   "label": "حركة التحميل",
+   "no_copy": 1,
+   "options": "Stock Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "return_stock_entry",
+   "fieldtype": "Link",
+   "label": "حركة المرتجع",
+   "no_copy": 1,
+   "options": "Stock Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "shortage_stock_entry",
+   "fieldtype": "Link",
+   "label": "حركة العجز",
+   "no_copy": 1,
+   "options": "Stock Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "overage_stock_entry",
+   "fieldtype": "Link",
+   "label": "حركة الزيادة",
+   "no_copy": 1,
+   "options": "Stock Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "settled",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "متسوّية",
+   "read_only": 1
+  },
+  {
+   "fieldname": "settled_on",
+   "fieldtype": "Date",
+   "label": "تاريخ التسوية",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "ملاحظات"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Shipping & Custody",
+ "name": "Rep Custody",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Stock Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  },
+  {
+   "amend": 0,
+   "cancel": 0,
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Stock User",
+   "share": 1,
+   "submit": 0,
+   "write": 0
+  },
+  {
+   "amend": 0,
+   "cancel": 0,
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Sales Manager",
+   "share": 1,
+   "submit": 0,
+   "write": 0
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

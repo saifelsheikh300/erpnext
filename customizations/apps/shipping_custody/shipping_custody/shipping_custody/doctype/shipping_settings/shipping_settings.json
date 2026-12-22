@@ -1,0 +1,105 @@
+{
+ "actions": [],
+ "creation": "2026-12-22 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_company",
+  "company",
+  "sb_accounts",
+  "shipping_expense_account",
+  "custody_shortage_account",
+  "cost_center",
+  "accrue_per_shipment",
+  "sb_payment",
+  "payment_account"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_company",
+   "fieldtype": "Section Break",
+   "label": "الشركة"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "الشركة",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sb_accounts",
+   "fieldtype": "Section Break",
+   "label": "الحسابات"
+  },
+  {
+   "description": "بيتقيد مدين مع كل شحنة. لو شركة الشحن لها حساب تاني، الحساب اللي عليها هو اللي بيمشي.",
+   "fieldname": "shipping_expense_account",
+   "fieldtype": "Link",
+   "label": "حساب مصروف الشحن",
+   "options": "Account"
+  },
+  {
+   "description": "بيتقيد مدين بالفرق الناقص في تسوية العهدة.",
+   "fieldname": "custody_shortage_account",
+   "fieldtype": "Link",
+   "label": "حساب عجز العهدة",
+   "options": "Account"
+  },
+  {
+   "description": "يتحط على قيود الشحن. فاضي = مركز التكلفة الافتراضي للشركة.",
+   "fieldname": "cost_center",
+   "fieldtype": "Link",
+   "label": "مركز التكلفة",
+   "options": "Cost Center"
+  },
+  {
+   "default": "1",
+   "description": "لو مقفول، التكلفة بتتسجل في التسوية الشهرية بس.",
+   "fieldname": "accrue_per_shipment",
+   "fieldtype": "Check",
+   "label": "قيد مصروف مع كل شحنة"
+  },
+  {
+   "fieldname": "sb_payment",
+   "fieldtype": "Section Break",
+   "label": "السداد"
+  },
+  {
+   "description": "حساب بنك أو نقدية في الشركة. عليه بيتعمل Payment Entry للتسوية.",
+   "fieldname": "payment_account",
+   "fieldtype": "Link",
+   "label": "الحساب اللي بيتدفع منه",
+   "options": "Account"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Shipping & Custody",
+ "name": "Shipping Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

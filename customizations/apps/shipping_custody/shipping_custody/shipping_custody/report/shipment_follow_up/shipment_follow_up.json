@@ -1,0 +1,63 @@
+{
+ "add_total_row": 0,
+ "columns": [],
+ "creation": "2026-12-22 12:00:00.000000",
+ "description": "شحنات بدون رقم تتبع، وشحنات مرتجعة",
+ "disabled": 0,
+ "docstatus": 0,
+ "doctype": "Report",
+ "filters": [
+  {
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "label": "من تاريخ"
+  },
+  {
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "label": "إلى تاريخ"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "الشركة",
+   "options": "Company"
+  },
+  {
+   "default": "الاتنين",
+   "fieldname": "show",
+   "fieldtype": "Select",
+   "label": "اعرض",
+   "options": "بدون رقم تتبع\nمرتجع\nالاتنين"
+  }
+ ],
+ "idx": 0,
+ "is_standard": "Yes",
+ "letterhead": null,
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Shipping & Custody",
+ "name": "Shipment Follow Up",
+ "owner": "Administrator",
+ "prepared_report": 0,
+ "ref_doctype": "Shipment",
+ "report_name": "Shipment Follow Up",
+ "report_type": "Script Report",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Accounts Manager"
+  },
+  {
+   "role": "Accounts User"
+  },
+  {
+   "role": "Stock Manager"
+  },
+  {
+   "role": "Sales Manager"
+  }
+ ]
+}

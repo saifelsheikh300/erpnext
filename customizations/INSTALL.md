@@ -16,6 +16,8 @@
 | `customizations/translations/` | الترجمة العربية وتسميات كروت المخزون |
 | `customizations/apps/easyorders_bridge/` | تطبيق ربط متجر EasyOrders (اختياري — قسم 6 في SETUP.md) |
 | `customizations/install_easyorders_bridge.sh` | سكربت تركيب تطبيق EasyOrders على الموقع |
+| `customizations/apps/shipping_custody/` | تطبيق شركات الشحن وعهدة المناديب (اختياري — قسم 10 في SETUP.md) |
+| `customizations/install_shipping_custody.sh` | سكربت تركيب تطبيق الشحن والعهد على الموقع |
 | `customizations/apps/eta_compliance/` | تطبيق الفاتورة الإلكترونية المصرية (اختياري — قسم 9 في SETUP.md) |
 | `customizations/install_eta_compliance.sh` | سكربت تركيب تطبيق الفاتورة الإلكترونية على الموقع |
 | `customizations/apps/accounting_extras/` | تطبيق الشيكات وتوزيع الأرباح (اختياري — قسم 9 في SETUP.md) |
@@ -259,6 +261,7 @@ bash ~/erpnext/customizations/install_accounting_extras.sh site1.local ~/frappe/
 | `the bench command is not in PATH` | bench مش في المسار | `export PATH="$HOME/.local/bin:$PATH"` |
 | `erpnext is not installed on ...` | الموقع اتعمل من غير erpnext | `bench --site site1.local install-app erpnext` |
 | `ModuleNotFoundError: No module named 'plex_theme'` | التطبيق مش في bench | `bench get-app ~/erpnext/customizations/apps/plex_theme` ثم أعد السكربت |
+| `App shipping_custody not found` | التطبيق مش متثبت على الموقع | `bench --site site1.local install-app shipping_custody` |
 | `App plex_theme not found` | التطبيق مش متثبت على الموقع | `bench --site site1.local install-app plex_theme` |
 | كود الصنف مش بيتولّد | Server Scripts مقفولة | `bench --site site1.local set-config server_script_enabled 1` ثم `bench --site site1.local clear-cache` |
 | عمود «كود المجموعة» فاضي | المجموعات اتعملت باسم تاني | شوف `groups_without_code` من خطوة 5/6، وحدّد الكود يدوي من `/app/item-group` |
@@ -301,6 +304,20 @@ bash ~/erpnext/customizations/install_eta_compliance.sh site1.local ~/frappe/fra
 الشرح الكامل — التسجيل عند ETA، الإعداد حقل بحقل، الاختبار على Sandbox، والأخطاء الشائعة — في [SETUP.md](../SETUP.md) قسم **9) الفاتورة الإلكترونية المصرية (ETA)**.
 
 شكل النجاح: بعد الأمر تلاقي شاشة `ETA Settings` في ERPNext، وزرار «إرسال للفاتورة الإلكترونية» على الفاتورة، واللوج في `ETA Submission Log`.
+
+---
+
+## خطوة 12 — (اختياري) شركات الشحن وعهدة المناديب
+
+لو بتتعامل مع شركات شحن وعايز تسوّيها شهريًا، أو عندك مناديب بيشيلوا بضاعة معاهم، فيه تطبيق في الريبو اسمه `shipping_custody`:
+
+```bash
+bash ~/erpnext/customizations/install_shipping_custody.sh site1.local ~/frappe/frappe-bench
+```
+
+الشرح الكامل — الإعداد، دورة الشحنة، التسوية الشهرية، ودورة العهدة — في [SETUP.md](../SETUP.md) قسم **10) شركات الشحن وعهدة المناديب**.
+
+شكل النجاح: بعد الأمر تلاقي شاشات `Shipping Settings` و`Shipping Company` و`Shipment` و`Shipping Settlement` و`Rep Custody` في ERPNext، وتلات تقارير تحت اسم كل واحد.
 
 ---
 

@@ -479,6 +479,25 @@ else
   warn "التطبيق accounting_extras مش موجود في $ACCT_SRC — شوف customizations/apps في الريبو"
 fi
 
+# ------------------------------------------------------- 11ج) shipping_custody
+# تطبيق شركات الشحن وتسويتها وعهدة المناديب. بيتنسخ من الريبو نفسه، وكل خطوة
+# بتتأكد الأول فإعادة تشغيل السكربت مش بتكرر حاجة.
+SHIP_SRC="$SRC/$REPO_NAME-main/customizations/apps/shipping_custody"
+if [ -d "$SHIP_SRC" ]; then
+  if [ ! -f "apps/shipping_custody/shipping_custody/hooks.py" ]; then
+    rm -rf apps/shipping_custody
+    cp -r "$SHIP_SRC" apps/shipping_custody
+    ok "ملفات shipping_custody اتحطت في apps/shipping_custody"
+  else
+    ok "shipping_custody موجود في apps/shipping_custody"
+  fi
+  uv pip install -e apps/shipping_custody --python env/bin/python >/dev/null
+  addapp shipping_custody
+  if installed shipping_custody; then ok "shipping_custody مركّب"; else bench --site "$SITE" install-app shipping_custody; ok "shipping_custody اتركب"; fi
+else
+  warn "التطبيق shipping_custody مش موجود في $SHIP_SRC — شوف customizations/apps في الريبو"
+fi
+
 # أنيميشن القائمة الجانبية: الملفين جايين مع التطبيق من الريبو
 JS_FILE="apps/easyorders_bridge/easyorders_bridge/public/js/sidebar_animation.bundle.js"
 CSS_FILE="apps/easyorders_bridge/easyorders_bridge/public/css/sidebar_animation.bundle.css"
