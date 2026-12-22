@@ -511,6 +511,64 @@ addapp easyorders_bridge
 ensure_bench_redis
 if installed easyorders_bridge; then ok "easyorders_bridge مركّب"; else bench --site "$SITE" install-app easyorders_bridge; ok "easyorders_bridge اتركب"; fi
 
+# ------------------------------------------------------- 11ب) accounting_extras
+# تطبيق الشيكات وتوزيع الأرباح. بيتنسخ من الريبو نفسه، وكل خطوة بتتأكد الأول
+# فإعادة تشغيل السكربت مش بتكرر حاجة.
+ACCT_SRC="$SRC/$REPO_NAME-main/customizations/apps/accounting_extras"
+if [ -d "$ACCT_SRC" ]; then
+  if [ ! -f "apps/accounting_extras/accounting_extras/hooks.py" ]; then
+    rm -rf apps/accounting_extras
+    cp -r "$ACCT_SRC" apps/accounting_extras
+    ok "ملفات accounting_extras اتحطت في apps/accounting_extras"
+  else
+    ok "accounting_extras موجود في apps/accounting_extras"
+  fi
+  uv pip install -e apps/accounting_extras --python env/bin/python >/dev/null
+  addapp accounting_extras
+  if installed accounting_extras; then ok "accounting_extras مركّب"; else bench --site "$SITE" install-app accounting_extras; ok "accounting_extras اتركب"; fi
+else
+  warn "التطبيق accounting_extras مش موجود في $ACCT_SRC — شوف customizations/apps في الريبو"
+fi
+
+# ------------------------------------------------------- 11ج) shipping_custody
+# تطبيق شركات الشحن وتسويتها وعهدة المناديب. بيتنسخ من الريبو نفسه، وكل خطوة
+# بتتأكد الأول فإعادة تشغيل السكربت مش بتكرر حاجة.
+SHIP_SRC="$SRC/$REPO_NAME-main/customizations/apps/shipping_custody"
+if [ -d "$SHIP_SRC" ]; then
+  if [ ! -f "apps/shipping_custody/shipping_custody/hooks.py" ]; then
+    rm -rf apps/shipping_custody
+    cp -r "$SHIP_SRC" apps/shipping_custody
+    ok "ملفات shipping_custody اتحطت في apps/shipping_custody"
+  else
+    ok "shipping_custody موجود في apps/shipping_custody"
+  fi
+  uv pip install -e apps/shipping_custody --python env/bin/python >/dev/null
+  addapp shipping_custody
+  if installed shipping_custody; then ok "shipping_custody مركّب"; else bench --site "$SITE" install-app shipping_custody; ok "shipping_custody اتركب"; fi
+else
+  warn "التطبيق shipping_custody مش موجود في $SHIP_SRC — شوف customizations/apps في الريبو"
+fi
+
+# ------------------------------------------------------- 11د) eta_compliance
+# تطبيق الفاتورة الإلكترونية المصرية. بيتنسخ من الريبو نفسه، وكل خطوة بتتأكد الأول
+# فإعادة تشغيل السكربت مش بتكرر حاجة.
+ETA_SRC="$SRC/$REPO_NAME-main/customizations/apps/eta_compliance"
+if [ -d "$ETA_SRC" ]; then
+  if [ ! -f "apps/eta_compliance/eta_compliance/hooks.py" ]; then
+    rm -rf apps/eta_compliance
+    cp -r "$ETA_SRC" apps/eta_compliance
+    ok "ملفات eta_compliance اتحطت في apps/eta_compliance"
+  else
+    ok "eta_compliance موجود في apps/eta_compliance"
+  fi
+  uv pip install -e apps/eta_compliance --python env/bin/python >/dev/null
+  addapp eta_compliance
+  ensure_bench_redis
+  if installed eta_compliance; then ok "eta_compliance مركّب"; else bench --site "$SITE" install-app eta_compliance; ok "eta_compliance اتركب"; fi
+else
+  warn "التطبيق eta_compliance مش موجود في $ETA_SRC — شوف customizations/apps في الريبو"
+fi
+
 # أنيميشن القائمة الجانبية: الملفين جايين مع التطبيق من الريبو
 JS_FILE="apps/easyorders_bridge/easyorders_bridge/public/js/sidebar_animation.bundle.js"
 CSS_FILE="apps/easyorders_bridge/easyorders_bridge/public/css/sidebar_animation.bundle.css"
