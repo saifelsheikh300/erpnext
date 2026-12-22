@@ -292,8 +292,21 @@ def _read_source(repo_dir=None):
     return best[0], best[1]
 
 
+def _ensure_doctype():
+    """لو الموقع قديم ومتعملّوش migrate، بننشئ DocType الصفحة من ملفات التطبيق."""
+    try:
+        if frappe.db.exists("DocType", DOCTYPE):
+            return True
+        frappe.reload_doc("plex_theme", "doctype", "integration_guide", force=True)
+        frappe.db.commit()
+        return frappe.db.exists("DocType", DOCTYPE)
+    except Exception:
+        return False
+
+
 def refresh(repo_dir=None):
     """يخزّن أحدث نسخة من ملف الدليل للموقع. بيتنادى من التثبيت ومن after_migrate."""
+    _ensure_doctype()
     text, path = _read_source(repo_dir)
     if not text:
         return {"ok": False, "error": "مفيش نسخة من %s على الجهاز" % MD_NAME}
