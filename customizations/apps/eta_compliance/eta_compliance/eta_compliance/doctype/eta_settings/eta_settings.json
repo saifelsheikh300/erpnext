@@ -1,0 +1,267 @@
+{
+ "actions": [],
+ "creation": "2026-12-22 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "sb_api",
+  "environment",
+  "identity_url",
+  "api_url",
+  "cb_api",
+  "client_id",
+  "client_secret",
+  "test_connection",
+  "sb_taxpayer",
+  "company",
+  "activity_code",
+  "branch_id",
+  "default_building_number",
+  "sb_signing",
+  "signing_certificate",
+  "certificate_password",
+  "cb_signing",
+  "private_key",
+  "private_key_password",
+  "sb_lines",
+  "default_item_type",
+  "default_unit_type",
+  "default_tax_type",
+  "tax_map",
+  "sb_send",
+  "auto_send_on_submit",
+  "cancel_on_erpnext_cancel",
+  "max_retries",
+  "request_timeout",
+  "poll_batch_size",
+  "sb_status",
+  "last_error"
+ ],
+ "fields": [
+  {
+   "default": "0",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "مفعّل"
+  },
+  {
+   "fieldname": "sb_api",
+   "fieldtype": "Section Break",
+   "label": "الاتصال بـ ETA"
+  },
+  {
+   "default": "Sandbox",
+   "description": "Sandbox = بيئة الاختبار (preprod). Production = البيئة الحقيقية اللي الفواتير فيها بتتحسب ضريبيًا.",
+   "fieldname": "environment",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "البيئة",
+   "options": "Sandbox\nProduction",
+   "reqd": 1
+  },
+  {
+   "description": "عنوان خدمة الهوية (بتدّي التوكن). Sandbox: https://id.preprod.eta.gov.eg/connect/token — Production: https://id.eta.gov.eg/connect/token",
+   "fieldname": "identity_url",
+   "fieldtype": "Data",
+   "label": "Identity URL",
+   "reqd": 1
+  },
+  {
+   "description": "عنوان الـ API. Sandbox: https://api.preprod.invoicing.eta.gov.eg — Production: https://api.invoicing.eta.gov.eg",
+   "fieldname": "api_url",
+   "fieldtype": "Data",
+   "label": "API Base URL",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_api",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "من بوابة ETA بعد ما تسجّل نظام ERP: الـ Client ID.",
+   "fieldname": "client_id",
+   "fieldtype": "Data",
+   "label": "Client ID"
+  },
+  {
+   "description": "بيتخزن مشفّر في قاعدة البيانات، ومش بيظهر في الكود ولا في الريبو.",
+   "fieldname": "client_secret",
+   "fieldtype": "Password",
+   "label": "Client Secret"
+  },
+  {
+   "fieldname": "test_connection",
+   "fieldtype": "Button",
+   "label": "اختبر الاتصال"
+  },
+  {
+   "fieldname": "sb_taxpayer",
+   "fieldtype": "Section Break",
+   "label": "بيانات الممول"
+  },
+  {
+   "description": "الشركة اللي بتصدر الفواتير. الفاتورة الإلكترونية في الموقع بتتظبط لشركة واحدة.",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "الشركة",
+   "options": "Company"
+  },
+  {
+   "description": "كود النشاط الضريبي اللي الفاتورة بتصدر بسببه. من قائمة Activity Types في ETA (مثال: 46201).",
+   "fieldname": "activity_code",
+   "fieldtype": "Data",
+   "label": "Activity Code"
+  },
+  {
+   "description": "كود الفرع المسجل في مصلحة الضرائب. ETA بتطلبه في عنوان المُصدر.",
+   "fieldname": "branch_id",
+   "fieldtype": "Data",
+   "label": "Branch ID"
+  },
+  {
+   "description": "بيستخدم لو عنوان الشركة في ERPNext مفيهوش رقم مبنى.",
+   "fieldname": "default_building_number",
+   "fieldtype": "Data",
+   "label": "رقم المبنى الافتراضي"
+  },
+  {
+   "fieldname": "sb_signing",
+   "fieldtype": "Section Break",
+   "label": "شهادة التوقيع (eSeal)"
+  },
+  {
+   "description": "ملف الشهادة. الأفضل PKCS#12 (.p12/.pfx) وفيه الشهادة والمفتاح مع بعض. بيتحفظ في ملفات الموقع الخاصة.",
+   "fieldname": "signing_certificate",
+   "fieldtype": "Attach",
+   "label": "ملف الشهادة"
+  },
+  {
+   "description": "كلمة سر ملف الشهادة (بتتخزن مشفّرة).",
+   "fieldname": "certificate_password",
+   "fieldtype": "Password",
+   "label": "كلمة سر الشهادة"
+  },
+  {
+   "fieldname": "cb_signing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "لو المفتاح الخاص في ملف لوحده (PEM). سيبه فاضي لو المفتاح جوه ملف الشهادة.",
+   "fieldname": "private_key",
+   "fieldtype": "Attach",
+   "label": "المفتاح الخاص (PEM)"
+  },
+  {
+   "fieldname": "private_key_password",
+   "fieldtype": "Password",
+   "label": "كلمة سر المفتاح"
+  },
+  {
+   "fieldname": "sb_lines",
+   "fieldtype": "Section Break",
+   "label": "السطور والضرائب"
+  },
+  {
+   "default": "EGS",
+   "description": "نوع الكود اللي بيتبعت لـ ETA: EGS (كود مصري) أو GS1. ممكن يتحدد لكل صنف لوحده.",
+   "fieldname": "default_item_type",
+   "fieldtype": "Select",
+   "label": "نوع كود الصنف الافتراضي",
+   "options": "EGS\nGS1"
+  },
+  {
+   "default": "EA",
+   "description": "كود وحدة القياس الافتراضي من جدول ETA (مثال: EA = وحدة، KGM = كيلو).",
+   "fieldname": "default_unit_type",
+   "fieldtype": "Data",
+   "label": "وحدة القياس الافتراضية"
+  },
+  {
+   "default": "T1",
+   "description": "نوع الضريبة الافتراضي لأي حساب مش متسجل تحت. T1 = ضريبة القيمة المضافة.",
+   "fieldname": "default_tax_type",
+   "fieldtype": "Data",
+   "label": "نوع الضريبة الافتراضي"
+  },
+  {
+   "description": "اربط كل حساب ضريبة في ERPNext بكود نوع الضريبة في ETA (T1 ق.م.أ، T4 خصم تحت حساب الضريبة، ...).",
+   "fieldname": "tax_map",
+   "fieldtype": "Table",
+   "label": "خريطة الضرائب",
+   "options": "ETA Tax Map"
+  },
+  {
+   "fieldname": "sb_send",
+   "fieldtype": "Section Break",
+   "label": "الإرسال"
+  },
+  {
+   "default": "0",
+   "description": "لو مفعّل: أي فاتورة بتترحّل بتتبعت لـ ETA لوحدها في الخلفية.",
+   "fieldname": "auto_send_on_submit",
+   "fieldtype": "Check",
+   "label": "إرسال تلقائي بعد الترحيل"
+  },
+  {
+   "default": "0",
+   "description": "لو مفعّل: إلغاء الفاتورة في ERPNext بيحاول يلغيها عند ETA كمان.",
+   "fieldname": "cancel_on_erpnext_cancel",
+   "fieldtype": "Check",
+   "label": "إلغاء عند ETA مع إلغاء ERPNext"
+  },
+  {
+   "default": "3",
+   "fieldname": "max_retries",
+   "fieldtype": "Int",
+   "label": "عدد محاولات الإرسال"
+  },
+  {
+   "default": "30",
+   "fieldname": "request_timeout",
+   "fieldtype": "Int",
+   "label": "مهلة الطلب (ثانية)"
+  },
+  {
+   "default": "50",
+   "fieldname": "poll_batch_size",
+   "fieldtype": "Int",
+   "label": "عدد الفواتير في كل دورة متابعة"
+  },
+  {
+   "fieldname": "sb_status",
+   "fieldtype": "Section Break",
+   "label": "آخر حالة"
+  },
+  {
+   "fieldname": "last_error",
+   "fieldtype": "Small Text",
+   "label": "آخر خطأ",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "ETA Compliance",
+ "name": "ETA Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1
+}
