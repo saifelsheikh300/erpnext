@@ -24,6 +24,8 @@ ROOT_GROUP = "All Item Groups"
 # الـWorkspace الجاي من تطبيق تاني بيتكتب بالإنجليزي، وبيرجع إنجليزي مع كل migrate،
 # فبنعيد تسميته هنا بعد كل تثبيت أو تحديث.
 WORKSPACE_NAMES = {
+    "Integrations": "التكاملات",
+    "Shipping Custody": "الشحن والعهد",
     "HR": "الموارد البشرية",
     "Payroll": "الرواتب",
     "Leaves": "الإجازات",
@@ -115,25 +117,50 @@ def groups():
 
 
 def workspaces():
-    """تسمية الـWorkspaces الجاهزة بالعربي: «الموارد البشرية» و«الرواتب» بدل HR وPayroll.
+    """الـtitle/label بتوع الـWorkspace لازم يبقوا زي الـname الإنجليزي.
 
-    بتشتغل على الـWorkspaces اللي موجودة فعلًا بس، يعني لو hrms مش متثبت مفيش حاجة
-    بتتعمل. آمنة تتشغّل كل مرة، ومابتوقفش التثبيت لو حصل فيها خطأ.
+    القائمة الجانبية بتعمل الراوت من الـtitle نفسه:
+        href="/app/" + frappe.router.slug(item.title)
+    فلو الـtitle عربي بيطلع /app/<عربي> ويفتح Page not found. العربي بييجي من
+    الترجمة (workspace_translations)، والـtitle بيفضل إنجليزي.
     """
-    renamed = {}
+    fixed = {}
     try:
-        for name, ar in WORKSPACE_NAMES.items():
+        for name in WORKSPACE_NAMES:
             if not frappe.db.exists("Workspace", name):
                 continue
             cur = frappe.db.get_value("Workspace", name, ["label", "title", "public", "is_hidden"], as_dict=True) or {}
-            if cur.get("label") != ar or cur.get("title") != ar or not cur.get("public") or cur.get("is_hidden"):
-                frappe.db.set_value("Workspace", name, {"label": ar, "title": ar, "public": 1, "is_hidden": 0}, update_modified=False)
-            renamed[name] = ar
-        if renamed:
-            frappe.clear_cache()
+            want = {"label": name, "title": name, "public": 1, "is_hidden": 0}
+            if any(cur.get(k) != v for k, v in want.items()):
+                frappe.db.set_value("Workspace", name, want, update_modified=False)
+                fixed[name] = want
+        # الـWorkspace القديم «EasyOrders» بقى اسمه Integrations — بنخفيه لو لسه موجود
+        if frappe.db.exists("Workspace", "EasyOrders") and frappe.db.exists("Workspace", "Integrations"):
+            frappe.db.set_value("Workspace", "EasyOrders", {"is_hidden": 1, "public": 0}, update_modified=False)
+            fixed["EasyOrders"] = "hidden"
+        frappe.clear_cache()
     except Exception as e:
-        return {"renamed": renamed, "error": str(e)}
-    return renamed
+        return {"fixed": fixed, "error": str(e)}
+    return fixed
+
+
+def workspace_translations():
+    """ترجمة أسماء الـWorkspaces للعربي من غير ما نلمس الـtitle (اللي بيعمل الراوت)."""
+    added = {}
+    try:
+        for name, ar in WORKSPACE_NAMES.items():
+            nm = frappe.db.get_value("Translation", {"language": "ar", "source_text": name})
+            if nm:
+                if frappe.db.get_value("Translation", nm, "translated_text") != ar:
+                    frappe.db.set_value("Translation", nm, "translated_text", ar, update_modified=False)
+            else:
+                frappe.get_doc({"doctype": "Translation", "language": "ar",
+                                "source_text": name, "translated_text": ar}).insert(ignore_permissions=True)
+            added[name] = ar
+        frappe.clear_cache()
+    except Exception as e:
+        return {"translations": added, "error": str(e)}
+    return added
 
 
 def accounting_workspace():
@@ -187,7 +214,7 @@ def accounting_workspace():
 def apply_workspaces():
     """بند واحد بيتنادى من after_migrate: أسماء الموارد البشرية + بطاقات المحاسبة."""
     out = {}
-    for name, fn in (("names", workspaces), ("accounting", accounting_workspace)):
+    for name, fn in (("names", workspaces), ("translations", workspace_translations), ("accounting", accounting_workspace)):
         try:
             out[name] = fn()
         except Exception as e:
