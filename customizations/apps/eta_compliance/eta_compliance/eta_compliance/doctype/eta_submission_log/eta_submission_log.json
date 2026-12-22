@@ -1,0 +1,185 @@
+{
+ "actions": [],
+ "autoname": "ETA-LOG-.YYYY.-.######",
+ "creation": "2026-12-22 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "timestamp",
+  "action",
+  "status",
+  "http_status",
+  "invoice_doctype",
+  "invoice",
+  "company",
+  "environment",
+  "sb_ids",
+  "uuid",
+  "long_id",
+  "submission_uuid",
+  "internal_id",
+  "attempts",
+  "sb_bodies",
+  "error",
+  "request_body",
+  "response_body"
+ ],
+ "fields": [
+  {
+   "default": "Now",
+   "fieldname": "timestamp",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "الوقت",
+   "read_only": 1
+  },
+  {
+   "fieldname": "action",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "العملية",
+   "options": "Submit\nStatus\nCancel\nRetry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "الحالة",
+   "options": "Submitted\nValid\nInvalid\nRejected\nCancelled\nFailed\nUnknown",
+   "read_only": 1
+  },
+  {
+   "fieldname": "http_status",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "HTTP",
+   "read_only": 1
+  },
+  {
+   "fieldname": "invoice_doctype",
+   "fieldtype": "Link",
+   "label": "نوع المستند",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "invoice",
+   "fieldtype": "Dynamic Link",
+   "in_standard_filter": 1,
+   "label": "المستند",
+   "options": "invoice_doctype",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "الشركة",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "environment",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "البيئة",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_ids",
+   "fieldtype": "Section Break",
+   "label": "معرّفات ETA"
+  },
+  {
+   "description": "الـ UUID اللي ETA بتديه للمستند.",
+   "fieldname": "uuid",
+   "fieldtype": "Data",
+   "label": "UUID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "long_id",
+   "fieldtype": "Data",
+   "label": "Long ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "submission_uuid",
+   "fieldtype": "Data",
+   "label": "Submission UUID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "internal_id",
+   "fieldtype": "Data",
+   "label": "Internal ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "attempts",
+   "fieldtype": "Int",
+   "label": "المحاولات",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_bodies",
+   "fieldtype": "Section Break",
+   "label": "الطلب والرد"
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "رسالة الخطأ",
+   "read_only": 1
+  },
+  {
+   "fieldname": "request_body",
+   "fieldtype": "Code",
+   "label": "الطلب",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "response_body",
+   "fieldtype": "Code",
+   "label": "الرد",
+   "options": "JSON",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "ETA Compliance",
+ "name": "ETA Submission Log",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1
+  }
+ ],
+ "sort_field": "timestamp",
+ "sort_order": "DESC",
+ "title_field": "invoice",
+ "track_changes": 1
+}
