@@ -228,6 +228,10 @@ export NVM_DIR="$HOME/.nvm"
 if [ ! -s "$NVM_DIR/nvm.sh" ]; then
   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 fi
+if [ ! -s "$NVM_DIR/nvm.sh" ]; then
+  echo "مش قادر أثبّت nvm (تحميل مقطوع غالبًا). شغّل السكربت تاني، ولو بتتكرر شوف README المحطة 5."
+  exit 1
+fi
 . "$NVM_DIR/nvm.sh"
 nvm install 18 >/dev/null
 nvm use 18 >/dev/null
@@ -333,14 +337,45 @@ STAGE="8/$TOTAL  bench init (زي المحطة 8 في README)"
 say "8/$TOTAL  bench init"
 mkdir -p "$HOME/frappe"
 export PATH="$BENCH_BIN:$PATH"
+PYFLAG="${PYFLAG:-}"
+
+# Python.h لازم يكون موجود، وإلا hiredis مش هيتبني وbench init يفشل بكود غريب
+PY_HAS_HEADERS='import sysconfig,os;print(os.path.exists(os.path.join(sysconfig.get_paths()["include"],"Python.h")))'
+PYTHON_FOR_ENV="${PYFLAG#--python }"
+PYTHON_FOR_ENV="${PYTHON_FOR_ENV:-python3}"
+if [ "$("$PYTHON_FOR_ENV" -c "$PY_HAS_HEADERS" 2>/dev/null)" != "True" ]; then
+  warn "ناقص python3-dev (ملف Python.h)، بثبّته قبل bench init"
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y python3-dev build-essential pkg-config || true
+  if [ "$("$PYTHON_FOR_ENV" -c "$PY_HAS_HEADERS" 2>/dev/null)" != "True" ]; then
+    echo
+    echo "  ❌ لسه Python.h مش موجود في $PYTHON_FOR_ENV."
+    echo "     شغّل: sudo apt-get install -y python3-dev build-essential"
+    echo "     وبعدها شغّل السكربت تاني، وهو هيكمّل من هنا."
+    exit 1
+  fi
+  ok "python3-dev اتثبت و Python.h موجود"
+fi
+
 if [ -d "$BENCH_DIR" ]; then
   ok "الـbench موجود من تشغيل سابق في $BENCH_DIR"
 else
   BACKUP_FLAG=""
   command -v crontab >/dev/null 2>&1 || BACKUP_FLAG="--no-backups"
   cd "$HOME/frappe"
-  bench init --frappe-path "$SRC/frappe" --frappe-branch "$BRANCH" $BACKUP_FLAG "$BENCH_DIR"
-  ok "الـbench اتعمل"
+  INIT_LOG="$HOME/frappe/bench-init.log"
+  if bench init --frappe-path "$SRC/frappe" --frappe-branch "$BRANCH" $BACKUP_FLAG $PYFLAG "$BENCH_DIR" 2>&1 | tee "$INIT_LOG"; then
+    ok "الـbench اتعمل"
+  else
+    echo
+    if grep -q 'Python\.h' "$INIT_LOG"; then
+      echo "  ❌ ناقص python3-dev. شغّل: sudo apt-get install -y python3-dev build-essential، وبعدها شغّل السكربت تاني."
+    else
+      echo "  ❌ bench init فشل. آخر 30 سطر من اللوج:"
+      tail -30 "$INIT_LOG"
+    fi
+    echo "  اللوج الكامل: $INIT_LOG"
+    exit 1
+  fi
 fi
 cd "$BENCH_DIR"
 

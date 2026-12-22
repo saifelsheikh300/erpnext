@@ -1,128 +1,539 @@
 #!/usr/bin/env bash
-# تركيب ERPNext v15 + التطبيقات بتاعتنا بـ bench على Ubuntu / Debian (وكذلك Ubuntu على WSL في ويندوز).
-# المصدر: https://docs.frappe.io/framework/user/en/installation
-# المتطلبات: مستخدم عنده sudo. الباسوردات بتتمرر كمتغيرات بيئة:
-#   DB_ROOT_PASSWORD=... ADMIN_PASSWORD=... bash install-bench-ubuntu.sh
+# ============================================================================
+#  ERPNext v15 + easyorders_bridge على أوبونتو نيتف (22.04 أو 24.04)
+#  التشغيل:   bash install-bench-ubuntu.sh
 #
-# السكربت idempotent: لو حاجة مركّبة بالفعل، بيتخطاها ويكمّل — فتقدر تشغّله تاني في أي وقت.
-# الترتيب: frappe/bench → الموقع → erpnext → hrms → easyorders_bridge → migrate.
-set -euo pipefail
+#  نفس مراحل install-erpnext-wsl.sh بالظبط، بس من غير أي حاجة خاصة بويندوز
+#  (مفيش WSL، مفيش /mnt/c، مفيش ملف Startup).
+#  آمن إنك تشغّله تاني: لو وقف في أي مرحلة، شغّله تاني وهو بيكمّل من مكانه.
+#
+#  من غير hrms (مش متوافق مع نسخة ERPNext دي، وبيكسر الموقع).
+#  المصادر بتتجاب ZIP من جيت هاب (الطريقة اللي نجحت)، مش git clone.
+# ============================================================================
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SITE="${SITE:-site1.local}"
+if [ -z "${BASH_VERSION:-}" ]; then
+  echo "شغّل الملف بـ bash مش sh:   bash install-bench-ubuntu.sh"
+  exit 1
+fi
+
+set -Eeuo pipefail
+
+SITE="site1.local"
+BRANCH="version-15"
 BENCH_DIR="$HOME/frappe/frappe-bench"
+SRC="$HOME/src"
+ZIPDIR="$HOME/zips"
+PW_FILE="$HOME/erpnext-passwords.txt"
+BENCH_BIN="$HOME/.local/bin"
+REPO_OWNER="saifelsheikh300"
+REPO_NAME="erpnext"
+TOTAL=14
+STAGE="0/$TOTAL  البداية"
 
-step() { echo; echo "========== $* =========="; }
+say()  { echo; echo "════════════════════════════════════════════════════════"; echo "  $*"; echo "════════════════════════════════════════════════════════"; }
+ok()   { echo "  ✔ $*"; }
+warn() { echo "  ⚠ $*"; }
+info() { echo "    $*"; }
 
-: "${DB_ROOT_PASSWORD:?حط DB_ROOT_PASSWORD}"
-: "${ADMIN_PASSWORD:?حط ADMIN_PASSWORD}"
+on_error() {
+  local rc=$?
+  echo
+  echo "════════════════════════════════════════════════════════"
+  echo "  ❌ وقفت في المرحلة: $STAGE"
+  echo "     الأمر اللي فشل: $BASH_COMMAND"
+  echo "     كود الخروج: $rc"
+  echo
+  echo "  شغّل السكربت تاني وهو هيكمّل من مكانه:"
+  echo "     bash ~/install-bench-ubuntu.sh"
+  echo
+  echo "  ولو عايز تعملها بإيدك خطوة خطوة، نفس الشغل موجود في README.md،"
+  echo "  والمحطة اللي انت فيها مكتوبة فوق جنب رقم المرحلة."
+  echo "════════════════════════════════════════════════════════"
+  exit "$rc"
+}
+trap on_error ERR
 
-step "1/13 تحديث الحزم"
+# ---------------------------------------------------------------- أدوات صغيرة
+find_zip() { # $1 = file name ; يرجّع المسار لو موجود
+  local name="$1" d
+  for d in "$ZIPDIR" "$HOME/Downloads" "$SRC" "$HOME"; do
+    if [ -f "$d/$name" ]; then echo "$d/$name"; return 0; fi
+  done
+  return 1
+}
+
+download_zip() { # $1 = url ; $2 = out
+  curl -fL --http1.1 --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 -o "$2" "$1"
+}
+
+# ------------------------------------------------------- 0) فحص الجهاز
+STAGE="0/$TOTAL  فحص الجهاز"
+say "0/$TOTAL  فحص الجهاز"
+
+if [ "$(id -u)" -eq 0 ]; then
+  echo "متشغّلش السكربت بـ sudo أو كـ root. شغّله بمستخدمك العادي وهو هيطلب الباسورد لوحده."
+  exit 1
+fi
+if grep -qiE "ubuntu|debian" /etc/os-release 2>/dev/null; then ok "توزيعة أوبونتو/ديبيان"; else warn "مش شايف أوبونتو، هنكمّل على مسؤوليتك"; fi
+
+. /etc/os-release 2>/dev/null || true
+ok "النظام: ${PRETTY_NAME:-unknown}"
+
+MEM_GB=$(( $(awk '/MemTotal/{print $2}' /proc/meminfo) / 1024 / 1024 ))
+if [ "$MEM_GB" -lt 7 ]; then warn "الرام المتاحة هنا ${MEM_GB} جيجا. محتاج 8 على الأقل (16 مريحة)"; else ok "الرام: ${MEM_GB} جيجا"; fi
+
+FREE_GB=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc '0-9')
+if [ "$FREE_GB" -lt 15 ]; then warn "المساحة الفاضية ${FREE_GB} جيجا. محتاج 20 جيجا"; else ok "المساحة الفاضية: ${FREE_GB} جيجا"; fi
+
+if ! curl -fsI --max-time 15 https://github.com >/dev/null 2>&1; then
+  echo "مفيش نت أو GitHub مش متاح. اتأكد من الاتصال وشغّل السكربت تاني."
+  exit 1
+fi
+ok "النت شغال"
+
+if command -v systemctl >/dev/null 2>&1 && [ "$(ps -p 1 -o comm= 2>/dev/null)" = "systemd" ]; then
+  ok "systemd شغال"
+else
+  warn "systemd مش شغال. التشغيل التلقائي في المرحلة 13/14 محتاج systemd."
+  warn "شوف README، المحطة 2، سطر «لو ps -p 1 طبع init»."
+fi
+
+# ريبو التطبيق خاص، فبيتنزّل من المتصفح مرة واحدة. بنتأكد منه من الأول
+# عشان السكربت ميقفش بعد نص ساعة ويطلب منك حاجة.
+if [ ! -d "$SRC/$REPO_NAME-main/customizations/apps/easyorders_bridge" ]; then
+  if ! find_zip "$REPO_NAME-main.zip" >/dev/null 2>&1; then
+    echo
+    echo "  ✋ قبل ما نبدأ، ناقص ملف واحد: $REPO_NAME-main.zip"
+    echo "     ده ريبو التطبيق، وهو خاص، فبيتنزّل من المتصفح:"
+    echo "     https://github.com/$REPO_OWNER/$REPO_NAME/archive/refs/heads/main.zip"
+    echo "     افتح اللينك وانت داخل بحسابك، وحط الملف في مجلد Downloads،"
+    echo "     وبعدها شغّل السكربت تاني."
+    exit 1
+  fi
+fi
+
+say "هنطلب منك باسورد sudo مرة واحدة"
+sudo -v
+( while true; do sleep 60; sudo -n true 2>/dev/null || exit; done ) >/dev/null 2>&1 &
+SUDO_KEEPALIVE=$!
+trap 'kill ${SUDO_KEEPALIVE:-0} 2>/dev/null || true' EXIT
+
+# ------------------------------------------------------- 1) الحزم
+STAGE="1/$TOTAL  حزم النظام (زي المحطة 3 في README)"
+say "1/$TOTAL  حزم النظام"
 sudo apt-get update -y
+if ! apt-cache show redis-server >/dev/null 2>&1; then
+  info "مستودع universe مش مفعّل، بفعّله"
+  sudo apt-get install -y software-properties-common >/dev/null 2>&1 || true
+  sudo add-apt-repository -y universe || warn "مش قادر أفعّل universe، هنكمّل"
+  sudo apt-get update -y
+fi
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+  git curl ca-certificates build-essential pkg-config python3-dev libffi-dev \
+  mariadb-server mariadb-client libmariadb-dev redis-server cron
+ok "الحزم الأساسية اتثبتت"
 
-step "2/13 تثبيت git و redis و MariaDB"
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y git redis-server libmariadb-dev mariadb-server mariadb-client pkg-config
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wkhtmltopdf libxrender1 libxext6 fontconfig \
+  || warn "wkhtmltopdf مش اتثبت، الطباعة PDF مش هتشتغل لحد ما تثبته"
 
-step "3/13 تشغيل MariaDB و Redis"
-sudo systemctl enable --now mariadb || sudo service mariadb start
-sudo systemctl enable --now redis-server || sudo service redis-server start
+# ------------------------------------------------------- 2) الخدمات
+STAGE="2/$TOTAL  تشغيل MariaDB و Redis و cron"
+say "2/$TOTAL  الخدمات"
 
-step "4/13 باسورد root لقاعدة البيانات"
-sudo mariadb -e "ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('${DB_ROOT_PASSWORD}'); FLUSH PRIVILEGES;"
+start_svc() {
+  if sudo systemctl enable --now "$1" >/dev/null 2>&1; then ok "$1 شغال (systemd)"
+  elif sudo service "$1" start >/dev/null 2>&1; then ok "$1 شغال (service)"
+  else warn "$1 مشتغلش، هنكمل ونشوف"; fi
+}
+start_svc mariadb
+start_svc redis-server
+start_svc cron
+sleep 3
 
-step "5/13 nvm + node 18 + yarn"
+# Redis لازم يسمع على 6379
+if redis-cli -p 6379 ping 2>/dev/null | grep -q PONG; then
+  ok "Redis بيرد على 6379"
+else
+  warn "Redis مش بيرد على 6379، هنظبط المنفذ"
+  if [ -f /etc/redis/redis.conf ]; then
+    sudo cp /etc/redis/redis.conf /etc/redis/redis.conf.bak
+    sudo sed -i 's/^[[:space:]]*port[[:space:]].*/port 6379/' /etc/redis/redis.conf
+    sudo systemctl restart redis-server || true
+    sleep 2
+  fi
+  if redis-cli -p 6379 ping 2>/dev/null | grep -q PONG; then ok "Redis بقى على 6379"; else warn "Redis لسه مش بيرد على 6379، كمّل وهنشوف"; fi
+fi
+
+# ------------------------------------------------------- 3) الباسوردات
+STAGE="3/$TOTAL  الباسوردات (زي المحطة 4 في README)"
+say "3/$TOTAL  الباسوردات"
+
+if [ -s "$PW_FILE" ]; then
+  ok "الباسوردات موجودة من تشغيل سابق في $PW_FILE"
+else
+  printf 'DBPASS=%s\nADMINPASS=%s\n' \
+    "$(head -c12 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')" \
+    "$(head -c9 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')" > "$PW_FILE"
+  chmod 600 "$PW_FILE"
+  ok "اتولّدوا باسوردين جداد في $PW_FILE"
+fi
+# shellcheck disable=SC1090
+. "$PW_FILE"
+[ -n "${DBPASS:-}" ] && [ -n "${ADMINPASS:-}" ] || { echo "ملف الباسوردات ناقص. امسح $PW_FILE وشغّل السكربت تاني."; exit 1; }
+ok "الباسوردات محمّلة"
+
+# ------------------------------------------------------- 4) MariaDB root
+STAGE="4/$TOTAL  ضبط root بتاع MariaDB (زي المحطة 4 في README)"
+say "4/$TOTAL  MariaDB"
+
+if mariadb -u root -p"$DBPASS" -e "SELECT 1" >/dev/null 2>&1; then
+  ok "الدخول بـ root شغال بالباسورد المحفوظ"
+elif sudo mariadb -e "SELECT 1" >/dev/null 2>&1; then
+  sudo mariadb -e "DELETE FROM mysql.user WHERE User=''; ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('$DBPASS'); FLUSH PRIVILEGES;"
+  if mariadb -u root -p"$DBPASS" -e "SELECT 1" >/dev/null 2>&1; then
+    ok "باسورد root اتظبط"
+  else
+    echo "اتظبط الباسورد بس مش قادر أدخل بيه. شغّل السكربت تاني."
+    exit 1
+  fi
+else
+  warn "مش قادر أدخل على MariaDB. ده معناه إن root عنده باسورد قديم من تثبيت سابق."
+  info "هصفّر الباسورد بطريقة skip-grant-tables، وبعدها أحط الباسورد الجديد."
+  sudo systemctl stop mariadb || true
+  sudo mysqld_safe --skip-grant-tables --skip-networking >/dev/null 2>&1 &
+  sleep 6
+  sudo mariadb -e "FLUSH PRIVILEGES; ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('$DBPASS');" || {
+    sudo pkill mysqld_safe || true; sudo pkill mariadbd || true; sleep 3; sudo systemctl start mariadb || true
+    echo "مش قادر أصفّر باسورد MariaDB. شوف README، المحطة 4، قسم «تصفير باسورد root»."
+    exit 1
+  }
+  sudo pkill mysqld_safe || true
+  sudo pkill mariadbd || true
+  sleep 3
+  sudo systemctl start mariadb
+  sleep 3
+  if mariadb -u root -p"$DBPASS" -e "SELECT 1" >/dev/null 2>&1; then
+    ok "باسورد root اتصفّر واتظبط"
+  else
+    echo "لسه مش قادر أدخل بـ root. شوف README، المحطة 4."
+    exit 1
+  fi
+fi
+
+# ------------------------------------------------------- 5) node و yarn
+STAGE="5/$TOTAL  node 18 و yarn (زي المحطة 5 في README)"
+say "5/$TOTAL  node و yarn"
 export NVM_DIR="$HOME/.nvm"
 if [ ! -s "$NVM_DIR/nvm.sh" ]; then
   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 fi
+if [ ! -s "$NVM_DIR/nvm.sh" ]; then
+  echo "مش قادر أثبّت nvm (تحميل مقطوع غالبًا). شغّل السكربت تاني، ولو بتتكرر شوف README المحطة 5."
+  exit 1
+fi
 . "$NVM_DIR/nvm.sh"
-nvm install 18
-nvm use 18
-node -v
-npm install -g yarn
+nvm install 18 >/dev/null
+nvm use 18 >/dev/null
+ok "node $(node -v)"
+npm install -g yarn >/dev/null 2>&1
+ok "yarn $(yarn --version)"
 
-step "6/13 uv + python 3.11"
-if [ ! -x "$HOME/.local/bin/uv" ]; then
+# ------------------------------------------------------- 6) uv و bench
+STAGE="6/$TOTAL  uv و bench (زي المحطة 6 في README)"
+say "6/$TOTAL  uv و bench"
+if [ ! -x "$BENCH_BIN/uv" ]; then
   curl -LsSf https://astral.sh/uv/install.sh | sh
 fi
-export PATH="$HOME/.local/bin:$PATH"
-uv python install 3.11 --default
+export PATH="$BENCH_BIN:$PATH"
+ok "uv $(uv --version)"
 
-step "7/13 bench CLI"
-uv tool install frappe-bench
-export PATH="$HOME/.local/bin:$PATH"
-bench --version
+PYFLAG=""
+if ! python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
+  warn "python3 أقدم من 3.11 (ده الطبيعي على أوبونتو 22.04)، هجيب 3.12 بـ uv"
+  uv python install 3.12 --default
+  PYBIN="$(uv python find 3.12 2>/dev/null || true)"
+  if [ -n "$PYBIN" ]; then PYFLAG="--python $PYBIN"; else warn "مش لاقي python 3.12 بعد التثبيت، هنكمّل بـ python3 الافتراضي"; fi
+else
+  ok "python3 $(python3 -V 2>&1 | cut -d' ' -f2)"
+fi
 
-step "8/13 bench init (فرع version-15)"
+if ! command -v bench >/dev/null 2>&1; then
+  uv tool install frappe-bench
+fi
+ok "bench $(bench --version)"
+
+if [ -z "$(git config --global user.name 2>/dev/null || true)" ]; then
+  git config --global user.name "$USER"
+  ok "git user.name اتظبط على $USER"
+fi
+if [ -z "$(git config --global user.email 2>/dev/null || true)" ]; then
+  git config --global user.email "$USER@localhost"
+  ok "git user.email اتظبط على $USER@localhost"
+fi
+
+# ------------------------------------------------------- 7) المصادر
+STAGE="7/$TOTAL  تنزيل frappe و erpnext (زي المحطة 7 في README)"
+say "7/$TOTAL  المصادر"
+
+ensure_repo() { # $1 = اسم الريبو عند frappe
+  local name="$1"
+  local dir="$SRC/$name"
+  local zipname="$name-$BRANCH.zip"
+  local url="https://codeload.github.com/frappe/$name/zip/refs/heads/$BRANCH"
+
+  if [ -d "$dir/.git" ] && [ "$(git -C "$dir" branch --show-current 2>/dev/null)" = "$BRANCH" ]; then
+    ok "$name جاهز من تشغيل سابق في $dir"
+    return 0
+  fi
+  rm -rf "$dir"
+  mkdir -p "$SRC" "$ZIPDIR"
+
+  local zip=""
+  if zip="$(find_zip "$zipname")"; then
+    ok "لقيت $zipname في $zip"
+  else
+    info "بننزّل $zipname من جيت هاب..."
+    if download_zip "$url" "$ZIPDIR/$zipname"; then
+      zip="$ZIPDIR/$zipname"
+      ok "اتنزّل ($(du -h "$zip" | cut -f1))"
+    else
+      rm -f "$ZIPDIR/$zipname"
+      echo
+      echo "  ✋ مش قادر أنزّل $name من الشبكة عندك."
+      echo "     نزّله من المتصفح على ويندوز من اللينك ده:"
+      echo "     $url"
+      echo "     حطه في مجلد Downloads، وبعدها شغّل السكربت تاني وهو هيكمّل."
+      exit 1
+    fi
+  fi
+
+  python3 -m zipfile -e "$zip" "$SRC"
+  rm -rf "$dir"
+  mv "$SRC/$name-$BRANCH" "$dir"
+  git -C "$dir" init -q
+  git -C "$dir" add -A
+  git -C "$dir" commit -qm "$name $BRANCH"
+  git -C "$dir" branch -M "$BRANCH"
+  ok "$name جاهز في $dir"
+}
+
+ensure_repo frappe
+ensure_repo erpnext
+
+# ريبو التطبيق (خاص، فبيتنزّل من المتصفح)
+APP_REPO_DIR="$SRC/$REPO_NAME-main"
+if [ -d "$APP_REPO_DIR/customizations/apps/easyorders_bridge" ]; then
+  ok "ريبو التطبيق موجود من تشغيل سابق"
+else
+  mkdir -p "$SRC"
+  APP_ZIP_NAME="$REPO_NAME-main.zip"
+  if APP_ZIP="$(find_zip "$APP_ZIP_NAME")"; then
+    ok "لقيت $APP_ZIP_NAME في $APP_ZIP"
+    python3 -m zipfile -e "$APP_ZIP" "$SRC"
+    ok "اتفكّ في $APP_REPO_DIR"
+  else
+    echo
+    echo "  ✋ ريبو التطبيق خاص، فمحتاج تنزّله من المتصفح مرة واحدة:"
+    echo "     https://github.com/$REPO_OWNER/$REPO_NAME/archive/refs/heads/main.zip"
+    echo "     افتح اللينك وانت داخل بحسابك، وحط الملف $APP_ZIP_NAME في Downloads."
+    echo "     بعدها شغّل السكربت تاني وهو هيكمّل من هنا."
+    exit 1
+  fi
+fi
+
+# ------------------------------------------------------- 8) bench init
+STAGE="8/$TOTAL  bench init (زي المحطة 8 في README)"
+say "8/$TOTAL  bench init"
 mkdir -p "$HOME/frappe"
-cd "$HOME/frappe"
-if [ ! -d frappe-bench ]; then
-  bench init --frappe-branch version-15 frappe-bench
+export PATH="$BENCH_BIN:$PATH"
+PYFLAG="${PYFLAG:-}"
+
+# Python.h لازم يكون موجود، وإلا hiredis مش هيتبني وbench init يفشل بكود غريب
+PY_HAS_HEADERS='import sysconfig,os;print(os.path.exists(os.path.join(sysconfig.get_paths()["include"],"Python.h")))'
+PYTHON_FOR_ENV="${PYFLAG#--python }"
+PYTHON_FOR_ENV="${PYTHON_FOR_ENV:-python3}"
+if [ "$("$PYTHON_FOR_ENV" -c "$PY_HAS_HEADERS" 2>/dev/null)" != "True" ]; then
+  warn "ناقص python3-dev (ملف Python.h)، بثبّته قبل bench init"
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y python3-dev build-essential pkg-config || true
+  if [ "$("$PYTHON_FOR_ENV" -c "$PY_HAS_HEADERS" 2>/dev/null)" != "True" ]; then
+    echo
+    echo "  ❌ لسه Python.h مش موجود في $PYTHON_FOR_ENV."
+    echo "     شغّل: sudo apt-get install -y python3-dev build-essential"
+    echo "     وبعدها شغّل السكربت تاني، وهو هيكمّل من هنا."
+    exit 1
+  fi
+  ok "python3-dev اتثبت و Python.h موجود"
+fi
+
+if [ -d "$BENCH_DIR" ]; then
+  ok "الـbench موجود من تشغيل سابق في $BENCH_DIR"
+else
+  BACKUP_FLAG=""
+  command -v crontab >/dev/null 2>&1 || BACKUP_FLAG="--no-backups"
+  cd "$HOME/frappe"
+  INIT_LOG="$HOME/frappe/bench-init.log"
+  if bench init --frappe-path "$SRC/frappe" --frappe-branch "$BRANCH" $BACKUP_FLAG $PYFLAG "$BENCH_DIR" 2>&1 | tee "$INIT_LOG"; then
+    ok "الـbench اتعمل"
+  else
+    echo
+    if grep -q 'Python\.h' "$INIT_LOG"; then
+      echo "  ❌ ناقص python3-dev. شغّل: sudo apt-get install -y python3-dev build-essential، وبعدها شغّل السكربت تاني."
+    else
+      echo "  ❌ bench init فشل. آخر 30 سطر من اللوج:"
+      tail -30 "$INIT_LOG"
+    fi
+    echo "  اللوج الكامل: $INIT_LOG"
+    exit 1
+  fi
 fi
 cd "$BENCH_DIR"
 
-step "9/13 إنشاء الموقع ($SITE)"
-if [ ! -d "sites/$SITE" ]; then
-  bench new-site "$SITE" --db-root-password "$DB_ROOT_PASSWORD" --admin-password "$ADMIN_PASSWORD"
+# ------------------------------------------------------- 9) الموقع
+STAGE="9/$TOTAL  إنشاء الموقع (زي المحطة 9 في README)"
+say "9/$TOTAL  الموقع $SITE"
+if [ -d "sites/$SITE" ]; then
+  ok "الموقع موجود من تشغيل سابق"
+else
+  bench new-site "$SITE" --db-root-password "$DBPASS" --admin-password "$ADMINPASS" --set-default
+  ok "الموقع اتعمل"
+fi
+bench use "$SITE" >/dev/null 2>&1 || true
+
+# ------------------------------------------------------- 10) erpnext
+STAGE="10/$TOTAL  تركيب erpnext (زي المحطة 10 في README)"
+say "10/$TOTAL  erpnext"
+
+addapp() {
+  if ! grep -qx "$1" sites/apps.txt 2>/dev/null; then
+    if [ -s sites/apps.txt ] && [ -n "$(tail -c1 sites/apps.txt)" ]; then echo >> sites/apps.txt; fi
+    echo "$1" >> sites/apps.txt
+  fi
+}
+installed() { bench --site "$SITE" list-apps 2>/dev/null | cut -d' ' -f1 | grep -qx "$1"; }
+
+if [ ! -d "apps/erpnext" ]; then
+  bench get-app --branch "$BRANCH" "$SRC/erpnext"
+fi
+addapp erpnext
+if installed erpnext; then ok "erpnext مركّب على $SITE"; else bench --site "$SITE" install-app erpnext; ok "erpnext اتركب"; fi
+
+# ------------------------------------------------------- 11) التطبيق + الأنيميشن
+STAGE="11/$TOTAL  easyorders_bridge وأنيميشن القائمة (زي المحطة 11 في README)"
+say "11/$TOTAL  easyorders_bridge"
+
+APP_SRC="$SRC/$REPO_NAME-main/customizations/apps/easyorders_bridge"
+if [ ! -d "$APP_SRC" ]; then
+  echo "مش لاقي التطبيق في $APP_SRC. اتأكد إن الـZIP اتفك صح."
+  exit 1
 fi
 
-step "10/13 ERPNext (الأساسي)"
-if [ ! -d apps/erpnext ]; then
-  bench get-app --branch version-15 https://github.com/frappe/erpnext
-fi
-grep -qx erpnext sites/apps.txt 2>/dev/null || echo erpnext >> sites/apps.txt
-if ! bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx erpnext; then
-  bench --site "$SITE" install-app erpnext
+if [ ! -d "apps/easyorders_bridge" ]; then
+  cp -r "$APP_SRC" apps/easyorders_bridge
+  ok "ملفات التطبيق اتحطت في apps/easyorders_bridge"
 else
-  echo "erpnext already installed on $SITE"
+  ok "التطبيق موجود في apps/easyorders_bridge"
 fi
 
-step "11/13 HRMS (الحضور والإجازات والرواتب)"
-if [ ! -d apps/hrms ]; then
-  bench get-app --branch version-15 https://github.com/frappe/hrms
-fi
-grep -qx hrms sites/apps.txt 2>/dev/null || echo hrms >> sites/apps.txt
-if ! bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx hrms; then
-  bench --site "$SITE" install-app hrms
+uv pip install -e apps/easyorders_bridge --python env/bin/python >/dev/null
+ok "مكاتب التطبيق اتثبتت"
+addapp easyorders_bridge
+if installed easyorders_bridge; then ok "easyorders_bridge مركّب"; else bench --site "$SITE" install-app easyorders_bridge; ok "easyorders_bridge اتركب"; fi
+
+# أنيميشن القائمة الجانبية: الملفين جايين مع التطبيق من الريبو
+JS_FILE="apps/easyorders_bridge/easyorders_bridge/public/js/sidebar_animation.bundle.js"
+CSS_FILE="apps/easyorders_bridge/easyorders_bridge/public/css/sidebar_animation.bundle.css"
+HOOKS_FILE="apps/easyorders_bridge/easyorders_bridge/hooks.py"
+if [ -f "$JS_FILE" ] && [ -f "$CSS_FILE" ]; then
+  ok "ملفات الأنيميشن موجودة في التطبيق"
+  if grep -q 'sidebar_animation.bundle.js' "$HOOKS_FILE" 2>/dev/null; then
+    ok "hooks.py فيه سطور الأنيميشن بالفعل"
+  elif grep -q 'app_include_js' "$HOOKS_FILE" 2>/dev/null; then
+    warn "hooks.py فيه app_include_js بالفعل، فمش هلمسه."
+    warn "ضيف sidebar_animation.bundle.js و sidebar_animation.bundle.css للليستة اللي فيه."
+  else
+    printf '\napp_include_js = ["sidebar_animation.bundle.js"]\napp_include_css = ["sidebar_animation.bundle.css"]\n' >> "$HOOKS_FILE"
+    ok "سطور الأنيميشن اتضافت في hooks.py"
+  fi
 else
-  echo "hrms already installed on $SITE"
+  warn "ملفات الأنيميشن مش موجودة في التطبيق ($JS_FILE و $CSS_FILE)"
+  warn "الموقع هيشتغل عادي، بس القائمة الجانبية مش هتتحرك."
 fi
 
-step "12/13 easyorders_bridge (ربط متجر EasyOrders)"
-if [ ! -d apps/easyorders_bridge ]; then
-  cp -r "$HERE/customizations/apps/easyorders_bridge" apps/easyorders_bridge
-  rm -rf apps/easyorders_bridge/.git
-else
-  echo "apps/easyorders_bridge already there - refreshing its files"
-  cp -r "$HERE/customizations/apps/easyorders_bridge/." apps/easyorders_bridge/
-fi
-# الإديتابل إنستول آمن يتكرر، وبيضمن إن التطبيق موجود في env بتاع الـ bench
-uv pip install -e apps/easyorders_bridge --python env/bin/python
-grep -qx easyorders_bridge sites/apps.txt 2>/dev/null || echo easyorders_bridge >> sites/apps.txt
-if ! bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx easyorders_bridge; then
-  bench --site "$SITE" install-app easyorders_bridge
-else
-  echo "easyorders_bridge already installed on $SITE"
-fi
-
-step "13/13 migrate + build + تحقق"
+# ------------------------------------------------------- 12) migrate + build
+STAGE="12/$TOTAL  migrate و build (زي المحطة 12 في README)"
+say "12/$TOTAL  migrate و build"
+cd "$BENCH_DIR"
 bench --site "$SITE" migrate
-bench build
+BUILD_OK="تم"
+if ! bench build; then
+  BUILD_OK="فشل"
+  warn "بناء الواجهة فشل، وغالبًا السبب نقص رام. كل حاجة تانية مركّبة."
+  warn "بعد ما تقفل برامج تانية:  cd $BENCH_DIR && bench build"
+fi
 bench --site "$SITE" clear-cache
+bench --site "$SITE" enable-scheduler
+ok "migrate و clear-cache و scheduler خلصوا"
+
+# ------------------------------------------------------- 13) التشغيل التلقائي
+STAGE="13/$TOTAL  خدمة systemd (زي المحطة 13 في README)"
+say "13/$TOTAL  التشغيل التلقائي"
+
+UNIT_FILE="/etc/systemd/system/erpnext.service"
+NODE_BIN="$(dirname "$(command -v node)")"
+if [ -f "$UNIT_FILE" ] && grep -q "$BENCH_DIR" "$UNIT_FILE"; then
+  ok "ملف الخدمة موجود بالفعل"
+else
+  sudo tee "$UNIT_FILE" >/dev/null <<UNIT_END
+[Unit]
+Description=ERPNext bench
+After=network.target mariadb.service redis-server.service
+
+[Service]
+Type=simple
+User=$USER
+Environment=HOME=$HOME
+Environment=PATH=$NODE_BIN:$BENCH_BIN:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+WorkingDirectory=$BENCH_DIR
+ExecStart=/bin/bash -lc "bench start"
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT_END
+  ok "ملف الخدمة اتكتب في $UNIT_FILE"
+fi
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now erpnext
+ok "الخدمة اتفعّلت"
+
+# ------------------------------------------------------- 14) الملخص
+STAGE="14/$TOTAL  الملخص"
+say "14/$TOTAL  خلص التثبيت"
 
 echo
-echo "--- التطبيقات على $SITE:"
-bench --site "$SITE" list-apps
+echo "  التطبيقات المركّبة:"
+bench --site "$SITE" list-apps || true
 echo
-echo "--- دوك تايبس easyorders_bridge:"
-bench --site "$SITE" execute easyorders_bridge.api.check_install
+echo "  فحص easyorders_bridge:"
+bench --site "$SITE" execute easyorders_bridge.api.check_install || warn "الفحص مرجّعش بيانات، شوف README المحطة 11"
+echo
+echo "════════════════════════════════════════════════════════"
+echo "  لينك النظام:            http://localhost:8000"
+echo "  المستخدم:               Administrator"
+echo "  الباسورد:               $ADMINPASS"
+echo "  باسورد MariaDB:         $DBPASS"
+echo "  (الاتنين محفوظين في:     $PW_FILE)"
+echo "  حالة الخدمة:            $(systemctl is-active erpnext 2>/dev/null || echo غير معروفة)"
+echo "  بناء الواجهة:           $BUILD_OK"
+echo "════════════════════════════════════════════════════════"
+echo
+echo "  أول مرة بس: اقفل الجهاز وافتحه، واستنى دقيقتين، وبعدها افتح"
+echo "  http://localhost:8000 من متصفح ويندوز."
+echo
+echo "  عايز تفتحه من موبايلك وإنت بره البيت؟ شوف README، المحطة 14."
+echo "  عايز تعرف إزاي تشغّل/توقف/تشوف اللوج؟ شوف README، آخر قسم."
+echo
 
-cat <<'MSG'
-
-خلص. شغّل: cd ~/frappe/frappe-bench && bench start
-
-بعد كده:
-- افتح http://localhost:8000 (المستخدم Administrator والباسورد اللي مررته في ADMIN_PASSWORD)
-- EasyOrders: /app/easyorders-settings — حط المفاتيح، وده القسم 6 في SETUP.md
-- HRMS: /app/employee و /app/attendance و /app/salary-slip
-MSG
+exit 0

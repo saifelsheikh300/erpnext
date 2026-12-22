@@ -117,6 +117,18 @@ sudo apt-get install -y git curl ca-certificates build-essential pkg-config pyth
 
 > `build-essential` و`pkg-config` و`python3-dev` مش رفاهية: من غيرهم `bench init` بيفشل بـ `Python.h: No such file` في مكتبة hiredis.
 
+**تأكد كمان إن الهيدرز موجودة فعلًا.** الأمر ده لازم يطبع `True`:
+
+```bash
+python3 -c "import sysconfig,os;print(os.path.exists(os.path.join(sysconfig.get_paths()['include'],'Python.h')))"
+```
+
+لو طبع `False`، ثبّت `python3-dev` لوحده:
+
+```bash
+sudo apt-get install -y python3-dev build-essential
+```
+
 #### خطوة ١٠: ثبّت wkhtmltopdf للطباعة
 
 ```bash
@@ -149,6 +161,7 @@ redis-cli ping
 | `Temporary failure resolving` | DNS في WSL | `wsl --shutdown` من PowerShell، وافتح Ubuntu تاني |
 | `redis-cli ping` بيرد Connection refused | الخدمة مش شغالة | `sudo systemctl restart redis-server` |
 | `mariadb` مش `active` | أول تشغيل بيعمل تهيئة | `sudo systemctl restart mariadb` وبعدها `systemctl is-active mariadb` |
+| `Python.h: No such file` وانت في `bench init` | `python3-dev` ناقص أو مش متثبت صح | `sudo apt-get install -y python3-dev build-essential` وبعدها كمّل من المرحلة ٨ |
 
 ---
 
@@ -437,7 +450,7 @@ cd ~/frappe && bench init --frappe-path ~/src/frappe --frappe-branch version-15 
 
 | المشكلة | السبب | الحل |
 | --- | --- | --- |
-| `Python.h: No such file` | مكتبات البناء ناقصة | `sudo apt-get install -y python3-dev build-essential pkg-config` وبعدها كرر خطوة ٣٦ |
+| `Python.h: No such file` أو `Failed to build hiredis` (كود خروج غريب زي 167) | `python3-dev` ناقص، فـhiredis بيتبني من المصدر ومش لاقي هيدرز بايثون | `sudo apt-get install -y python3-dev build-essential` وبعدها كرر خطوة ٣٦. السكربت بيعمل الفحص ده لوحده قبل ما يبدأ `bench init`. |
 | `fatal: could not read Username for 'https://github.com'` | bench بيحاول يعمل clone من النت | اتأكد إن `--frappe-path ~/src/frappe` مكتوب في الأمر، وإن مجلد `~/src/frappe/.git` موجود |
 | `command not found: bench` | PATH | `source ~/.bashrc` وبعدها كرر خطوة ٣٦ |
 | وقف في النص وقعد ساكت | تنزيل مكاتب بطيء | استنى ١٠ دقايق، لو لسه ساكت اضغط `Ctrl+C` وكرر خطوة ٣٦ بعد ما تمسح `~/frappe/frappe-bench` |
