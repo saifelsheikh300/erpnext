@@ -229,6 +229,33 @@ def accounting_workspace():
     return out
 
 
+def languages():
+    """الترجمة العربية مبتتطبقش غير لما لغة السايت ولغة المستخدم تبقى ar.
+
+    فبنخليها ar من هنا عشان أي تثبيت جديد يطلع عربي من غير خطوة يدوية.
+    ملاحظة: ده بيغيّر لغة العرض بس — أسماء الـworkspaces بتفضل إنجليزي في الداتابيز
+    فالروابط تفضل /app/<english-name>.
+    """
+    out = {}
+    try:
+        frappe.db.set_single_value("System Settings", "language", "ar")
+        out["system_settings"] = "ar"
+    except Exception as e:
+        out["system_settings"] = "خطأ: " + str(e)
+    try:
+        users = frappe.get_all("User", filters={"enabled": 1, "user_type": "System User"}, pluck="name")
+        for u in users:
+            frappe.db.set_value("User", u, "language", "ar", update_modified=False)
+        out["users"] = {"count": len(users), "sample": users[:5]}
+    except Exception as e:
+        out["users"] = "خطأ: " + str(e)
+    try:
+        frappe.db.commit()
+    except Exception:
+        pass
+    return out
+
+
 def apply_workspaces():
     """بند واحد بيتنادى من after_migrate: أسماء الموارد البشرية + بطاقات المحاسبة."""
     out = {}
@@ -279,6 +306,6 @@ def run(repo_dir=None):
         guide = guide_mod.refresh(repo)
     except Exception as e:
         guide = {"ok": False, "error": str(e)}
-    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "guide": guide, "translations": translations(repo)}
+    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "languages": languages(), "guide": guide, "translations": translations(repo)}
     frappe.db.commit(); frappe.clear_cache(); print(out)
     return out
