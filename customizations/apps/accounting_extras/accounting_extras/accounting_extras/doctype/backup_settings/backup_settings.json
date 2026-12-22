@@ -1,0 +1,91 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-22 14:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "backup_time",
+  "backup_timezone",
+  "interval_hours",
+  "backup_count",
+  "drive_folder",
+  "last_successful_backup"
+ ],
+ "fields": [
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "تفعيل النسخ الاحتياطي"
+  },
+  {
+   "default": "02:30:00",
+   "description": "وقت التشغيل حسب المنطقة الزمنية المضبوطة في ERPNext.",
+   "fieldname": "backup_time",
+   "fieldtype": "Time",
+   "label": "وقت النسخ اليومي",
+   "reqd": 1
+  },
+  {
+   "default": "Africa/Cairo",
+   "description": "منطقة IANA للجدولة فقط. لا تغيّر المنطقة الزمنية العامة في ERPNext.",
+   "fieldname": "backup_timezone",
+   "fieldtype": "Data",
+   "label": "المنطقة الزمنية للنسخ",
+   "reqd": 1
+  },
+  {
+   "default": "24",
+   "description": "النسخ التالي لن يعمل قبل مرور عدد الساعات المحدد، وسيبدأ عند وقت النسخ أو بعده.",
+   "fieldname": "interval_hours",
+   "fieldtype": "Int",
+   "label": "الفاصل بالساعات",
+   "reqd": 1
+  },
+  {
+   "default": "7",
+   "description": "عدد مجموعات النسخ التي تبقى في Google Drive. لا تحذف النسخ القديمة إلا بعد رفع النسخة الجديدة والتحقق منها.",
+   "fieldname": "backup_count",
+   "fieldtype": "Int",
+   "label": "عدد النسخ المحتفظ بها",
+   "reqd": 1
+  },
+  {
+   "default": "ERPNext Backups",
+   "fieldname": "drive_folder",
+   "fieldtype": "Data",
+   "label": "مجلد Google Drive",
+   "reqd": 1
+  },
+  {
+   "fieldname": "last_successful_backup",
+   "fieldtype": "Datetime",
+   "label": "آخر نسخة ناجحة",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-22 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Accounting Extras",
+ "name": "Backup Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
