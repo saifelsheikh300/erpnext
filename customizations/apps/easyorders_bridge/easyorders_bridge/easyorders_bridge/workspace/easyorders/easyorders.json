@@ -65,6 +65,17 @@
    "type": "Link"
   },
   {
+   "dependencies": "",
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "دليل التكامل للمبرمج",
+   "link_count": 0,
+   "link_to": "Integration Guide",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
    "hidden": 0,
    "is_query_report": 0,
    "label": "الفاتورة الإلكترونية",
