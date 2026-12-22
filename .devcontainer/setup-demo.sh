@@ -223,19 +223,34 @@ say "5) التطبيقات"
 fix_apps_txt
 ok "apps.txt: $(tr '\n' ' ' < sites/apps.txt)"
 
-if [ ! -d apps/plex_theme ]; then
-  cp -r "$REPO/customizations/apps/plex_theme" apps/plex_theme
-  rm -rf apps/plex_theme/.git
-  if have uv; then uv pip install -e apps/plex_theme --python env/bin/python >/dev/null 2>&1; fi
-  env/bin/pip install -e apps/plex_theme >/dev/null 2>&1 || warn "pip install -e plex_theme فشل"
-  if ! grep -qx plex_theme sites/apps.txt; then
+# تطبيقات التخصيصات: كل مجلد في customizations/apps (plex_theme, accounting_extras,
+# easyorders_bridge, eta_compliance, shipping_custody) — نسخ + pip install -e + apps.txt
+APP_SRC="$REPO/customizations/apps"
+CUSTOM_APPS=""
+if [ -d "$APP_SRC" ]; then
+  for dir in "$APP_SRC"/*/; do
+    [ -d "$dir" ] || continue
+    app="$(basename "$dir")"
+    case "$app" in .*|__*) continue ;; esac
+    CUSTOM_APPS="$CUSTOM_APPS $app"
+    if [ -d "apps/$app" ]; then
+      ok "$app موجود في apps/"
+      continue
+    fi
+    cp -r "$dir" "apps/$app" || { warn "نسخ $app فشل — هنكمّل"; continue; }
+    rm -rf "apps/$app/.git"
+    if have uv; then uv pip install -e "apps/$app" --python env/bin/python >/dev/null 2>&1; fi
+    env/bin/pip install -e "apps/$app" >/dev/null 2>&1 || warn "pip install -e $app فشل — هنكمّل"
     fix_apps_txt
-    echo plex_theme >> sites/apps.txt
-  fi
-  ok "plex_theme اتنسخ من الريبو"
+    grep -qx "$app" sites/apps.txt || echo "$app" >> sites/apps.txt
+    ok "$app اتنسخ من الريبو"
+  done
 else
-  ok "plex_theme موجود"
+  warn "مفيش مجلد $APP_SRC — مفيش تطبيقات تخصيصات هتتركب"
 fi
+fix_apps_txt
+ok "تطبيقات التخصيصات:$CUSTOM_APPS"
+ok "apps.txt: $(tr '\n' ' ' < sites/apps.txt)"
 
 # ---------------------------------------------------------------- 6) الموقع
 say "6) الموقع $SITE"
@@ -249,14 +264,19 @@ else
   ok "الموقع موجود بالفعل"
 fi
 
-for app in erpnext hrms plex_theme; do
+# erpnext الأول، وبعده hrms، وبعدهم كل تطبيقات التخصيصات — كل واحد بأمره
+INSTALL_APPS="erpnext hrms$CUSTOM_APPS"
+for app in $INSTALL_APPS; do
   [ -d "apps/$app" ] || { warn "$app مش موجود في apps/ — اتخطى"; continue; }
   if bench --site "$SITE" list-apps 2>/dev/null | cut -d' ' -f1 | grep -qx "$app"; then
     ok "$app مركّب على الموقع"
   else
-    TO 1800 bench --site "$SITE" install-app "$app" || warn "install-app $app فشل"
+    TO 1800 bench --site "$SITE" install-app "$app" || { warn "install-app $app فشل — هنكمّل بالباقي"; continue; }
+    ok "$app اتركب"
   fi
 done
+fix_apps_txt
+ok "تطبيقات الموقع: $(bench --site "$SITE" list-apps 2>/dev/null | tr '\n' ' ')"
 
 # ---------------------------------------------------------------- 7) التخصيصات
 say "7) migrate وتخصيصات plex_theme"
