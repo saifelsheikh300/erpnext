@@ -33,7 +33,7 @@ fi
 
 say "2/4 install the app on the site (runs migrate, creates the doctypes and the custom fields)"
 if ! bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx eta_compliance; then
-  bench --site "$SITE" install-app eta_compliance
+  bench --site "$SITE" install-app --force eta_compliance
 else
   echo "eta_compliance already installed on $SITE - migrating instead"
   bench --site "$SITE" migrate
