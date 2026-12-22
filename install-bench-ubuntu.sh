@@ -27,7 +27,7 @@ PW_FILE="$HOME/erpnext-passwords.txt"
 BENCH_BIN="$HOME/.local/bin"
 REPO_OWNER="saifelsheikh300"
 REPO_NAME="erpnext"
-TOTAL=14
+TOTAL=15
 STAGE="0/$TOTAL  البداية"
 BENCH_REDIS_QUEUE_STARTED=0
 BENCH_REDIS_CACHE_STARTED=0
@@ -36,6 +36,20 @@ say()  { echo; echo "═══════════════════�
 ok()   { echo "  ✔ $*"; }
 warn() { echo "  ⚠ $*"; }
 info() { echo "    $*"; }
+
+backup_summary() {
+  local output json
+  output="$(cd "$BENCH_DIR" && bench --site "$SITE" execute accounting_extras.backup.get_settings 2>/dev/null)" || { echo "غير متاح"; return 0; }
+  json="$(printf '%s\n' "$output" | sed -n 's/^ERP_BACKUP_SETTINGS=//p' | tail -n 1)"
+  [ -n "$json" ] || { echo "غير متاح"; return 0; }
+  python3 - "$json" <<'PYBACKUPSUMMARY'
+import json, sys
+x = json.loads(sys.argv[1])
+enabled = "مفعّل" if x.get("enabled") else "متوقف"
+last = x.get("last_successful_backup") or "لم يحدث بعد"
+print(f"{enabled}، {x.get('backup_time')} بتوقيت {x.get('backup_timezone')}، كل {x.get('interval_hours')} ساعة، الاحتفاظ بـ{x.get('backup_count')}، آخر نجاح: {last}")
+PYBACKUPSUMMARY
+}
 
 cleanup_bench_redis() {
   if [ "$BENCH_REDIS_QUEUE_STARTED" = "1" ]; then
@@ -57,7 +71,14 @@ cleanup_bench_redis() {
     fi
   fi
 }
-trap cleanup_bench_redis EXIT
+
+cleanup_on_exit() {
+  cleanup_bench_redis
+  if [ -n "${SUDO_KEEPALIVE:-}" ]; then
+    kill "$SUDO_KEEPALIVE" 2>/dev/null || true
+  fi
+}
+trap cleanup_on_exit EXIT
 
 on_error() {
   local rc=$?
@@ -90,66 +111,6 @@ download_zip() { # $1 = url ; $2 = out
   curl -fL --http1.1 --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 -o "$2" "$1"
 }
 
-# إيقاف/تشغيل MariaDB مع بديل لـservice لو systemd مش شغال، واستنى لحد ما
-# العملية القديمة تخرج فعلاً. من غير الانتظار ده، skip-grant-tables بيلاقي
-# السوكيت والقفل مشغولين، والتصفير بيفشل برسالة Access denied مضللة.
-# عملية حقيقية شغالة بالاسم (الزومبي مش عملية شغالة، ومش ماسك سوكيت ولا قفل)
-proc_alive() {
-  ps -eo stat=,comm= 2>/dev/null | awk -v n="$1" 'index($1,"Z")==0 && $2==n {f=1} END{exit(f?0:1)}'
-}
-
-mariadb_wait_down() {
-  local i=0
-  while proc_alive mariadbd || proc_alive mysqld || proc_alive mysqld_safe; do
-    i=$((i+1))
-    [ "$i" -le 30 ] || return 1
-    sudo pkill -x mysqld_safe >/dev/null 2>&1 || true
-    sudo pkill -x mariadbd >/dev/null 2>&1 || true
-    sleep 1
-  done
-  return 0
-}
-
-mariadb_stop() {
-  sudo systemctl stop mariadb >/dev/null 2>&1 || sudo service mariadb stop >/dev/null 2>&1 || true
-  mariadb_wait_down || warn "MariaDB لسه فيه عملية شغالة بعد الإيقاف."
-}
-
-mariadb_start() {
-  local i=0
-  if ! { sudo systemctl start mariadb >/dev/null 2>&1 || sudo service mariadb start >/dev/null 2>&1; }; then
-    return 1
-  fi
-  while [ "$i" -lt 30 ]; do
-    if proc_alive mariadbd || proc_alive mysqld; then return 0; fi
-    sleep 1
-    i=$((i+1))
-  done
-  return 1
-}
-
-mariadb_restart() {
-  sudo systemctl restart mariadb >/dev/null 2>&1 && return 0
-  mariadb_stop
-  mariadb_start
-}
-
-# قفل Redis بتاع bench على 11000 و13000 مهما كان شغّاله إيه
-shutdown_bench_redis_all() {
-  local port i=0
-  for port in 11000 13000; do
-    redis-cli -p "$port" shutdown nosave >/dev/null 2>&1 || true
-  done
-  while [ "$i" -lt 10 ]; do
-    if ! redis-cli -p 11000 ping >/dev/null 2>&1 && ! redis-cli -p 13000 ping >/dev/null 2>&1; then
-      return 0
-    fi
-    sleep 1
-    i=$((i+1))
-  done
-  return 1
-}
-
 # ------------------------------------------------------- 0) فحص الجهاز
 STAGE="0/$TOTAL  فحص الجهاز"
 say "0/$TOTAL  فحص الجهاز"
@@ -178,7 +139,7 @@ ok "النت شغال"
 if command -v systemctl >/dev/null 2>&1 && [ "$(ps -p 1 -o comm= 2>/dev/null)" = "systemd" ]; then
   ok "systemd شغال"
 else
-  warn "systemd مش شغال. التشغيل التلقائي في المرحلة 13/14 محتاج systemd."
+  warn "systemd مش شغال. التشغيل التلقائي في المرحلة 13/15 محتاج systemd."
   warn "شوف README، المحطة 2، سطر «لو ps -p 1 طبع init»."
 fi
 
@@ -200,9 +161,6 @@ say "هنطلب منك باسورد sudo مرة واحدة"
 sudo -v
 ( while true; do sleep 60; sudo -n true 2>/dev/null || exit; done ) >/dev/null 2>&1 &
 SUDO_KEEPALIVE=$!
-# لازم الاتنين في نفس الـtrap: أي trap EXIT جديد بيلغي اللي قبله،
-# ولولا كده قفل Redis بتاع bench (11000/13000) مكانش بيتنفّذ خالص.
-trap 'kill ${SUDO_KEEPALIVE:-0} 2>/dev/null || true; cleanup_bench_redis' EXIT
 
 # ------------------------------------------------------- 1) الحزم
 STAGE="1/$TOTAL  حزم النظام (زي المحطة 3 في README)"
@@ -216,7 +174,7 @@ if ! apt-cache show redis-server >/dev/null 2>&1; then
 fi
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
   git curl ca-certificates build-essential pkg-config python3-dev libffi-dev \
-  mariadb-server mariadb-client libmariadb-dev redis-server cron
+  mariadb-server mariadb-client libmariadb-dev redis-server cron rclone procps util-linux
 ok "الحزم الأساسية اتثبتت"
 
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wkhtmltopdf libxrender1 libxext6 fontconfig \
@@ -235,6 +193,16 @@ start_svc mariadb
 start_svc redis-server
 start_svc cron
 sleep 3
+PERFORMANCE_SCRIPT="$SRC/$REPO_NAME-main/customizations/tune-performance.sh"
+if [ -f "$PERFORMANCE_SCRIPT" ]; then
+  if bash "$PERFORMANCE_SCRIPT"; then
+    ok "إعداد أداء MariaDB اتظبط حسب ذاكرة الجهاز"
+  else
+    warn "تعذر تطبيق إعداد أداء MariaDB؛ راجع الرسالة فوق."
+  fi
+else
+  warn "ملف ضبط الأداء مش موجود: $PERFORMANCE_SCRIPT"
+fi
 
 # Redis لازم يسمع على 6379
 if redis-cli -p 6379 ping 2>/dev/null | grep -q PONG; then
@@ -309,25 +277,50 @@ elif sudo mariadb -e "SELECT 1" >/dev/null 2>&1; then
 else
   warn "مش قادر أدخل على MariaDB. ده معناه إن root عنده باسورد قديم من تثبيت سابق."
   info "هصفّر الباسورد بطريقة skip-grant-tables، وبعدها أحط الباسورد الجديد."
-  mariadb_stop
-  sudo mysqld_safe --skip-grant-tables --skip-networking >/dev/null 2>&1 &
-  SKIPGRANT_OK=0
-  for _ in $(seq 1 30); do
-    if sudo mariadb -e "SELECT 1" >/dev/null 2>&1; then SKIPGRANT_OK=1; break; fi
-    sleep 1
-  done
-  if [ "$SKIPGRANT_OK" = "1" ]; then
-    sudo mariadb -e "FLUSH PRIVILEGES; ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('$DBPASS');" || SKIPGRANT_OK=0
-  fi
-  if [ "$SKIPGRANT_OK" != "1" ]; then
-    mariadb_stop
-    mariadb_start || true
-    echo "مش قادر أصفّر باسورد MariaDB. شوف README، المحطة 4، قسم «تصفير باسورد root»."
+  mariadb_service_action() {
+    local action="$1"
+    if command -v systemctl >/dev/null 2>&1 && [ "$(ps -p 1 -o comm= 2>/dev/null || true)" = "systemd" ]; then
+      sudo systemctl "$action" mariadb
+    else
+      sudo service mariadb "$action"
+    fi
+  }
+  wait_for_mariadb_stopped() {
+    local attempt
+    for attempt in $(seq 1 30); do
+      if ! pgrep -x mysqld_safe >/dev/null 2>&1 && ! pgrep -x mariadbd >/dev/null 2>&1 && ! pgrep -x mysqld >/dev/null 2>&1; then
+        return 0
+      fi
+      sleep 1
+    done
+    return 1
+  }
+  mariadb_service_action stop || true
+  if ! wait_for_mariadb_stopped; then
+    echo "MariaDB لسه شغال بعد أمر الإيقاف؛ مش هبدأ skip-grant-tables على سوكيت مشغول. راجع service mariadb status وجرّب تاني."
     exit 1
   fi
-  mariadb_stop
-  mariadb_start || warn "MariaDB مشتغلش بعد تصفير الباسورد، هكمّل وأشوف."
-  sleep 2
+  sudo mysqld_safe --skip-grant-tables --skip-networking >/dev/null 2>&1 &
+  RECOVERY_MYSQL_PID=$!
+  sleep 6
+  sudo mariadb -e "FLUSH PRIVILEGES; ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('$DBPASS');" || {
+    sudo pkill mysqld_safe || true
+    sudo pkill mariadbd || true
+    sudo pkill mysqld || true
+    if wait_for_mariadb_stopped; then mariadb_service_action start || true; fi
+    echo "مش قادر أصفّر باسورد MariaDB. شوف README، المحطة 4، قسم «تصفير باسورد root»."
+    exit 1
+  }
+  sudo pkill mysqld_safe || true
+  sudo pkill mariadbd || true
+  sudo pkill mysqld || true
+  wait "$RECOVERY_MYSQL_PID" 2>/dev/null || true
+  if ! wait_for_mariadb_stopped; then
+    echo "عملية MariaDB المؤقتة لسه شغالة؛ مش هبدأ الخدمة فوقها. راجع العمليات وجرّب تاني."
+    exit 1
+  fi
+  mariadb_service_action start
+  sleep 3
   if mariadb -u root -p"$DBPASS" -e "SELECT 1" >/dev/null 2>&1; then
     ok "باسورد root اتصفّر واتظبط"
   else
@@ -498,14 +491,12 @@ bench_healthy() {
 if bench_healthy; then
   ok "الـbench موجود وسليم في $BENCH_DIR"
 else
-  if [ -d "$BENCH_DIR" ]; then
-    if [ -n "$(find "$BENCH_DIR/sites" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | head -1)" ]; then
-      BROKEN_BENCH="$HOME/frappe/frappe-bench.broken-$(date +%Y%m%d-%H%M%S)"
-      warn "الـbench ناقص بس جواه مواقع (يعني فيه بيانات)؛ بنقله لـ $BROKEN_BENCH بدل ما أمسحه."
-      mv "$BENCH_DIR" "$BROKEN_BENCH"
-    else
-      warn "فيه مجلد bench من محاولة قديمة بس ناقص (مفيش frappe جواه)، بمسحه وأبنيه من الأول"
-      rm -rf "$BENCH_DIR"
+  if [ -e "$BENCH_DIR" ]; then
+    BROKEN_BENCH_DIR="${BENCH_DIR}.broken.$(date +%Y%m%d_%H%M%S).$$"
+    warn "مجلد bench من محاولة قديمة ناقص؛ هننقله زي ما هو إلى $BROKEN_BENCH_DIR ونبني واحدًا جديدًا من غير مسح بياناته."
+    if ! mv -- "$BENCH_DIR" "$BROKEN_BENCH_DIR"; then
+      echo "تعذر حفظ المجلد القديم في $BROKEN_BENCH_DIR؛ أوقف التثبيت من غير مسح أي بيانات."
+      exit 1
     fi
   fi
   BACKUP_FLAG=""
@@ -707,17 +698,28 @@ STAGE="13/$TOTAL  خدمة systemd (زي المحطة 13 في README)"
 say "13/$TOTAL  التشغيل التلقائي"
 
 cleanup_bench_redis
-# لو الخدمة مش شغالة، أي Redis على 11000/13000 هو بقايا محاولة قديمة (مش بتاع
-# الخدمة)، فبنقفله ونكمّل بدل ما نقف ونطلب من المستخدم يقفله بإيده.
-if ! sudo systemctl is-active --quiet erpnext 2>/dev/null \
-   && { redis-cli -p 11000 ping 2>/dev/null | grep -qx PONG || redis-cli -p 13000 ping 2>/dev/null | grep -qx PONG; }; then
-  warn "في Redis قديم شغال على 11000 أو 13000 من محاولة سابقة؛ بقفله قبل ما أبدأ الخدمة."
-  if shutdown_bench_redis_all; then
-    ok "المنافذ 11000 و13000 اتفضّت"
-  else
-    warn "مش قادر أقفل Redis على 11000 أو 13000. اقفله بإيدك: redis-cli -p 11000 shutdown nosave && redis-cli -p 13000 shutdown nosave"
-    exit 1
+stop_stale_bench_redis() {
+  local port attempt
+  if sudo systemctl is-active --quiet erpnext 2>/dev/null; then
+    return 0
   fi
+  for port in 11000 13000; do
+    if redis-cli -p "$port" ping 2>/dev/null | grep -qx PONG; then
+      warn "هقفل Redis قديم على المنفذ $port لأن خدمة erpnext مش شغالة وbench start محتاج المنفذ."
+      redis-cli -p "$port" shutdown nosave >/dev/null 2>&1 || true
+      for attempt in $(seq 1 10); do
+        if ! redis-cli -p "$port" ping 2>/dev/null | grep -qx PONG; then break; fi
+        sleep 1
+      done
+      if redis-cli -p "$port" ping 2>/dev/null | grep -qx PONG; then
+        warn "Redis لسه شغال على $port؛ مش هبدأ الخدمة فوقه."
+        return 1
+      fi
+    fi
+  done
+}
+if ! stop_stale_bench_redis; then
+  exit 1
 fi
 UNIT_FILE="/etc/systemd/system/erpnext.service"
 NODE_BIN="$(dirname "$(command -v node)")"
@@ -806,7 +808,7 @@ else
 fi
 if [ "$RECOVERY_NEEDED" = "1" ]; then
   warn "الموقع رجّع HTTP $SITE_HTTP_STATUS أو ظهر Lock wait timeout؛ هعمل restart لـMariaDB وأمسح الكاش وأحاول تاني."
-  if mariadb_restart; then
+  if sudo systemctl restart mariadb; then
     ok "MariaDB اتعمله restart"
   else
     warn "تعذر عمل restart لـMariaDB."
@@ -834,9 +836,19 @@ if [ "$SELF_CHECK_OK" != "1" ]; then
 fi
 ok "الفحص الذاتي نجح: الخدمة active والموقع بيرجع HTTP 200."
 
-# ------------------------------------------------------- 14) الملخص
-STAGE="14/$TOTAL  الملخص"
-say "14/$TOTAL  خلص التثبيت"
+# ------------------------------------------------------- 14) النسخ الاحتياطي
+STAGE="14/$TOTAL  إعداد النسخ الاحتياطي واختباره"
+say "14/$TOTAL  النسخ الاحتياطي إلى Google Drive"
+BACKUP_SETUP="$SRC/$REPO_NAME-main/customizations/setup-backup.sh"
+if [ -f "$BACKUP_SETUP" ]; then
+  bash "$BACKUP_SETUP" "$SITE" "$BENCH_DIR" || warn "إعداد Google Drive ما اكتملش؛ ERPNext المحلي لسه متثبت."
+else
+  warn "ملف إعداد النسخ الاحتياطي مش موجود: $BACKUP_SETUP"
+fi
+
+# ------------------------------------------------------- 15) الملخص
+STAGE="15/$TOTAL  الملخص"
+say "15/$TOTAL  خلص التثبيت"
 
 echo
 echo "  التطبيقات المركّبة:"
@@ -857,6 +869,7 @@ echo "  باسورد MariaDB:         $DBPASS"
 echo "  (الاتنين محفوظين في:     $PW_FILE)"
 echo "  حالة الخدمة:            $(systemctl is-active erpnext 2>/dev/null || echo غير معروفة)"
 echo "  بناء الواجهة:           $BUILD_OK"
+echo "  النسخ الاحتياطي:        $(backup_summary)"
 echo "════════════════════════════════════════════════════════"
 echo
 echo "  أول مرة بس: اقفل الجهاز وافتحه، واستنى دقيقتين، وبعدها افتح"
@@ -867,4 +880,3 @@ echo "  عايز تعرف إزاي تشغّل/توقف/تشوف اللوج؟ ش�
 echo
 
 exit 0
-
