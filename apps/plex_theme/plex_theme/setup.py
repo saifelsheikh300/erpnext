@@ -229,6 +229,41 @@ def accounting_workspace():
     return out
 
 
+UOMS = [
+    ("Nos", 1),
+    ("Unit", 1),
+    ("Kg", 0),
+    ("Meter", 0),
+    ("Box", 1),
+    ("Pair", 1),
+]
+
+
+def uoms():
+    """وحدات القياس الأساسية اللي erpnext بيفترض إنها موجودة.
+
+    سايتات كتير بتطلع و`tabUOM` فاضية (الـfixtures مش اتحمّلت)، وأي صنف جديد
+    بيفشل بـ «Could not find Default Unit of Measure: Nos». فبنعملها هنا.
+    """
+    created, existing = [], []
+    try:
+        for name, whole in UOMS:
+            if frappe.db.exists("UOM", name):
+                existing.append(name)
+                continue
+            frappe.get_doc({
+                "doctype": "UOM",
+                "uom_name": name,
+                "enabled": 1,
+                "must_be_whole_number": whole,
+            }).insert(ignore_permissions=True)
+            created.append(name)
+        frappe.db.commit()
+    except Exception as e:
+        return {"created": created, "existing": existing, "error": str(e)}
+    return {"created": created, "existing": existing}
+
+
 def languages():
     """الترجمة العربية مبتتطبقش غير لما لغة السايت ولغة المستخدم تبقى ar.
 
@@ -259,7 +294,7 @@ def languages():
 def apply_workspaces():
     """بند واحد بيتنادى من after_migrate: أسماء الموارد البشرية + بطاقات المحاسبة."""
     out = {}
-    for name, fn in (("names", workspaces), ("translations", workspace_translations), ("accounting", accounting_workspace)):
+    for name, fn in (("uoms", uoms), ("names", workspaces), ("translations", workspace_translations), ("accounting", accounting_workspace)):
         try:
             out[name] = fn()
         except Exception as e:
@@ -306,6 +341,6 @@ def run(repo_dir=None):
         guide = guide_mod.refresh(repo)
     except Exception as e:
         guide = {"ok": False, "error": str(e)}
-    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "languages": languages(), "guide": guide, "translations": translations(repo)}
+    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "uoms": uoms(), "languages": languages(), "guide": guide, "translations": translations(repo)}
     frappe.db.commit(); frappe.clear_cache(); print(out)
     return out
