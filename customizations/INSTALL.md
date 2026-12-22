@@ -428,6 +428,15 @@ bench --site site1.local execute plex_theme.setup.apply_workspaces
 
 بيرجّع الأسماء العربية ويضيف بطاقات المحاسبة من غير ما يمسح أي حاجة، وآمن يتشغّل أكتر من مرة.
 
+### دليل التكامل جوه البرنامج
+
+من القائمة الجانبية: **التكاملات → إيزي أوردرز → دليل التكامل للمبرمج**، أو على طول `/app/integration-guide`.
+الصفحة دي بتعرض نفس محتوى `integration-api.md` (اللي في جذر الريبو) بس جوه الديسك، بالعربي والإنجليزي مع RTL وجداول وبلوكات كود.
+
+- المحتوى **بيتولّد من الملف نفسه**، مش نسخة يدوية: وقت التثبيت وكل `bench migrate` بنقرا أحدث نسخة موجودة على الجهاز (`~/erpnext/integration-api.md` أو `~/src/erpnext-main/customizations/integration-api.md` أو النسخة اللي جوّه التخصيصات) وبنخزّنها للموقع.
+- بعد أي تعديل في الملف: `bench --site site1.local migrate` أو `bench --site site1.local execute plex_theme.guide.refresh`.
+- الصفحة مفتوحة لـSystem Manager. لو عايز تفتحها لحد تاني: DocType → Integration Guide → Permissions.
+
 ---
 
 ## HR (Frappe HR) — بيتثبت افتراضيًا
