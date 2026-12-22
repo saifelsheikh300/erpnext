@@ -42,7 +42,7 @@ h1, h2, h3, h4, h5, h6, label, p, li, td, th, a, .control-label, .sidebar-label 
 }
 
 .page-container .container {
-  padding-inline: clamp(12px, 2vw, 32px);
+  padding-inline: 0;
 }
 
 .layout-main-section-wrapper,
@@ -61,7 +61,7 @@ h1, h2, h3, h4, h5, h6, label, p, li, td, th, a, .control-label, .sidebar-label 
 
 @media (max-width: 767.98px) {
   .page-container .container {
-    padding-inline: 12px;
+    padding-inline: 0;
   }
 
   .layout-main-section-wrapper,
