@@ -218,9 +218,17 @@ jobs:
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           getv() { # $1=docname $2=field
-            bench --site $SITE execute frappe.db.get_value \
-              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>/dev/null \
-            | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
+            local out
+            out=$(bench --site $SITE execute frappe.db.get_value \
+              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>&1 | tail -1)
+            case "$out" in
+              ""|None|*Error*|*Traceback*|*Exception*|*error*)
+                out=$(bench --site $SITE mariadb \
+                  -e "select \`$2\` from \`tabDatabase Restore\` where name='$1';" 2>/dev/null \
+                  | sed -n '3p' | tr -d '|' | sed 's/^ *//; s/ *$//')
+                ;;
+            esac
+            printf '%s' "$out"
           }
           start() { # $1=json args -> يطبع اسم الطلب
             local out rc
@@ -257,6 +265,9 @@ jobs:
           DOC=$(start '["/private/files/not-gzip-database.sql.gz"]')
           echo "DOC=$DOC"
           test -n "$DOC" || { echo "مفيش اسم طلب"; exit 1; }
+          echo "=== probe get_value ===" >> "$GITHUB_STEP_SUMMARY"
+          bench --site $SITE execute frappe.db.get_value \
+            --args "[\"Database Restore\",\"$DOC\",\"status\"]" 2>&1 | tail -n 25 >> "$GITHUB_STEP_SUMMARY" || true
           ST=$(wait_status "$DOC")
           REASON=$(getv "$DOC" reason || true)
           echo "ST=$ST REASON=$REASON" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -276,9 +287,17 @@ jobs:
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           getv() { # $1=docname $2=field
-            bench --site $SITE execute frappe.db.get_value \
-              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>/dev/null \
-            | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
+            local out
+            out=$(bench --site $SITE execute frappe.db.get_value \
+              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>&1 | tail -1)
+            case "$out" in
+              ""|None|*Error*|*Traceback*|*Exception*|*error*)
+                out=$(bench --site $SITE mariadb \
+                  -e "select \`$2\` from \`tabDatabase Restore\` where name='$1';" 2>/dev/null \
+                  | sed -n '3p' | tr -d '|' | sed 's/^ *//; s/ *$//')
+                ;;
+            esac
+            printf '%s' "$out"
           }
           start() { # $1=json args -> يطبع اسم الطلب
             local out rc
@@ -333,9 +352,17 @@ jobs:
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           getv() { # $1=docname $2=field
-            bench --site $SITE execute frappe.db.get_value \
-              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>/dev/null \
-            | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
+            local out
+            out=$(bench --site $SITE execute frappe.db.get_value \
+              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>&1 | tail -1)
+            case "$out" in
+              ""|None|*Error*|*Traceback*|*Exception*|*error*)
+                out=$(bench --site $SITE mariadb \
+                  -e "select \`$2\` from \`tabDatabase Restore\` where name='$1';" 2>/dev/null \
+                  | sed -n '3p' | tr -d '|' | sed 's/^ *//; s/ *$//')
+                ;;
+            esac
+            printf '%s' "$out"
           }
           start() { # $1=json args -> يطبع اسم الطلب
             local out rc
@@ -393,9 +420,17 @@ jobs:
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           getv() { # $1=docname $2=field
-            bench --site $SITE execute frappe.db.get_value \
-              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>/dev/null \
-            | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
+            local out
+            out=$(bench --site $SITE execute frappe.db.get_value \
+              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>&1 | tail -1)
+            case "$out" in
+              ""|None|*Error*|*Traceback*|*Exception*|*error*)
+                out=$(bench --site $SITE mariadb \
+                  -e "select \`$2\` from \`tabDatabase Restore\` where name='$1';" 2>/dev/null \
+                  | sed -n '3p' | tr -d '|' | sed 's/^ *//; s/ *$//')
+                ;;
+            esac
+            printf '%s' "$out"
           }
           start() { # $1=json args -> يطبع اسم الطلب
             local out rc
