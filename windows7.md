@@ -150,7 +150,7 @@ C:\Users\<اسم-اليوزر-في-ويندوز>\ERPNext-Transfer
 | **Type** | **Linux** — في قايمة النوع (Windows, Solaris, BSD, **Linux**, Other) |
 | **Version** | **Ubuntu (64-bit)** — في قايمة الإصدار |
 
-**ليه:** الاسم هو اللي بيستخدمه أمر التشغيل التلقائي بعدين (`startvm "ERPNext"`)، فلازم يبقى بالحرف ده. والنوع/الإصدار هو اللي بيخلي VirtualBox يظبط إعدادات Ubuntu الافتراضية.
+**ليه:** الاسم ده هو اللي هيتقرأ تلقائي في خطوة التشغيل التلقائي (١٠-أ)، فممكن تسمّيه أي اسم بتحبه. والنوع/الإصدار هو اللي بيخلي VirtualBox يظبط إعدادات Ubuntu الافتراضية.
 
 ### الشاشة ٢ — Memory size
 
@@ -487,17 +487,19 @@ $sp = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
 Remove-Item "$sp\*" -Force -Recurse -ErrorAction SilentlyContinue
 $vb = @("C:\Program Files\Oracle\VirtualBox\VBoxManage.exe","C:\Program Files (x86)\Oracle\VirtualBox\VBoxManage.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($vb) {
+  $name = ((& $vb list vms) | Select-Object -First 1) -replace '^"([^"]+)".*$','$1'
   $l1 = 'Set sh = CreateObject("WScript.Shell")'
-  $l2 = 'sh.Run """' + $vb + '"" startvm ""ERPNext"" --type headless", 0, False'
+  $l2 = 'sh.Run """' + $vb + '"" startvm ""' + $name + '"" --type headless", 0, False'
   Set-Content -Path "$sp\ERPNext.vbs" -Value @($l1,$l2) -Encoding ASCII
+  Write-Host "VM: $name"
   Write-Host "OK -> $sp\ERPNext.vbs"
   Write-Host $l2
 } else { Write-Host "VBoxManage not found" }
 ```
 
-3. لازم تشوف سطرين: `OK -> ...\Startup\ERPNext.vbs` وبعده السطر اللي جوه الملف. لو طلع `VBoxManage not found`، يبقى VirtualBox مش في المسار المعتاد: دوّر على `VBoxManage.exe` وحدّد مساره في السطر بتاع `$vb`.
+3. لازم تشوف ٣ سطور: `VM: <اسم الجهاز>`، وبعده `OK -> ...\Startup\ERPNext.vbs`، وبعده السطر اللي جوه الملف. الاسم ده هو اللي اتقرأ من VirtualBox، والأمر بيحطه في الملف لوحده — مش مكتوب بإيدك. لو طلع `VBoxManage not found`، يبقى VirtualBox مش في المسار المعتاد: دوّر على `VBoxManage.exe` وحدّد مساره في السطر بتاع `$vb`.
 
-المحتوى النهائي للملف المفروض يبقى كده بالظبط:
+المحتوى النهائي للملف بيطلع كده، والاسم اللي في مكان `ERPNext` هو اللي طلعلك في سطر `VM:` من PowerShell:
 
 ```vbscript
 Set sh = CreateObject("WScript.Shell")
@@ -506,9 +508,9 @@ sh.Run """C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"" startvm ""ERPNext"
 
 - الرقم `0` معناه **نافذة مخفية** — مفيش كونسول ولا أي حاجة تظهر.
 - `False` معناه **مش بيستنى** الـVM يخلص تشغيل، فويندوز بيكمّل إقلاعه عادي.
-- الاسم `ERPNext` لازم يبقى **نفس اسم الجهاز بالحرف** زي ما عملته في القسم ٥. لو سمّيته حاجة تانية، غيّره في الملف وفي السطر اللي طلعلك في PowerShell.
+- الأمر بياخد **أول جهاز** في قائمة VirtualBox. لو عندك أكتر من جهاز، غيّر الاسم في الملف بإيدك بعد ما تشوف سطر `VM:`.
 
-4. **اختبار فوري:** دوبل كليك على `ERPNext.vbs` اللي في مجلد Startup. مفيش حاجة هتظهر — ده الطبيعي. افتح **VirtualBox** من قائمة ابدأ، ولو لقيت الجهاز شغال (Running) يبقى تمام. والموقع هيفتح من لينك Tailscale بتاعك.
+4. **اختبار فوري:** دوبل كليك على `ERPNext.vbs` اللي في مجلد Startup. مفيش حاجة هتظهر — ده الطبيعي. افتح **VirtualBox** من قائمة ابدأ، ولو لقيت الجهاز شغال (Running) يبقى تمام. والموقع هيفتح من لينك Tailscale بتاعك. **لو الجهاز مش شغال ومفيش أي رسالة، شوف العطل ١٨.**
 
 5. امسح من الديسكتوب أي `ERPNext.bat` أو `ERPNext.bat.txt` لو موجودين.
 
@@ -862,6 +864,12 @@ bench --site site1.local clear-cache
 
 **المشكلة:** ويندوز ٧ مخبّي امتدادات الملفات، فالملف اتحفظ `ERPNext.bat.txt` (أو `ERPNext.vbs.txt`) وفتح في النوت باد.
 **الحل:** امسح الملف، واعمل الطريقة اللي في ١٠-أ بالأوامر الجاهزة. الأوامر بتكتب الملف من PowerShell، فمفيش امتداد غلط ولا نوت باد.
+
+### ١٨) الجهاز مش بيقوم ومفيش أي رسالة
+
+**المشكلة:** الملف بيشتغل مخفي، فلو الأمر فشل مش هتظهر أي رسالة — الجهاز ببساطة مش بيقوم.
+**السبب الغالب:** الاسم اللي في `ERPNext.vbs` مش مطابق لاسم الجهاز في VirtualBox (مثلًا الملف فيه `ERPNext` والجهاز اسمه `erpnext` أو العكس، أو فيه أكتر من جهاز والأمر خد واحد تاني).
+**الحل:** شغّل `"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" list vms` واقرا الاسم بالظبط، وبعدين افتح `ERPNext.vbs` بـNotepad وعدّل الاسم بين علامتي التنصيص اللي بعد `startvm`. أو أعِد خطوة ١٠-أ من الأول، لأنها بتقرا الاسم لوحدها.
 
 ## روابط مرجعية
 
