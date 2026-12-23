@@ -84,7 +84,16 @@ jobs:
           ln -sfn "$GITHUB_WORKSPACE/eo_bridge" "$GITHUB_WORKSPACE/frappe-bench/apps/eo_bridge"
           ls -la "$GITHUB_WORKSPACE/frappe-bench/apps"
           cd frappe-bench
-          grep -qx eo_bridge sites/apps.txt || echo eo_bridge >> sites/apps.txt
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('sites/apps.txt')
+          apps = [a.strip() for a in p.read_text().splitlines() if a.strip()]
+          if 'eo_bridge' not in apps:
+              apps.append('eo_bridge')
+          p.write_text('\n'.join(apps) + '\n')
+          PY
+          echo "=== sites/apps.txt ==="
+          cat sites/apps.txt
 
       - name: Create site (MariaDB + Redis services)
         working-directory: frappe-bench
