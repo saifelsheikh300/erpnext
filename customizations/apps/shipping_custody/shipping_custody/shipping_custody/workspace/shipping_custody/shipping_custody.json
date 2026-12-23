@@ -140,12 +140,12 @@
  "name": "Shipping Custody",
  "number_cards": [],
  "owner": "Administrator",
- "parent_page": "",
+ "parent_page": "Stock",
  "public": 1,
  "quick_lists": [],
  "restrict_to_domain": "",
  "roles": [],
- "sequence_id": 3,
+ "sequence_id": 7.5,
  "shortcuts": [
   {
    "color": "Grey",
