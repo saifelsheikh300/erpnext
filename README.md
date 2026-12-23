@@ -55,8 +55,10 @@
 
 **النسخ الاحتياطي مش خطوة تثبيت.** بيتظبط من جوه البرنامج نفسه، والسكريبت مش بيلمسه:
 
-- **Settings ← Backup Settings**: تفعيل النسخ، والميعاد، وكل كام ساعة، وعدد النسخ المحفوظة.
+- **Tools ← Backup** (نفس صفحة Backup Settings): علّم على **Backup with files**، واختار **Backup Frequency**، و**Take Backup** لنسخة فورية.
 - **Settings ← Dropbox Settings** ثم **Allow Dropbox Access**: لو عايز نسخة على Dropbox كمان.
+
+**التفاصيل الكاملة** — مكان الملفات، واللي بيوصل Dropbox واللي مش بيوصل، وخطوات الاسترجاع والأعطال: [docs/BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md).
 
 ## الملفات في الريبو
 
@@ -77,6 +79,7 @@
 | `.devcontainer/` | تشغيل ERPNext على Codespaces: `devcontainer.json` و`setup-demo.sh` |
 | `customizations/` | كل تخصيصاتنا: تطبيقات `plex_theme` و`easyorders_bridge` وغيرها، و`install_customizations.sh`، و`doctor.sh`، و`tune-performance.sh` |
 | `integration-api.md` | دليل التكامل للمبرمج (بيظهر جوه النظام كمان) |
+| `docs/BACKUP-RESTORE.md` | النسخ الاحتياطي والاسترجاع: الظبط، مكان الملفات، الرجوع، والأعطال (بيظهر جوه النظام كمان) |
 | `api-smoke-test.sh` | اختبار سريع لواجهة ERPNext API على سايت شغال |
 | `SETUP.md` و`CHANGES.md` و`docker-compose.yml` | مراجع ونسخة Docker، مش جزء من المسار |
 
