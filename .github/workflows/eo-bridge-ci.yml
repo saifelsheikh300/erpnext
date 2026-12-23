@@ -138,11 +138,13 @@ jobs:
           fixtures -> إعدادات -> الـendpoint -> المعالجة -> التأكيدات.
           """
           import json
+          import os
           import sys
 
           import frappe
 
           SITE = "test_site"
+          SITES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frappe-bench", "sites")
           FAILS = []
           ENQUEUED = []
 
@@ -155,7 +157,7 @@ jobs:
                   FAILS.append(name)
 
           def connect():
-              frappe.init(site=SITE, sites_path="sites")
+              frappe.init(site=SITE, sites_path=SITES, site_path=os.path.join(SITES, SITE))
               frappe.connect()
               frappe.set_user("Administrator")
               # كل المعالجة بتتم بشكل متزامن في الاختبار
