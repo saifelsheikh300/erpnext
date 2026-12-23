@@ -221,11 +221,12 @@ jobs:
             local out
             out=$(bench --site $SITE execute frappe.db.get_value \
               --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>&1 | tail -1)
+            out=$(printf '%s' "$out" | sed "s/^[[:space:]]*['\"]*//; s/['\"]*[[:space:]]*$//")
             case "$out" in
-              ""|None|*Error*|*Traceback*|*Exception*|*error*)
+              None|*Error*|*Traceback*|*Exception*|*error*)
                 out=$(bench --site $SITE mariadb \
                   -e "select \`$2\` from \`tabDatabase Restore\` where name='$1';" 2>/dev/null \
-                  | sed -n '3p' | tr -d '|' | sed 's/^ *//; s/ *$//')
+                  | sed -n '3p' | sed 's/|//g; s/^ *//; s/ *$//')
                 ;;
             esac
             printf '%s' "$out"
@@ -238,17 +239,17 @@ jobs:
               --args "$1" 2>&1)
             rc=$?
             set -e
-            echo "start_restore rc=$rc"
-            echo "OUT=$out"
+            echo "start_restore rc=$rc" >&2
+            echo "OUT=$out" >&2
             echo "start_restore rc=$rc OUT=$out" >> "$GITHUB_STEP_SUMMARY"
-            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل"; exit 1; fi
+            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل" >&2; exit 1; fi
             printf '%s' "$out" | grep -oE 'DR-[0-9]+(-[0-9]+)?' | head -1
           }
           wait_status() { # $1=docname -> يطبع الحالة النهائية
             local st i
             for i in $(seq 1 60); do
               st=$(getv "$1" status || true)
-              echo "status=$st"
+              echo "status=$st" >&2
               if [ "$st" = "نجح" ] || [ "$st" = "فشل" ] || [ "$st" = "الملف غير صالح" ]; then
                 printf '%s' "$st"; return 0
               fi
@@ -264,7 +265,7 @@ jobs:
           echo "COUNT_BEFORE=$BEFORE BACKUPS_BEFORE=$BK1"
           DOC=$(start '["/private/files/not-gzip-database.sql.gz"]')
           echo "DOC=$DOC"
-          test -n "$DOC" || { echo "مفيش اسم طلب"; exit 1; }
+          case "$DOC" in DR-*) ;; *) echo "✖ مفيش اسم طلب صالح: $DOC" >&2; exit 1;; esac
           echo "=== probe get_value ===" >> "$GITHUB_STEP_SUMMARY"
           bench --site $SITE execute frappe.db.get_value \
             --args "[\"Database Restore\",\"$DOC\",\"status\"]" 2>&1 | tail -n 25 >> "$GITHUB_STEP_SUMMARY" || true
@@ -290,11 +291,12 @@ jobs:
             local out
             out=$(bench --site $SITE execute frappe.db.get_value \
               --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>&1 | tail -1)
+            out=$(printf '%s' "$out" | sed "s/^[[:space:]]*['\"]*//; s/['\"]*[[:space:]]*$//")
             case "$out" in
-              ""|None|*Error*|*Traceback*|*Exception*|*error*)
+              None|*Error*|*Traceback*|*Exception*|*error*)
                 out=$(bench --site $SITE mariadb \
                   -e "select \`$2\` from \`tabDatabase Restore\` where name='$1';" 2>/dev/null \
-                  | sed -n '3p' | tr -d '|' | sed 's/^ *//; s/ *$//')
+                  | sed -n '3p' | sed 's/|//g; s/^ *//; s/ *$//')
                 ;;
             esac
             printf '%s' "$out"
@@ -307,17 +309,17 @@ jobs:
               --args "$1" 2>&1)
             rc=$?
             set -e
-            echo "start_restore rc=$rc"
-            echo "OUT=$out"
+            echo "start_restore rc=$rc" >&2
+            echo "OUT=$out" >&2
             echo "start_restore rc=$rc OUT=$out" >> "$GITHUB_STEP_SUMMARY"
-            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل"; exit 1; fi
+            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل" >&2; exit 1; fi
             printf '%s' "$out" | grep -oE 'DR-[0-9]+(-[0-9]+)?' | head -1
           }
           wait_status() { # $1=docname -> يطبع الحالة النهائية
             local st i
             for i in $(seq 1 60); do
               st=$(getv "$1" status || true)
-              echo "status=$st"
+              echo "status=$st" >&2
               if [ "$st" = "نجح" ] || [ "$st" = "فشل" ] || [ "$st" = "الملف غير صالح" ]; then
                 printf '%s' "$st"; return 0
               fi
@@ -332,7 +334,7 @@ jobs:
           echo "COUNT_BEFORE=$BEFORE BACKUPS_BEFORE=$BK1"
           DOC=$(start '["/private/files/bad-sql-database.sql.gz"]')
           echo "DOC=$DOC"
-          test -n "$DOC" || { echo "مفيش اسم طلب"; exit 1; }
+          case "$DOC" in DR-*) ;; *) echo "✖ مفيش اسم طلب صالح: $DOC" >&2; exit 1;; esac
           ST=$(wait_status "$DOC")
           REASON=$(getv "$DOC" reason || true)
           echo "ST=$ST REASON=$REASON" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -355,11 +357,12 @@ jobs:
             local out
             out=$(bench --site $SITE execute frappe.db.get_value \
               --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>&1 | tail -1)
+            out=$(printf '%s' "$out" | sed "s/^[[:space:]]*['\"]*//; s/['\"]*[[:space:]]*$//")
             case "$out" in
-              ""|None|*Error*|*Traceback*|*Exception*|*error*)
+              None|*Error*|*Traceback*|*Exception*|*error*)
                 out=$(bench --site $SITE mariadb \
                   -e "select \`$2\` from \`tabDatabase Restore\` where name='$1';" 2>/dev/null \
-                  | sed -n '3p' | tr -d '|' | sed 's/^ *//; s/ *$//')
+                  | sed -n '3p' | sed 's/|//g; s/^ *//; s/ *$//')
                 ;;
             esac
             printf '%s' "$out"
@@ -372,17 +375,17 @@ jobs:
               --args "$1" 2>&1)
             rc=$?
             set -e
-            echo "start_restore rc=$rc"
-            echo "OUT=$out"
+            echo "start_restore rc=$rc" >&2
+            echo "OUT=$out" >&2
             echo "start_restore rc=$rc OUT=$out" >> "$GITHUB_STEP_SUMMARY"
-            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل"; exit 1; fi
+            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل" >&2; exit 1; fi
             printf '%s' "$out" | grep -oE 'DR-[0-9]+(-[0-9]+)?' | head -1
           }
           wait_status() { # $1=docname -> يطبع الحالة النهائية
             local st i
             for i in $(seq 1 60); do
               st=$(getv "$1" status || true)
-              echo "status=$st"
+              echo "status=$st" >&2
               if [ "$st" = "نجح" ] || [ "$st" = "فشل" ] || [ "$st" = "الملف غير صالح" ]; then
                 printf '%s' "$st"; return 0
               fi
@@ -400,7 +403,7 @@ jobs:
           echo "COUNT_BEFORE=$BEFORE BACKUPS_BEFORE=$BK1"
           DOC=$(start '["/private/files/good-database.sql.gz","/private/files/bad-files.tar"]')
           echo "DOC=$DOC"
-          test -n "$DOC" || { echo "مفيش اسم طلب"; exit 1; }
+          case "$DOC" in DR-*) ;; *) echo "✖ مفيش اسم طلب صالح: $DOC" >&2; exit 1;; esac
           ST=$(wait_status "$DOC")
           REASON=$(getv "$DOC" reason || true)
           echo "ST=$ST REASON=$REASON" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -423,11 +426,12 @@ jobs:
             local out
             out=$(bench --site $SITE execute frappe.db.get_value \
               --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>&1 | tail -1)
+            out=$(printf '%s' "$out" | sed "s/^[[:space:]]*['\"]*//; s/['\"]*[[:space:]]*$//")
             case "$out" in
-              ""|None|*Error*|*Traceback*|*Exception*|*error*)
+              None|*Error*|*Traceback*|*Exception*|*error*)
                 out=$(bench --site $SITE mariadb \
                   -e "select \`$2\` from \`tabDatabase Restore\` where name='$1';" 2>/dev/null \
-                  | sed -n '3p' | tr -d '|' | sed 's/^ *//; s/ *$//')
+                  | sed -n '3p' | sed 's/|//g; s/^ *//; s/ *$//')
                 ;;
             esac
             printf '%s' "$out"
@@ -440,17 +444,17 @@ jobs:
               --args "$1" 2>&1)
             rc=$?
             set -e
-            echo "start_restore rc=$rc"
-            echo "OUT=$out"
+            echo "start_restore rc=$rc" >&2
+            echo "OUT=$out" >&2
             echo "start_restore rc=$rc OUT=$out" >> "$GITHUB_STEP_SUMMARY"
-            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل"; exit 1; fi
+            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل" >&2; exit 1; fi
             printf '%s' "$out" | grep -oE 'DR-[0-9]+(-[0-9]+)?' | head -1
           }
           wait_status() { # $1=docname -> يطبع الحالة النهائية
             local st i
             for i in $(seq 1 60); do
               st=$(getv "$1" status || true)
-              echo "status=$st"
+              echo "status=$st" >&2
               if [ "$st" = "نجح" ] || [ "$st" = "فشل" ] || [ "$st" = "الملف غير صالح" ]; then
                 printf '%s' "$st"; return 0
               fi
@@ -476,12 +480,12 @@ jobs:
           test "$BEFORE" = "2" || { echo "المفروض كان فيه صنفين قبل الاسترجاع، لقيت $BEFORE"; exit 1; }
           DOC=$(start '["/private/files/test-db-database.sql.gz","/private/files/test-public-files.tar","/private/files/test-private-files.tar"]')
           echo "DOC=$DOC"
-          test -n "$DOC" || { echo "مفيش اسم طلب"; exit 1; }
+          case "$DOC" in DR-*) ;; *) echo "✖ مفيش اسم طلب صالح: $DOC" >&2; exit 1;; esac
           ST=$(wait_status "$DOC")
           echo "ST=$ST" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$ST" != "نجح" ]; then
             echo "=== اللوج ==="
-            getv "$DOC" log 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || true
+            bench --site $SITE mariadb -e "select \`log\` from \`tabDatabase Restore\` where name='$DOC'" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || true
             echo "=== worker.log ==="; tail -n 40 /tmp/worker.log || true
             exit 1
           fi
