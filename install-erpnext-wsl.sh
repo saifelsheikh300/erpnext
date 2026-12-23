@@ -7859,6 +7859,14 @@ WantedBy=multi-user.target
 UNIT_END
 }
 
+# أي Drop-In قديم (override.conf) بيغلب ملف الوحدة، فبنمسحه قبل الكتابة.
+for _dropin in erpnext.service.d erpnext-worker.service.d erpnext-scheduler.service.d erpnext-redis.service.d; do
+  if [ -d "/etc/systemd/system/$_dropin" ]; then
+    sudo rm -rf "/etc/systemd/system/$_dropin"
+    warn "اتمسح Drop-In قديم: /etc/systemd/system/$_dropin"
+  fi
+done
+unset _dropin
 write_redis_unit
 ok "وحدة redis اتكتبت (11000 و13000)"
 write_unit "$UNIT_FILE" "ERPNext web (bench serve)" "erpnext-redis.service" "erpnext-redis.service" "bench serve --port 8000" 5

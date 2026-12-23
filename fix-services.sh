@@ -67,6 +67,17 @@ printf '\n== إصلاح خدمات ERPNext ==\n'
 printf 'المستخدم: %s\n' "$RUN_USER"
 printf 'مجلد bench: %s\n\n' "$BENCH_DIR"
 
+# أي Drop-In قديم (override.conf) بيغلب ملف الوحدة الأصلي، فأي تصليح يدوي قديم هيفضل
+# بيفرض الأمر الغلط (زي bench serve --host). بنمسحه قبل ما نكتب الوحدات.
+for _dropin in erpnext.service.d erpnext-worker.service.d erpnext-scheduler.service.d erpnext-redis.service.d; do
+  if [ -d "/etc/systemd/system/$_dropin" ]; then
+    $SUDO rm -rf "/etc/systemd/system/$_dropin"
+    warn "اتمسح Drop-In قديم: /etc/systemd/system/$_dropin"
+  fi
+done
+unset _dropin
+ok "مفيش أي Drop-In قديم بيعطّل الوحدات"
+
 # redis في وحدة مستقلة: systemd بيموت أي عملية اتولدت جوه cgroup الوحدة لما تعيد تشغيلها،
 # فتشغيل redis من ExecStartPre كان بيخليه يموت بعد أول restart.
 write_redis_unit() {

@@ -107,7 +107,7 @@ curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installe
 للتأكد إن الملف نزل سليم قبل التشغيل: `sha256sum ~/install-bench-ubuntu.sh` ولازم يطلع:
 
 ```text
-750d6746889ce613b27c3dee87c1fe8afd0574dbfbe7107975a39a302dd209c4
+12f9da6133fa040159811f372bc6caa205e480febfb4dc7d999a4d460e0de39b
 ```
 
 **لو التركيب وقف في النص أو اتقطع** — الأمر ده بينزّل الملف تاني ويشغّل المثبّت لوحده (بيكمّل من المحطة اللي وقف عندها):
@@ -486,13 +486,15 @@ Found left-over process 1234 (redis-server) in control group while starting unit
 
 السبب إن redis كان بيتشغّل من جوه خدمة `erpnext` نفسها، وsystemd بيموت أي عملية اتولدت جوه الوحدة لما تعيد تشغيلها — فالريدس بيموت والموقع والـworker والـscheduler بيقفوا.
 
+**سبب تالت محتمل — Drop-In قديم:** لو حد عمل تصليح يدوي قبل كده، ممكن يكون فيه ملف `/etc/systemd/system/erpnext.service.d/override.conf` قديم. الملف ده **بيغلب** ملف الوحدة الأصلي، فحتى لو الوحدة اتكتبت صح الأمر القديم بيفضل شغال. **لو عندك override.conf قديم امسحه** — والسكربت تحت بيمسحه لوحده قبل ما يكتب الوحدات.
+
 **الحل** — أمر واحد في كونسول الأوبونتو بيصلّح الاتنين مع بعض، من غير إعادة تثبيت:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
 ```
 
-الأمر بيكتب الخدمات من الأول: `erpnext-redis` (وحدة مستقلة بتشغّل redis على `11000` و`13000` من `config/redis_queue.conf` و`config/redis_cache.conf`، ونوعها `Type=forking` فمش بتموت مع إعادة تشغيل الموقع)، وبعدها `erpnext` بـ`bench serve --port 8000` من غير `--host`، وبعدها `erpnext-worker` و`erpnext-scheduler` — والترتيب مضمون بـ`After=` و`Wants=` (redis الأول، ثم الموقع، ثم الـworker والـscheduler). وبعدها بيطبع حالة كل خدمة، ولو حاجة واقفة بيوريك آخر ٢٠ سطر لوج منها. مش بيعيد تثبيت ومش بيلمس الداتابيز، وينفع تشغله أكتر من مرة.
+الأمر بيكتب الخدمات من الأول: `erpnext-redis` (وحدة مستقلة بتشغّل redis على `11000` و`13000` من `config/redis_queue.conf` و`config/redis_cache.conf`، ونوعها `Type=forking` فمش بتموت مع إعادة تشغيل الموقع)، وبعدها `erpnext` بـ`bench serve --port 8000` من غير `--host`، وبعدها `erpnext-worker` و`erpnext-scheduler` — والترتيب مضمون بـ`After=` و`Wants=` (redis الأول، ثم الموقع، ثم الـworker والـscheduler). بيمسح الأول أي Drop-In قديم (`/etc/systemd/system/erpnext.service.d`)، وبعدها بيطبع حالة كل خدمة، ولو حاجة واقفة بيوريك آخر ٢٠ سطر لوج منها. مش بيعيد تثبيت ومش بيلمس الداتابيز، وينفع تشغله أكتر من مرة.
 
 ---
 
