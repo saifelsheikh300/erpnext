@@ -107,7 +107,7 @@ curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installe
 للتأكد إن الملف نزل سليم قبل التشغيل: `sha256sum ~/install-bench-ubuntu.sh` ولازم يطلع:
 
 ```text
-3298d64653a9089e38d7867c1d0175597d42ed29cee45f6fb43ec37c4ebfbabb
+750d6746889ce613b27c3dee87c1fe8afd0574dbfbe7107975a39a302dd209c4
 ```
 
 **لو التركيب وقف في النص أو اتقطع** — الأمر ده بينزّل الملف تاني ويشغّل المثبّت لوحده (بيكمّل من المحطة اللي وقف عندها):
@@ -467,16 +467,32 @@ Set-Content : Access to the path '...\Start Menu\Programs\Startup\ERPNext.vbs' i
 **للتأكد:** `Test-Path "$env:USERPROFILE\ERPNext.vbs"` لازم يرجع `True`، و`(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').ERPNext` لازم يرجّع مسار الملف.
 **ولو عايز تلغي التشغيل التلقائي:** `Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'ERPNext'`.
 
-### ٢٠) الريدس بيموت بعد إعادة التشغيل والموقع بيقف
+### ٢٠) الخدمة بتقع: فلاج `--host` غلط، والريدس بيموت بعد إعادة التشغيل
 
-**المشكلة:** بعد ما تعمل ريستارت للجهاز، الموقع ما بيفتحش (أو بيفتح صفحة خطأ) والـworker والـscheduler واقفين. السبب إن redis اللي على المنفذ `11000` (الطابور) و`13000` (الكاش) مش بيقوم لوحده بعد البوت، و`bench` من غيره مش شغال.
-**الحل** — أمر واحد في كونسول الأوبونتو بيصلّح كل حاجة من غير إعادة تثبيت:
+**المشكلة رقم ١ — الخدمة مش بتقوم خالص:**
+
+```text
+bench[1908]: Error: No such option '--host'. Did you mean '--port'?
+erpnext.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+```
+
+يعني أمر `bench serve --host 0.0.0.0 --port 8000` مرفوض على النسخة اللي عندك. الصح `bench serve --port 8000` — وبيسمع على كل الواجهات (`0.0.0.0`) لوحده.
+
+**المشكلة رقم ٢ — الريدس بيموت بعد إعادة التشغيل:**
+
+```text
+Found left-over process 1234 (redis-server) in control group while starting unit. Ignoring.
+```
+
+السبب إن redis كان بيتشغّل من جوه خدمة `erpnext` نفسها، وsystemd بيموت أي عملية اتولدت جوه الوحدة لما تعيد تشغيلها — فالريدس بيموت والموقع والـworker والـscheduler بيقفوا.
+
+**الحل** — أمر واحد في كونسول الأوبونتو بيصلّح الاتنين مع بعض، من غير إعادة تثبيت:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
 ```
 
-الأمر بيكتب الخدمات التلاتة (`erpnext` + `erpnext-worker` + `erpnext-scheduler`) بنفس نسخة المثبّت الجديد، وكل واحدة فيهم بتشغّل redis على `11000` و`13000` قبل ما تقوم — فالمشكلة مش بترجع تاني بعد الريستارت. وبعدها بيطبع حالة كل خدمة، ولو حاجة واقفة بيوريك آخر ٢٠ سطر لوج منها. مش بيعيد تثبيت ومش بيلمس الداتابيز، وينفع تشغله أكتر من مرة.
+الأمر بيكتب الخدمات من الأول: `erpnext-redis` (وحدة مستقلة بتشغّل redis على `11000` و`13000` من `config/redis_queue.conf` و`config/redis_cache.conf`، ونوعها `Type=forking` فمش بتموت مع إعادة تشغيل الموقع)، وبعدها `erpnext` بـ`bench serve --port 8000` من غير `--host`، وبعدها `erpnext-worker` و`erpnext-scheduler` — والترتيب مضمون بـ`After=` و`Wants=` (redis الأول، ثم الموقع، ثم الـworker والـscheduler). وبعدها بيطبع حالة كل خدمة، ولو حاجة واقفة بيوريك آخر ٢٠ سطر لوج منها. مش بيعيد تثبيت ومش بيلمس الداتابيز، وينفع تشغله أكتر من مرة.
 
 ---
 

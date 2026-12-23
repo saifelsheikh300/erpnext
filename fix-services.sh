@@ -5,9 +5,10 @@
 #   curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
 #
 # بيعمل إيه:
-#   - بيكتب تاني الوحدات التلاتة: erpnext (bench serve) + erpnext-worker + erpnext-scheduler.
-#   - كل وحدة بتشغّل redis على 11000 و13000 قبل ما تقوم، فمش بيرجع يموت بعد إعادة التشغيل.
-#   - daemon-reload ثم enable --now للتلاتة، وبعدها بيطبع حالة كل واحدة.
+#   - بيكتب الوحدات الأربعة: erpnext-redis (redis 11000 و13000) → erpnext (bench serve) → erpnext-worker وerpnext-scheduler.
+#   - bench serve --port 8000 من غير --host (النسخ الجديدة من bench مفيهاش الخيار ده وبتسمع على 0.0.0.0 لوحدها).
+#   - redis في وحدة مستقلة Type=forking، فمش بيموت لما erpnext تعيد التشغيل.
+#   - daemon-reload ثم enable --now بالترتيب، وبعدها بيطبع حالة كل وحدة.
 #
 # مش بيعيد تثبيت أي حاجة، ومش بيلمس الداتابيز ولا الموقع ولا التخصيصات.
 # آمن لو اتشغل أكتر من مرة: بيكتب نفس الملفات ونفس المحتوى كل مرة.
@@ -57,22 +58,44 @@ fi
 BENCH_PATH="$NODE_BIN:$BENCH_BIN:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 BENCH_PATH="${BENCH_PATH#:}"
 
-# redis على 11000 (queue) و13000 (cache) — نفس سطر المثبت بالحرف
-REDIS_BOOT='/bin/bash -lc "redis-cli -p 11000 ping >/dev/null 2>&1 || redis-server --port 11000 --daemonize yes; redis-cli -p 13000 ping >/dev/null 2>&1 || redis-server --port 13000 --daemonize yes"'
-
 UNIT_FILE="/etc/systemd/system/erpnext.service"
 WORKER_UNIT="/etc/systemd/system/erpnext-worker.service"
 SCHED_UNIT="/etc/systemd/system/erpnext-scheduler.service"
+REDIS_UNIT="/etc/systemd/system/erpnext-redis.service"
 
 printf '\n== إصلاح خدمات ERPNext ==\n'
 printf 'المستخدم: %s\n' "$RUN_USER"
 printf 'مجلد bench: %s\n\n' "$BENCH_DIR"
 
-write_unit() { # $1=file $2=description $3=extra After= $4=command $5=RestartSec
+# redis في وحدة مستقلة: systemd بيموت أي عملية اتولدت جوه cgroup الوحدة لما تعيد تشغيلها،
+# فتشغيل redis من ExecStartPre كان بيخليه يموت بعد أول restart.
+write_redis_unit() {
+  $SUDO tee "$REDIS_UNIT" >/dev/null <<REDIS_UNIT_END
+[Unit]
+Description=ERPNext redis (queue 11000 + cache 13000)
+After=network.target
+
+[Service]
+Type=forking
+RemainAfterExit=yes
+User=$RUN_USER
+Environment=HOME=$RUN_HOME
+Environment=PATH=$BENCH_PATH
+WorkingDirectory=$BENCH_DIR
+ExecStart=/bin/bash -lc "redis-cli -p 11000 ping >/dev/null 2>&1 || redis-server config/redis_queue.conf --daemonize yes; redis-cli -p 13000 ping >/dev/null 2>&1 || redis-server config/redis_cache.conf --daemonize yes"
+ExecStop=/bin/bash -lc "redis-cli -p 11000 shutdown nosave || true; redis-cli -p 13000 shutdown nosave || true"
+
+[Install]
+WantedBy=multi-user.target
+REDIS_UNIT_END
+}
+
+write_unit() { # $1=file $2=description $3=extra After= $4=extra Wants= $5=command $6=RestartSec
   $SUDO tee "$1" >/dev/null <<UNIT_END
 [Unit]
 Description=$2
-After=network.target mariadb.service redis-server.service $3
+After=network.target mariadb.service $3
+Wants=$4
 
 [Service]
 Type=simple
@@ -80,33 +103,36 @@ User=$RUN_USER
 Environment=HOME=$RUN_HOME
 Environment=PATH=$BENCH_PATH
 WorkingDirectory=$BENCH_DIR
-ExecStartPre=$REDIS_BOOT
-ExecStart=/bin/bash -lc "exec $4"
+ExecStart=/bin/bash -lc "exec $5"
 Restart=always
-RestartSec=$5
+RestartSec=$6
 
 [Install]
 WantedBy=multi-user.target
 UNIT_END
 }
 
-write_unit "$UNIT_FILE"  "ERPNext web (bench serve)"         ""                "bench serve --host 0.0.0.0 --port 8000"              5
-write_unit "$WORKER_UNIT" "ERPNext worker (bench worker)"    "erpnext.service" "bench worker --queue short,default,long"              10
-write_unit "$SCHED_UNIT"  "ERPNext scheduler (bench schedule)" "erpnext.service" "bench schedule"                                     10
+write_redis_unit
+ok "وحدة redis اتكتبت (11000 و13000)"
+write_unit "$UNIT_FILE"  "ERPNext web (bench serve)"           "erpnext-redis.service"                    "erpnext-redis.service"                    "bench serve --port 8000"               5
+write_unit "$WORKER_UNIT" "ERPNext worker (bench worker)"      "erpnext.service erpnext-redis.service"    "erpnext.service erpnext-redis.service"    "bench worker --queue short,default,long" 10
+write_unit "$SCHED_UNIT"  "ERPNext scheduler (bench schedule)" "erpnext.service erpnext-redis.service"    "erpnext.service erpnext-redis.service"    "bench schedule"                         10
 ok "الوحدات التلاتة اتكتبت: erpnext + erpnext-worker + erpnext-scheduler"
 
 $SUDO systemctl daemon-reload
+$SUDO systemctl enable --now erpnext-redis >/dev/null 2>&1
+sleep 2
 $SUDO systemctl enable --now erpnext erpnext-worker erpnext-scheduler >/dev/null 2>&1
-# لو الوحدة كانت شغالة بالفعل، enable --now مش بيعيد تشغيلها؛ بنعمل restart عشان يقرأ الملف الجديد
-$SUDO systemctl restart erpnext erpnext-worker erpnext-scheduler
-ok "الوحدات اتفعّلت واتعملها restart"
+# لو الوحدة كانت شغالة بالفعل، enable --now مش بيعيد تشغيلها؛ بنعمل restart عشان تقرا الملف الجديد
+$SUDO systemctl restart erpnext-redis erpnext erpnext-worker erpnext-scheduler
+ok "الوحدات اتفعّلت واتعملها restart بالترتيب: redis ← الموقع ← worker/scheduler"
 
 printf '\nمستني ٢٥ ثانية لحد ما يقوموا...\n'
 sleep 25
 
 # ------------------------------------------------------------------ الحالة
 FAILED=""
-for unit in erpnext erpnext-worker erpnext-scheduler; do
+for unit in erpnext-redis erpnext erpnext-worker erpnext-scheduler; do
   if $SUDO systemctl is-active --quiet "$unit"; then
     ok "$unit شغالة (active)"
   else
@@ -139,7 +165,7 @@ if [ -n "$FAILED" ]; then
   printf '\n== آخر ٢٠ سطر لوج لكل وحدة مش شغالة ==\n'
   for unit in $FAILED; do
     case "$unit" in
-      erpnext|erpnext-worker|erpnext-scheduler)
+      erpnext-redis|erpnext|erpnext-worker|erpnext-scheduler)
         printf '\n--- %s ---\n' "$unit"
         $SUDO journalctl -u "$unit" -n 20 --no-pager 2>/dev/null || warn "مفيش لوج لـ$unit"
         ;;
@@ -149,4 +175,4 @@ if [ -n "$FAILED" ]; then
   exit 1
 fi
 
-printf '\nخلص: الخدمات التلاتة شغالة والموقع بيرد على 8000. جرّب تفتح الموقع من المتصفح.\n'
+printf '\nخلص: الوحدات الأربعة شغالة والموقع بيرد على 8000. جرّب تفتح الموقع من المتصفح.\n'

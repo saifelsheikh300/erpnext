@@ -24,13 +24,13 @@
 curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh
 ```
 
-**المفروض يحصل بعده:** مفيش أي رسالة، والملف حجمه **585,883 بايت**. للتأكد:
+**المفروض يحصل بعده:** مفيش أي رسالة، والملف حجمه **586,252 بايت**. للتأكد:
 
 ```bash
 sha256sum ~/install-bench-ubuntu.sh
 ```
 
-لازم يطلع `3298d64653a9089e38d7867c1d0175597d42ed29cee45f6fb43ec37c4ebfbabb`.
+لازم يطلع `750d6746889ce613b27c3dee87c1fe8afd0574dbfbe7107975a39a302dd209c4`.
 
 > اللينك **عام** — مش محتاج تسجيل دخول على GitHub. الملف جوّاه كل التخصيصات، فمش محتاج تنزّل الـZIP بتاع الريبو.
 
@@ -164,12 +164,12 @@ bash ~/install-bench-ubuntu.sh
 
 لو وقف تاني في نفس المرحلة، الخطوات اليدوية كلها في [manual.md](manual.md)، بنفس ترقيم المراحل، وشغالة على لينكس زي ما هي.
 
-**الموقع كان شغال ووقف بعد ريستارت، أو الخدمات (`erpnext` / `erpnext-worker` / `erpnext-scheduler`) مش قايمة، أو redis على `11000`/`13000` مش شغال** — أمر واحد بيصلّح الخدمات من غير إعادة تثبيت:
+**الخدمة بتقع (رسالة `No such option '--host'`)، أو الموقع وقف بعد ريستارت، أو الخدمات (`erpnext` / `erpnext-worker` / `erpnext-scheduler`) مش قايمة، أو redis على `11000`/`13000` مش شغال** — أمر واحد بيصلّح كل ده من غير إعادة تثبيت:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
 ```
 
-بيكتب الخدمات التلاتة تاني بنفس نسخة المثبّت الجديد (وكل واحدة بتشغّل redis قبل ما تقوم)، ويعمل `daemon-reload` و`enable --now`، ويطبع حالة كل خدمة وآخر ٢٠ سطر لوج لأي واحدة واقفة. آمن لو اتشغل أكتر من مرة، ومش بيلمس الداتابيز.
+بيكتب الخدمات تاني بنفس نسخة المثبّت الجديد: `erpnext-redis` (redis مستقل على `11000` و`13000`، `Type=forking` فمش بيموت مع إعادة تشغيل الموقع)، ثم `erpnext` بـ`bench serve --port 8000` من غير `--host`، ثم `erpnext-worker` و`erpnext-scheduler` بترتيب مضمون بـ`After=` و`Wants=`. ويعمل `daemon-reload` و`enable --now`، ويطبع حالة كل خدمة وآخر ٢٠ سطر لوج لأي واحدة واقفة. آمن لو اتشغل أكتر من مرة، ومش بيلمس الداتابيز.
 
 **إزاي تعرف إن المحطة دي نجحت:** صفحة الدخول بتفتح على `http://localhost:8000`، و`cd ~/frappe/frappe-bench && bench --site site1.local list-apps` بيرجع `frappe` و`erpnext` و`easyorders_bridge`.

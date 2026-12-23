@@ -7809,17 +7809,40 @@ fi
 UNIT_FILE="/etc/systemd/system/erpnext.service"
 WORKER_UNIT="/etc/systemd/system/erpnext-worker.service"
 SCHED_UNIT="/etc/systemd/system/erpnext-scheduler.service"
+REDIS_UNIT="/etc/systemd/system/erpnext-redis.service"
 NODE_BIN="$(dirname "$(command -v node)")"
 BENCH_PATH="$NODE_BIN:$BENCH_BIN:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-# bench بيعتمد على redis على 11000 (queue) و13000 (cache). من غير bench start مفيش حاجة
-# بتشغّلهم، فبنشغّلهم قبل الخدمة (daemonize عشان يفضلوا شغالين بين الـrestarts).
-REDIS_BOOT='/bin/bash -lc "redis-cli -p 11000 ping >/dev/null 2>&1 || redis-server --port 11000 --daemonize yes; redis-cli -p 13000 ping >/dev/null 2>&1 || redis-server --port 13000 --daemonize yes"'
+# redis في وحدة مستقلة: systemd بيموت أي عملية اتولدت جوه cgroup الوحدة لما تعيد تشغيلها،
+# فتشغيل redis من ExecStartPre كان بيخليه يموت بعد أول restart. الوحدة دي بتشغّله من
+# config/redis_queue.conf (11000) وconfig/redis_cache.conf (13000) وبيفضل شغال بعد الريستارت.
+# وbench serve هنا من غير --host: النسخ الجديدة من bench مفيهاش الخيار ده وبتسمع على 0.0.0.0 لوحدها.
+write_redis_unit() {
+  sudo tee "$REDIS_UNIT" >/dev/null <<REDIS_UNIT_END
+[Unit]
+Description=ERPNext redis (queue 11000 + cache 13000)
+After=network.target
 
-write_unit() { # $1=file $2=description $3=extra After= $4=command $5=RestartSec
+[Service]
+Type=forking
+RemainAfterExit=yes
+User=$USER
+Environment=HOME=$HOME
+Environment=PATH=$BENCH_PATH
+WorkingDirectory=$BENCH_DIR
+ExecStart=/bin/bash -lc "redis-cli -p 11000 ping >/dev/null 2>&1 || redis-server config/redis_queue.conf --daemonize yes; redis-cli -p 13000 ping >/dev/null 2>&1 || redis-server config/redis_cache.conf --daemonize yes"
+ExecStop=/bin/bash -lc "redis-cli -p 11000 shutdown nosave || true; redis-cli -p 13000 shutdown nosave || true"
+
+[Install]
+WantedBy=multi-user.target
+REDIS_UNIT_END
+}
+
+write_unit() { # $1=file $2=description $3=extra After= $4=extra Wants= $5=command $6=RestartSec
   sudo tee "$1" >/dev/null <<UNIT_END
 [Unit]
 Description=$2
-After=network.target mariadb.service redis-server.service $3
+After=network.target mariadb.service $3
+Wants=$4
 
 [Service]
 Type=simple
@@ -7827,38 +7850,35 @@ User=$USER
 Environment=HOME=$HOME
 Environment=PATH=$BENCH_PATH
 WorkingDirectory=$BENCH_DIR
-ExecStartPre=$REDIS_BOOT
-ExecStart=/bin/bash -lc "exec $4"
+ExecStart=/bin/bash -lc "exec $5"
 Restart=always
-RestartSec=$5
+RestartSec=$6
 
 [Install]
 WantedBy=multi-user.target
 UNIT_END
 }
 
-if [ -f "$UNIT_FILE" ] && grep -q "$BENCH_DIR" "$UNIT_FILE" && ! grep -q 'bench start' "$UNIT_FILE"; then
-  ok "ملف خدمة الويب موجود بالفعل (bench serve)"
-else
-  write_unit "$UNIT_FILE" "ERPNext web (bench serve)" "" "bench serve --host 0.0.0.0 --port 8000" 5
-  ok "خدمة الويب اتكتبت: bench serve على 0.0.0.0:8000 (بدل bench start)"
-fi
-write_unit "$WORKER_UNIT" "ERPNext worker (bench worker)" "erpnext.service" "bench worker --queue short,default,long" 10
+write_redis_unit
+ok "وحدة redis اتكتبت (11000 و13000)"
+write_unit "$UNIT_FILE" "ERPNext web (bench serve)" "erpnext-redis.service" "erpnext-redis.service" "bench serve --port 8000" 5
+ok "خدمة الويب اتكتبت: bench serve --port 8000 (بدل bench start)"
+write_unit "$WORKER_UNIT" "ERPNext worker (bench worker)" "erpnext.service erpnext-redis.service" "erpnext.service erpnext-redis.service" "bench worker --queue short,default,long" 10
 ok "خدمة الـworker اتكتبت"
-write_unit "$SCHED_UNIT" "ERPNext scheduler (bench schedule)" "erpnext.service" "bench schedule" 10
+write_unit "$SCHED_UNIT" "ERPNext scheduler (bench schedule)" "erpnext.service erpnext-redis.service" "erpnext.service erpnext-redis.service" "bench schedule" 10
 ok "خدمة الـscheduler اتكتبت"
 
 sudo systemctl daemon-reload
 SERVICE_START_TIME="$(date --iso-8601=seconds)"
+sudo systemctl enable --now erpnext-redis
+sleep 2
 sudo systemctl enable --now erpnext erpnext-worker erpnext-scheduler
 sleep 30
-if sudo systemctl is-active --quiet erpnext; then
-  ok "خدمة الويب active بعد 30 ثانية"
+if sudo systemctl is-active --quiet erpnext-redis; then
+  ok "خدمة redis شغالة (11000 و13000)"
 else
-  warn "خدمة الويب مش active بعد 30 ثانية. السبب المحتمل: Redis قديم على 11000 أو 13000، أو خطأ في MariaDB/bench؛ هكمل فحص الموقع وأعرض اللوج لو لسه فيه مشكلة."
+  warn "خدمة redis مش شغالة: sudo journalctl -u erpnext-redis -n 30 --no-pager"
 fi
-if sudo systemctl is-active --quiet erpnext-worker; then ok "خدمة الـworker شغالة"; else warn "خدمة الـworker مش شغالة: sudo journalctl -u erpnext-worker -n 30 --no-pager"; fi
-if sudo systemctl is-active --quiet erpnext-scheduler; then ok "خدمة الـscheduler شغالة"; else warn "خدمة الـscheduler مش شغالة: sudo journalctl -u erpnext-scheduler -n 30 --no-pager"; fi
 
 
 # ملف التشغيل مع ويندوز (يفتح WSL مخفي عند تسجيل الدخول)
