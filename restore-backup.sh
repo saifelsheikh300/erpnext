@@ -169,13 +169,49 @@ RESTORE_ARGS=(--site "$SITE" restore "$DB_FILE" --force)
 [ -n "$FILES_TAR" ] && RESTORE_ARGS+=(--with-public-files "$FILES_TAR")
 [ -n "$PRIV_TAR" ] && RESTORE_ARGS+=(--with-private-files "$PRIV_TAR")
 
+# bench بيسأل على باسورد root بتاع MariaDB وهو بيرجّع. الباسورد ده متخزّن في
+# sites/common_site_config.json، فبنمرّره بدل ما نسيب bench يستنى إدخال من الترمينال.
+ROOT_PW=""
+if [ -f "$BENCH_DIR/sites/common_site_config.json" ]; then
+  ROOT_PW="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('root_password','') or '')" "$BENCH_DIR/sites/common_site_config.json" 2>/dev/null || true)"
+fi
+if [ -n "$ROOT_PW" ]; then
+  printf 'باسورد root: موجود في common_site_config.json (هيتمرّر لـbench)\n'
+else
+  warn "مفيش باسورد root متخزّن؛ هجرّب من غيره، ولو bench سأل هيفشل."
+fi
+
+run_restore() { # $1 = اسم الفلاج (اختياري) $2 = الباسورد
+  local extra=()
+  if [ -n "${1:-}" ]; then extra=("$1" "$2"); fi
+  bench "${RESTORE_ARGS[@]}" "${extra[@]}" </dev/null 2>&1
+}
+
 printf '\nالأمر اللي هيتنفّذ:\n  bench %s\n\n' "${RESTORE_ARGS[*]}"
-if ! bench "${RESTORE_ARGS[@]}" </dev/null; then
-  printf '\nالاسترجاع فشل. دي رسالة bench كاملة فوق زي ما هي.\n' >&2
+RESTORE_OUT=""
+RESTORE_OK=0
+if [ -n "$ROOT_PW" ]; then
+  for FLAG in --mariadb-root-password --root-password; do
+    RESTORE_OUT="$(run_restore "$FLAG" "$ROOT_PW")"
+    if [ $? -eq 0 ]; then RESTORE_OK=1; break; fi
+    printf '%s\n' "$RESTORE_OUT"
+    if printf '%s' "$RESTORE_OUT" | grep -qi "No such option"; then
+      warn "bench مش بيعرف $FLAG، هجرّب فلاج تاني."
+      continue
+    fi
+    break
+  done
+else
+  RESTORE_OUT="$(run_restore)"
+  [ $? -eq 0 ] && RESTORE_OK=1
+fi
+
+if [ "$RESTORE_OK" != "1" ]; then
+  printf '\nالاسترجاع فشل. دي رسالة bench كاملة زي ما هي:\n%s\n' "$RESTORE_OUT" >&2
   printf 'اتأكد إن الملف سليم (gzip -t)، وإن MariaDB شغالة: sudo systemctl status mariadb --no-pager\n' >&2
-  printf 'ولو bench رفض فلاج، ابعت الرسالة اللي فوق زي ما هي.\n' >&2
   exit 1
 fi
+printf '%s\n' "$RESTORE_OUT" | tail -5
 ok "الداتابيز اترجعت"
 
 printf '\nبشتغل migrate...\n'
