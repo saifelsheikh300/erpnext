@@ -138,13 +138,11 @@ jobs:
           fixtures -> إعدادات -> الـendpoint -> المعالجة -> التأكيدات.
           """
           import json
-          import os
           import sys
 
           import frappe
 
           SITE = "test_site"
-          SITES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frappe-bench", "sites")
           FAILS = []
           ENQUEUED = []
 
@@ -157,7 +155,7 @@ jobs:
                   FAILS.append(name)
 
           def connect():
-              frappe.init(site=SITE, sites_path=SITES, site_path=os.path.join(SITES, SITE))
+              frappe.init(site=SITE, sites_path="sites")
               frappe.connect()
               frappe.set_user("Administrator")
               # كل المعالجة بتتم بشكل متزامن في الاختبار
@@ -665,7 +663,8 @@ jobs:
       - name: Run tests
         working-directory: frappe-bench
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/logs"   # frappe.logger بيكتب ../logs/database.log بالنسبة لـcwd
+          # frappe.logger بيكتب ../logs و<site>/logs بالنسبة لمجلد الشغل
+          mkdir -p "$GITHUB_WORKSPACE/logs" "$SITE/logs"
           env/bin/python "$GITHUB_WORKSPACE/eo_tests.py" 2>&1 | tee /tmp/eo_tests.log
           test "${PIPESTATUS[0]}" -eq 0
 
