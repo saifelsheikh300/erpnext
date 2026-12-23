@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'restore-backup.sh'
+      - 'restore-app/**'
       - ".github/workflows/restore-test.yml"
   workflow_dispatch:
 
@@ -165,6 +166,124 @@ jobs:
         run: |
           cd "$GITHUB_WORKSPACE"
           bash restore-backup.sh
+
+      - name: ثبّت restore-app
+        run: |
+          set -e
+          cd "$HOME/frappe/frappe-bench"
+          rm -rf /tmp/apps && mkdir -p /tmp/apps
+          cp -r "$GITHUB_WORKSPACE/restore-app" /tmp/apps/restore_app
+          ( cd /tmp/apps/restore_app && git init -q && git add -A \
+            && git -c user.email=ci@example.com -c user.name=ci commit -qm init )
+          if ! bench get-app /tmp/apps/restore_app; then
+            echo "get-app فشل، بجرّب تركيب يدوي"
+            rm -rf apps/restore_app
+            cp -r /tmp/apps/restore_app apps/restore_app
+            grep -qx restore_app sites/apps.txt || echo restore_app >> sites/apps.txt
+            env/bin/pip install -e apps/restore_app
+          fi
+          bench --site site1.local install-app restore_app
+          bench --site site1.local execute frappe.db.exists --args '["DocType", "Database Restore"]'
+          bench --site site1.local execute frappe.db.exists --args '["Workspace", "النسخ الاحتياطية"]'
+          bench --site site1.local execute frappe.db.exists --args '["Page", "backups"]'
+
+      - name: شغّل السايت واعمل نسخة للاختبار
+        run: |
+          set -e
+          cd "$HOME/frappe/frappe-bench"
+          bench set-config -g root_password root
+          bench --site site1.local backup --with-files
+          nohup bench serve --port 8000 > /tmp/serve.log 2>&1 &
+          nohup bench worker --queue long > /tmp/worker.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8000/api/method/ping; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/api/method/ping
+          echo
+          echo "SITE_UP"
+          sleep 5
+          tail -n 10 /tmp/worker.log || true
+
+      - name: اختبار الاسترجاع من الفورم (نجاح)
+        run: |
+          set -e
+          cd "$HOME/frappe/frappe-bench"
+          BKDIR=sites/site1.local/private/backups
+          BK=$(ls -t $BKDIR/*-database.sql.gz | head -1)
+          PUB=$(ls -t $BKDIR/*-files.tar | grep -v private-files | head -1)
+          PRIV=$(ls -t $BKDIR/*-private-files.tar | head -1)
+          echo "DB=$BK"; echo "PUB=$PUB"; echo "PRIV=$PRIV"
+          curl -fsS -c /tmp/c.txt -X POST -d 'usr=Administrator&pwd=admin' http://127.0.0.1:8000/api/method/login > /dev/null
+          up() { curl -fsS -b /tmp/c.txt -F "file=@$1" -F "is_private=1" http://127.0.0.1:8000/api/method/upload_file | jq -r '.message.file_url'; }
+          DB_URL=$(up "$BK"); PUB_URL=$(up "$PUB"); PRIV_URL=$(up "$PRIV")
+          echo "URLS=$DB_URL | $PUB_URL | $PRIV_URL"
+          BODY=$(jq -nc --arg d "$DB_URL" --arg p "$PUB_URL" --arg q "$PRIV_URL" \
+            '{doctype:"Database Restore",database_file:$d,public_files:$p,private_files:$q}')
+          DOC=$(curl -fsS -b /tmp/c.txt -X POST -H 'Content-Type: application/json' -d "$BODY" \
+            http://127.0.0.1:8000/api/resource/Database%20Restore | jq -r '.data.name')
+          echo "DOC=$DOC"
+          test -n "$DOC" -a "$DOC" != "null" || { echo "مقدرتش أعمل الطلب"; exit 1; }
+          bench --site site1.local execute frappe.db.sql \
+            --args '["delete from tabItem where item_code in (%s,%s,%s)", ["CI-ITEM-3","CI-ITEM-4","CI-ITEM-5"]]' > /dev/null
+          bench --site site1.local execute frappe.db.commit > /dev/null
+          BEFORE=$(bench --site site1.local execute frappe.db.count --args '["Item"]' | tr -dc '0-9')
+          echo "COUNT_BEFORE_RESTORE=$BEFORE"
+          test "$BEFORE" = "2" || { echo "المفروض كان فيه صنفين قبل الاسترجاع، لقيت $BEFORE"; exit 1; }
+          curl -fsS -b /tmp/c.txt -X POST -d "docname=$DOC" \
+            http://127.0.0.1:8000/api/method/restore_app.restore_app.doctype.database_restore.database_restore.enqueue_restore
+          echo
+          ST=""
+          for i in $(seq 1 120); do
+            ST=$(curl -fsS -b /tmp/c.txt "http://127.0.0.1:8000/api/resource/Database%20Restore/$DOC" | jq -r '.data.status // "?"')
+            echo "status=$ST"
+            if [ "$ST" = "نجح" ] || [ "$ST" = "فشل" ]; then break; fi
+            sleep 5
+          done
+          if [ "$ST" != "نجح" ]; then
+            echo "=== اللوج ==="
+            curl -fsS -b /tmp/c.txt "http://127.0.0.1:8000/api/resource/Database%20Restore/$DOC" | jq -r '.data.log'
+            echo "=== worker ==="; tail -n 40 /tmp/worker.log || true
+            exit 1
+          fi
+          COUNT=$(bench --site site1.local execute frappe.db.count --args '["Item"]' | tr -dc '0-9')
+          echo "COUNT_AFTER_UI_RESTORE=$COUNT"
+          test "$COUNT" = "5" || { echo "الأصناف مش 5 بعد الاسترجاع"; exit 1; }
+
+      - name: اختبار الفشل (ملف تالف)
+        run: |
+          set -e
+          cd "$HOME/frappe/frappe-bench"
+          printf 'this is not a valid sql dump\n' | gzip > /tmp/bad-database.sql.gz
+          curl -fsS -c /tmp/c2.txt -X POST -d 'usr=Administrator&pwd=admin' http://127.0.0.1:8000/api/method/login > /dev/null
+          BAD_URL=$(curl -fsS -b /tmp/c2.txt -F "file=@/tmp/bad-database.sql.gz" -F "is_private=1" \
+            http://127.0.0.1:8000/api/method/upload_file | jq -r '.message.file_url')
+          echo "BAD_URL=$BAD_URL"
+          BODY2=$(jq -nc --arg d "$BAD_URL" '{doctype:"Database Restore",database_file:$d}')
+          DOC2=$(curl -fsS -b /tmp/c2.txt -X POST -H 'Content-Type: application/json' -d "$BODY2" \
+            http://127.0.0.1:8000/api/resource/Database%20Restore | jq -r '.data.name')
+          echo "DOC2=$DOC2"
+          curl -fsS -b /tmp/c2.txt -X POST -d "docname=$DOC2" \
+            http://127.0.0.1:8000/api/method/restore_app.restore_app.doctype.database_restore.database_restore.enqueue_restore
+          echo
+          ST=""
+          for i in $(seq 1 120); do
+            ST=$(curl -fsS -b /tmp/c2.txt "http://127.0.0.1:8000/api/resource/Database%20Restore/$DOC2" | jq -r '.data.status // "?"')
+            echo "status=$ST"
+            if [ "$ST" = "نجح" ] || [ "$ST" = "فشل" ]; then break; fi
+            sleep 5
+          done
+          LOG=$(curl -fsS -b /tmp/c2.txt "http://127.0.0.1:8000/api/resource/Database%20Restore/$DOC2" | jq -r '.data.log')
+          echo "$LOG" | tail -n 30
+          test "$ST" = "فشل" || { echo "المفروض الحالة تبقى فشل"; exit 1; }
+          echo "$LOG" | grep -q "نسخة الأمان اترجعت" || { echo "مفيش رجوع لنسخة الأمان في اللوج"; exit 1; }
+          COUNT=$(bench --site site1.local execute frappe.db.count --args '["Item"]' | tr -dc '0-9')
+          echo "COUNT_AFTER_FAILED_RESTORE=$COUNT"
+          test "$COUNT" = "5" || { echo "الموقع مش رجع لحالته بعد الفشل"; exit 1; }
+          curl -fsS -o /dev/null -w 'site http %{http_code}\n' http://127.0.0.1:8000/api/method/ping
+          curl -fsS http://127.0.0.1:8000/api/method/ping
+          echo
+          echo "SITE_STILL_UP"
 
       - name: تأكيد إن الأصناف الخمسة رجعت
         run: |
