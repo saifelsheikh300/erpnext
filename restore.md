@@ -88,3 +88,5 @@ wget -O ~/backups/backup.sql.gz "<لينك التحميل>"
 لو معاك ملف الداتابيز بس، السكربت هيشتغل عادي بس المرفقات مش هترجع.
 
 **اتجرب فعلًا:** على أوبونتو ٢٤ في CI (GitHub Actions): سايت حقيقي، ٥ أصناف، نسخة احتياطية، سايت فاضي، استرجاع بالسكربت ده، والأصناف الخمسة رجعت. [شوف الـrun](https://github.com/saifelsheikh300/erpnext/actions/runs/51423144850).
+
+**عايز دوسة واحدة من ويندوز؟** فيه ملف جاهز: [restore-click/README.md](restore-click/README.md).
