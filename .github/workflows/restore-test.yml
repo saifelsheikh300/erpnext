@@ -218,13 +218,16 @@ jobs:
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           cat > /tmp/getv.py <<'PY'
+          import os
           import sys
 
           import frappe
 
 
           def main():
-              frappe.init(site="site1.local", sites_path="sites")
+              sites = os.path.join(os.getcwd(), "sites")
+              frappe.init(site="site1.local", sites_path=sites,
+                          site_path=os.path.join(sites, "site1.local"))
               frappe.connect()
               v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
               out = "" if v is None else str(v)
@@ -308,13 +311,16 @@ jobs:
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           cat > /tmp/getv.py <<'PY'
+          import os
           import sys
 
           import frappe
 
 
           def main():
-              frappe.init(site="site1.local", sites_path="sites")
+              sites = os.path.join(os.getcwd(), "sites")
+              frappe.init(site="site1.local", sites_path=sites,
+                          site_path=os.path.join(sites, "site1.local"))
               frappe.connect()
               v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
               out = "" if v is None else str(v)
@@ -392,13 +398,16 @@ jobs:
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           cat > /tmp/getv.py <<'PY'
+          import os
           import sys
 
           import frappe
 
 
           def main():
-              frappe.init(site="site1.local", sites_path="sites")
+              sites = os.path.join(os.getcwd(), "sites")
+              frappe.init(site="site1.local", sites_path=sites,
+                          site_path=os.path.join(sites, "site1.local"))
               frappe.connect()
               v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
               out = "" if v is None else str(v)
@@ -479,13 +488,16 @@ jobs:
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           cat > /tmp/getv.py <<'PY'
+          import os
           import sys
 
           import frappe
 
 
           def main():
-              frappe.init(site="site1.local", sites_path="sites")
+              sites = os.path.join(os.getcwd(), "sites")
+              frappe.init(site="site1.local", sites_path=sites,
+                          site_path=os.path.join(sites, "site1.local"))
               frappe.connect()
               v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
               out = "" if v is None else str(v)
