@@ -224,7 +224,7 @@ jobs:
 
 
           def main():
-              frappe.init(site="site1.local", sites_path="sites")
+              frappe.init(site="site1.local", sites_path=".")
               frappe.connect()
               v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
               out = "" if v is None else str(v)
@@ -241,10 +241,10 @@ jobs:
               sys.stdout.buffer.write(b"@@V@@")
               sys.stdout.buffer.flush()
           PY
-          mkdir -p "$HOME/frappe/logs" "sites/site1.local/logs"   # frappe.logger بيكتب ../logs و<site>/logs بالنسبة لـcwd
+          mkdir -p "$HOME/frappe/frappe-bench/logs" "sites/site1.local/logs"
           getv() { # $1=docname $2=field
             local o
-            o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
+            o=$(cd sites && ../env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
             o=${o##*@@V@@}
             if [ -z "$o" ]; then tail -n 5 /tmp/getv.err >&2; fi
             printf '%s' "$o"
@@ -285,7 +285,7 @@ jobs:
           echo "DOC=$DOC"
           case "$DOC" in DR-*) ;; *) echo "✖ مفيش اسم طلب صالح: $DOC" >&2; exit 1;; esac
           echo "=== probe getv ===" >> "$GITHUB_STEP_SUMMARY"
-          env/bin/python /tmp/getv.py "$DOC" status >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+          ( cd sites && ../env/bin/python /tmp/getv.py "$DOC" status ) >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "=== probe getv stderr ===" >> "$GITHUB_STEP_SUMMARY"
           tail -n 8 /tmp/getv.err >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
@@ -314,7 +314,7 @@ jobs:
 
 
           def main():
-              frappe.init(site="site1.local", sites_path="sites")
+              frappe.init(site="site1.local", sites_path=".")
               frappe.connect()
               v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
               out = "" if v is None else str(v)
@@ -331,10 +331,10 @@ jobs:
               sys.stdout.buffer.write(b"@@V@@")
               sys.stdout.buffer.flush()
           PY
-          mkdir -p "$HOME/frappe/logs" "sites/site1.local/logs"   # frappe.logger بيكتب ../logs و<site>/logs بالنسبة لـcwd
+          mkdir -p "$HOME/frappe/frappe-bench/logs" "sites/site1.local/logs"
           getv() { # $1=docname $2=field
             local o
-            o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
+            o=$(cd sites && ../env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
             o=${o##*@@V@@}
             if [ -z "$o" ]; then tail -n 5 /tmp/getv.err >&2; fi
             printf '%s' "$o"
@@ -398,7 +398,7 @@ jobs:
 
 
           def main():
-              frappe.init(site="site1.local", sites_path="sites")
+              frappe.init(site="site1.local", sites_path=".")
               frappe.connect()
               v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
               out = "" if v is None else str(v)
@@ -415,10 +415,10 @@ jobs:
               sys.stdout.buffer.write(b"@@V@@")
               sys.stdout.buffer.flush()
           PY
-          mkdir -p "$HOME/frappe/logs" "sites/site1.local/logs"   # frappe.logger بيكتب ../logs و<site>/logs بالنسبة لـcwd
+          mkdir -p "$HOME/frappe/frappe-bench/logs" "sites/site1.local/logs"
           getv() { # $1=docname $2=field
             local o
-            o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
+            o=$(cd sites && ../env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
             o=${o##*@@V@@}
             if [ -z "$o" ]; then tail -n 5 /tmp/getv.err >&2; fi
             printf '%s' "$o"
@@ -485,7 +485,7 @@ jobs:
 
 
           def main():
-              frappe.init(site="site1.local", sites_path="sites")
+              frappe.init(site="site1.local", sites_path=".")
               frappe.connect()
               v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
               out = "" if v is None else str(v)
@@ -502,10 +502,10 @@ jobs:
               sys.stdout.buffer.write(b"@@V@@")
               sys.stdout.buffer.flush()
           PY
-          mkdir -p "$HOME/frappe/logs" "sites/site1.local/logs"   # frappe.logger بيكتب ../logs و<site>/logs بالنسبة لـcwd
+          mkdir -p "$HOME/frappe/frappe-bench/logs" "sites/site1.local/logs"
           getv() { # $1=docname $2=field
             local o
-            o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
+            o=$(cd sites && ../env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
             o=${o##*@@V@@}
             if [ -z "$o" ]; then tail -n 5 /tmp/getv.err >&2; fi
             printf '%s' "$o"
