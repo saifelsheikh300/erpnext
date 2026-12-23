@@ -1,0 +1,49 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-23 22:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "pushed_at",
+  "status",
+  "item_code",
+  "column_break_1",
+  "sku",
+  "quantity",
+  "previous_qty",
+  "section_break_detail",
+  "endpoint",
+  "http_status",
+  "response"
+ ],
+ "fields": [
+  {"fieldname": "pushed_at", "fieldtype": "Datetime", "in_list_view": 1, "label": "Pushed At", "read_only": 1},
+  {"fieldname": "status", "fieldtype": "Select", "in_list_view": 1, "in_standard_filter": 1, "label": "Status", "options": "success\nfailed", "read_only": 1},
+  {"fieldname": "item_code", "fieldtype": "Data", "in_list_view": 1, "label": "Item", "read_only": 1},
+  {"fieldname": "column_break_1", "fieldtype": "Column Break"},
+  {"fieldname": "sku", "fieldtype": "Data", "label": "EasyOrders Code", "read_only": 1},
+  {"fieldname": "quantity", "fieldtype": "Float", "in_list_view": 1, "label": "Pushed Qty", "read_only": 1},
+  {"fieldname": "previous_qty", "fieldtype": "Float", "label": "Previous Qty", "read_only": 1},
+  {"fieldname": "section_break_detail", "fieldtype": "Section Break"},
+  {"fieldname": "endpoint", "fieldtype": "Data", "label": "Endpoint", "read_only": 1},
+  {"fieldname": "http_status", "fieldtype": "Int", "label": "HTTP Status", "read_only": 1},
+  {"fieldname": "response", "fieldtype": "Small Text", "label": "Response", "read_only": 1}
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-23 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EO Bridge",
+ "name": "EO Stock Sync Log",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+  {"read": 1, "report": 1, "role": "Stock Manager", "export": 1}
+ ],
+ "sort_field": "pushed_at",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}
