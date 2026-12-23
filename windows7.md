@@ -110,6 +110,18 @@ curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installe
 7d13626198c8c34b3bd8c3cfaa4d3b63561ad5fdad034baaf41ca7bcdb4071d9
 ```
 
+**لو التركيب وقف في النص أو اتقطع** — الأمر ده بينزّل الملف تاني ويشغّل المثبّت لوحده (بيكمّل من المحطة اللي وقف عندها):
+
+```bash
+curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh && bash ~/install-bench-ubuntu.sh
+```
+
+**ولو عايز تشغّل الفحص والإصلاح في أي وقت بعد كده:**
+
+```bash
+bash ~/doctor.sh
+```
+
 ### ١١) افتح النظام
 
 ```bash

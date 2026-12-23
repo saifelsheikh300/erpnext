@@ -39,7 +39,7 @@ sha256sum ~/install-bench-ubuntu.sh
 **الأمر:**
 
 ```bash
-bash ~/install-bench-ubuntu.sh; bash ~/doctor.sh
+curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh && { bash ~/install-bench-ubuntu.sh; bash ~/doctor.sh; }
 ```
 
 الفاصلة المنقوطة (`;`) مقصودة: **`doctor.sh` بيشتغل حتى لو المثبّت رجع بخطأ**، ويصلّح أي حاجة عطلت لوحده. وممكن يستنى لحد **٥ دقايق** لحد ما الخدمة تقوم — ده طبيعي.
@@ -53,6 +53,18 @@ Redis بتاع bench على 11000 و13000 بيشتغل تلقائي مع `bench 
 **المفروض يحصل بعده:** بيطلب باسورد sudo مرة واحدة، وبعدها بيطبع 15 مرحلة، وفي الآخر ملخص فيه لينك النظام والمستخدم والباسورد.
 
 **لو محصلش:** شوف [لو السكريبت فشل](#لو-السكريبت-فشل) تحت.
+
+**لو التركيب وقف في النص أو اتقطع** — الأمر ده بينزّل الملف تاني ويشغّل المثبّت لوحده (بيكمّل من المحطة اللي وقف عندها):
+
+```bash
+curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh && bash ~/install-bench-ubuntu.sh
+```
+
+**ولو عايز تشغّل الفحص والإصلاح في أي وقت بعد كده:**
+
+```bash
+bash ~/doctor.sh
+```
 
 ## ٣. شوف الباسوردات
 

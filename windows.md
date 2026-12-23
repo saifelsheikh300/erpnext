@@ -120,6 +120,30 @@ bash ~/install-erpnext-wsl.sh
 
 **المفروض يحصل بعده:** بيطلب باسورد sudo مرة واحدة (باسورد يوزر أوبونتو)، وبعدها بيطبع 15 مرحلة، وفي الآخر ملخص فيه لينك النظام والمستخدم والباسورد.
 
+### ٢.٣-ب أوامر جاهزة (تركيب + إعادة + فحص)
+
+**الأوامر دي بتغني عن ٢.١ و٢.٢ و٢.٣** — الريبو بقى عام، فمش محتاج تنزيل من المتصفح. كل أمر سطر واحد في بلوك لوحده.
+
+**التركيب وبعده الفحص تلقائيًا:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/install-erpnext-wsl.sh -o ~/install-erpnext-wsl.sh && { bash ~/install-erpnext-wsl.sh; bash ~/src/erpnext-main/customizations/doctor.sh; }
+```
+
+الفاصلة المنقوطة (`;`) مقصودة: **الفحص بيشتغل حتى لو المثبّت رجع بخطأ**.
+
+**لو التركيب وقف في النص أو اتقطع** (بينزّل الملف تاني ويشغّل المثبّت لوحده):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/install-erpnext-wsl.sh -o ~/install-erpnext-wsl.sh && bash ~/install-erpnext-wsl.sh
+```
+
+**الفحص والإصلاح في أي وقت بعد كده** (مسار doctor على WSL مختلف عن أوبونتو العادي):
+
+```bash
+bash ~/src/erpnext-main/customizations/doctor.sh
+```
+
 **لو محصلش:** متشغّلوش تاني على طول، شوف [لو السكربت فشل](#لو-السكربت-فشل) تحت.
 
 ### ٢.٤ شوف الباسوردات
