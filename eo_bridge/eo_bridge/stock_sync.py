@@ -89,6 +89,7 @@ def health():
 		"stale": age is None or age > 2 * expected_minutes,
 		"pending_retries": frappe.db.count("EO Stock Sync Item", {"last_status": "failed"}),
 		"last_error": settings.last_error,
+		"api_base": api_base(settings),
 	}
 
 

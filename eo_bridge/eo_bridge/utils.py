@@ -5,13 +5,33 @@ import re
 import frappe
 
 EO_API_BASE = "https://api.easy-orders.net/api/v1/external-apps"
+API_PATH = "/api/v1/external-apps"
+
+
+def normalize_api_base(value):
+	"""Resolve whatever the user typed into the full API root.
+
+	Accepts a bare domain (api.easy-orders.net), a URL without the path, or the
+	full base. The /api/v1/external-apps path is appended when it is missing, so a
+	domain-only value can never silently break every call.
+	"""
+	value = (value or "").strip()
+	if not value:
+		return EO_API_BASE
+
+	value = value.rstrip("/")
+	if value.endswith(API_PATH):
+		return value
+	if not re.match(r"^https?://", value, re.I):
+		value = "https://" + value
+	return value + API_PATH
 
 
 def api_base(settings=None):
 	"""Official API base, unless EO Bridge Settings points at a mock/staging server."""
 	settings = settings or get_settings()
-	base = (settings.get("eo_api_base") or "").strip() if hasattr(settings, "get") else ""
-	return (base or EO_API_BASE).rstrip("/")
+	raw = settings.get("eo_api_base") if hasattr(settings, "get") else None
+	return normalize_api_base(raw)
 
 ORDER_STATUSES = [
 	"pending",
