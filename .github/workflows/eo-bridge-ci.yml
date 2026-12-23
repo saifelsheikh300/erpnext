@@ -89,9 +89,6 @@ jobs:
       - name: Create site (MariaDB + Redis services)
         working-directory: frappe-bench
         run: |
-          set -o pipefail
-          echo "### create site" >> "$GITHUB_STEP_SUMMARY"
-          trap 'echo "### create site FAILED" >> "$GITHUB_STEP_SUMMARY"' ERR
           bench new-site "$SITE" \
             --db-host 127.0.0.1 --db-port 3306 \
             --mariadb-root-password "$DB_ROOT_PASSWORD" \
@@ -113,7 +110,6 @@ jobs:
         run: |
           set -o pipefail
           echo "### install-app eo_bridge" >> "$GITHUB_STEP_SUMMARY"
-          # التطبيق متسوّى symlink بس، فلازم يتحط في env قبل install-app
           env/bin/pip install -e apps/eo_bridge 2>&1 | tail -n 6 | tee -a "$GITHUB_STEP_SUMMARY"
           env/bin/python -c "import eo_bridge, eo_bridge.hooks; print('eo_bridge import ok')" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           bench --site "$SITE" install-app eo_bridge 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
@@ -282,6 +278,19 @@ jobs:
 
           # ---------- tests ----------
           def main():
+              # 0) custom fields must exist after migrate (after_migrate hook, not only after_install)
+              check(
+                  "0a Sales Order custom fields exist",
+                  frappe.get_meta("Sales Order").has_field("custom_eo_order_id")
+                  and frappe.get_meta("Sales Order").has_field("custom_eo_status"),
+              )
+              check(
+                  "0b Item custom fields exist",
+                  frappe.get_meta("Item").has_field("custom_eo_sku")
+                  and frappe.get_meta("Item").has_field("custom_eo_product_taager_code")
+                  and frappe.get_meta("Item").has_field("custom_eo_variant_taager_code"),
+              )
+
               company = ensure_company()
               warehouse = ensure_warehouse(company)
               ensure_item("EO-SKU-1", "منتج اختبار", is_stock_item=0)
@@ -355,6 +364,16 @@ jobs:
               check("8j warehouse on line", so.items[0].warehouse == warehouse, so.items[0].warehouse)
               check("8k link needs review", link.needs_review == 1 and link.review_reason == "submit_pending", f"{link.needs_review} {link.review_reason}")
               check("8l customer phone normalised", link.customer_phone == "01000000000", link.customer_phone)
+              check(
+                  "8m delivery_date is a plain date (no timezone)",
+                  not getattr(so.delivery_date, "tzinfo", None),
+                  str(so.delivery_date),
+              )
+              check(
+                  "8n item delivery_date is a plain date",
+                  not getattr(so.items[0].delivery_date, "tzinfo", None),
+                  str(so.items[0].delivery_date),
+              )
 
               # 9) status event before the order exists
               status, body = call_webhook(status_payload("ep-early", "pending", "paid"), "SEC-STATUS")
@@ -572,6 +591,15 @@ jobs:
                   len(calls) == before_calls + 1,
                   str(calls[before_calls:]),
               )
+
+              # 16) health endpoint the settings form relies on
+              h = sync.health()
+              check(
+                  "16a health returns state",
+                  isinstance(h, dict) and "stale" in h and "pending_retries" in h,
+                  str(h),
+              )
+              check("16b health reports the schedule mode", h.get("mode") in ("daily", "interval"), str(h.get("mode")))
 
               print("")
               if FAILS:
