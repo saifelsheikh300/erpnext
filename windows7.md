@@ -814,6 +814,30 @@ https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/in
 **المشكلة:** اسم المستخدم في جهازك مش زي جهاز إبراهيم، فأي مسار ثابت بيفشل.
 **الحل:** استخدم `$HOME` و`$(id -u)` بدل الأسماء الثابتة. المثبّت في الريبو متعدّل خلاص وبيستخدم `$HOME` و`$USER`، فشغّله زي ما هو.
 
+### ١٦) الموقع شغال بس الشريط العلوي (البار اللي فوق) مش ظاهر
+
+**المشكلة:** كل حاجة بتشتغل — الـWorkspaces والقوايم والفورم — بس الشريط العلوي اللي فيه البحث والجرس وصورة المستخدم مش موجود خالص.
+**السبب:** في Frappe v15 الشريط ده بيتبني في `desk.js` بشرط واحد:
+
+```js
+if (frappe.boot && frappe.boot.home_page !== "setup-wizard") {
+    frappe.frappe_toolbar = new frappe.ui.toolbar.Toolbar();
+}
+```
+
+وقيمة `home_page` بتتقرأ من إعداد اسمه `desktop:home_page`. لو الـsetup wizard ما اكتملش على السايت، القيمة بتفضل `setup-wizard` → الشريط ما بيتبنيش، من غير أي رسالة خطأ.
+**الحل** (٣ أوامر في كونسول الأوبونتو):
+
+```bash
+cd ~/frappe/frappe-bench
+bench --site site1.local execute frappe.db.set_default --kwargs "{'key':'desktop:home_page','value':'workspace'}"
+bench --site site1.local execute frappe.db.set_value --kwargs "{'doctype':'Installed Application','name':'erpnext','fieldname':'is_setup_complete','value':1}"
+bench --site site1.local clear-cache
+```
+
+وبعدها اعمل تحديث للمتصفح بـ`Ctrl+Shift+R`. المثبّت من إصدار ٢٣ ديسمبر بيعمل الخطوة دي لوحده، و`doctor.sh` بيكشف الحالة دي ويصلّحها بـ`--repair`.
+**للتأكد بسرعة:** افتح الموقع، `F12` → `Console`، واكتب `frappe.boot.home_page` — لو طلع `setup-wizard` يبقى ده السبب.
+
 ## روابط مرجعية
 
 - [VirtualBox 6.1.50 downloads](https://download.virtualbox.org/virtualbox/6.1.50/)
