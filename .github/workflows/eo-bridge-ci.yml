@@ -1,0 +1,548 @@
+name: EO Bridge CI
+
+# يشتغل على أي تغيير في الـapp أو في الـworkflow نفسه.
+on:
+  push:
+    paths:
+      - "eo_bridge/**"
+      - ".github/workflows/eo-bridge-ci.yml"
+  pull_request:
+    paths:
+      - "eo_bridge/**"
+      - ".github/workflows/eo-bridge-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: eo-bridge-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Frappe v15 + ERPNext v15
+    runs-on: ubuntu-22.04
+    timeout-minutes: 75
+
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_ROOT_HOST: "%"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -uroot -proot --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+      redis-cache:
+        image: redis:7-alpine
+        ports:
+          - 13000:6379
+      redis-queue:
+        image: redis:7-alpine
+        ports:
+          - 11000:6379
+
+    env:
+      SITE: test_site
+      ADMIN_PASSWORD: admin
+      DB_ROOT_PASSWORD: root
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git mariadb-client libmariadb-dev pkg-config build-essential \
+            libffi-dev libssl-dev python3-dev
+
+      - name: Install bench
+        run: |
+          python -m pip install --upgrade pip
+          pip install frappe-bench
+
+      - name: Init bench (frappe v15)
+        run: |
+          bench init --frappe-branch version-15 --skip-redis-config-generation --skip-assets frappe-bench
+
+      - name: Get ERPNext v15
+        working-directory: frappe-bench
+        run: bench get-app erpnext --branch version-15
+
+      - name: Link the app under test
+        run: |
+          ln -sfn "$GITHUB_WORKSPACE/eo_bridge" "$GITHUB_WORKSPACE/frappe-bench/apps/eo_bridge"
+          ls -la "$GITHUB_WORKSPACE/frappe-bench/apps"
+
+      - name: Create site (MariaDB + Redis services)
+        working-directory: frappe-bench
+        run: |
+          bench new-site "$SITE" \
+            --db-host 127.0.0.1 --db-port 3306 \
+            --mariadb-root-password "$DB_ROOT_PASSWORD" \
+            --admin-password "$ADMIN_PASSWORD" \
+            --no-mariadb-socket
+          bench --site "$SITE" set-config redis_cache "redis://127.0.0.1:13000"
+          bench --site "$SITE" set-config redis_queue "redis://127.0.0.1:11000"
+          bench --site "$SITE" set-config developer_mode 1
+          bench --site "$SITE" clear-cache
+
+      - name: Install ERPNext
+        working-directory: frappe-bench
+        run: |
+          bench --site "$SITE" install-app erpnext
+          bench --site "$SITE" migrate
+
+      - name: Install EO Bridge
+        working-directory: frappe-bench
+        run: |
+          bench --site "$SITE" install-app eo_bridge
+          bench --site "$SITE" migrate
+          # الحقول المخصصة لازم تكون موجودة بعد التثبيت
+          bench --site "$SITE" mariadb -e "select fieldname from \`tabCustom Field\` where dt='Sales Order' and fieldname like 'custom_eo%';"
+
+      - name: Write test script
+        run: |
+          cat > "$GITHUB_WORKSPACE/eo_tests.py" <<'PY'
+          # -*- coding: utf-8 -*-
+          """اختبارات EO Bridge على Frappe/ERPNext حقيقي.
+
+          بتشتغل من جوه bench (env/bin/python) وبتتعامل مع السايت مباشرة:
+          fixtures -> إعدادات -> الـendpoint -> المعالجة -> التأكيدات.
+          """
+          import json
+          import sys
+
+          import frappe
+
+          SITE = "test_site"
+          FAILS = []
+          ENQUEUED = []
+
+          # ---------- harness ----------
+          def check(name, cond, detail=""):
+              if cond:
+                  print(f"PASS  {name}")
+              else:
+                  print(f"FAIL  {name}  {detail}")
+                  FAILS.append(name)
+
+          def connect():
+              frappe.init(site=SITE, sites_path="sites")
+              frappe.connect()
+              frappe.set_user("Administrator")
+              # كل المعالجة بتتم بشكل متزامن في الاختبار
+              frappe.enqueue = lambda *a, **k: ENQUEUED.append((a, k))
+
+          # ---------- fixtures ----------
+          def ensure_company():
+              rows = frappe.get_all("Company", limit=1, pluck="name")
+              if rows:
+                  return rows[0]
+              doc = frappe.get_doc(
+                  {
+                      "doctype": "Company",
+                      "company_name": "EO Test Co",
+                      "abbr": "EOTC",
+                      "country": "Egypt",
+                      "default_currency": "EGP",
+                  }
+              )
+              doc.insert(ignore_permissions=True)
+              frappe.db.commit()
+              return doc.name
+
+          def ensure_warehouse(company):
+              rows = frappe.get_all(
+                  "Warehouse", filters={"company": company, "is_group": 0}, limit=1, pluck="name"
+              )
+              if rows:
+                  return rows[0]
+              doc = frappe.get_doc(
+                  {"doctype": "Warehouse", "warehouse_name": "EO Stores", "company": company}
+              )
+              doc.insert(ignore_permissions=True)
+              frappe.db.commit()
+              return doc.name
+
+          def ensure_item(code, name, is_stock_item=0):
+              if frappe.db.exists("Item", code):
+                  return code
+              doc = frappe.get_doc(
+                  {
+                      "doctype": "Item",
+                      "item_code": code,
+                      "item_name": name,
+                      "item_group": "All Item Groups",
+                      "stock_uom": "Nos",
+                      "is_stock_item": is_stock_item,
+                  }
+              )
+              doc.insert(ignore_permissions=True)
+              frappe.db.commit()
+              return code
+
+          def set_settings(**kwargs):
+              doc = frappe.get_doc("EO Bridge Settings")
+              for key, value in kwargs.items():
+                  setattr(doc, key, value)
+              doc.save(ignore_permissions=True)
+              frappe.db.commit()
+              frappe.clear_cache()
+              return doc
+
+          # ---------- endpoint helpers ----------
+          def make_request(payload, secret):
+              from werkzeug.test import EnvironBuilder
+              from werkzeug.wrappers import Request
+
+              body = payload if isinstance(payload, (bytes, str)) else json.dumps(payload)
+              headers = {"Content-Type": "application/json"}
+              if secret is not None:
+                  headers["secret"] = secret
+              builder = EnvironBuilder(method="POST", data=body, headers=headers)
+              return Request(builder.get_environ())
+
+          def call_webhook(payload, secret):
+              import eo_bridge.api as api
+
+              frappe.local.request = make_request(payload, secret)
+              frappe.local.response = {}
+              api.webhook()
+              response = dict(frappe.local.response)
+              status = response.pop("http_status_code", None)
+              return status, response
+
+          def last_event():
+              rows = frappe.get_all(
+                  "EO Webhook Event", fields=["name"], order_by="creation desc", limit=1
+              )
+              return frappe.get_doc("EO Webhook Event", rows[0].name) if rows else None
+
+          def process(event_name):
+              import eo_bridge.tasks as tasks
+
+              tasks.process_event(event_name)
+              frappe.db.commit()
+              return frappe.get_doc("EO Webhook Event", event_name)
+
+          def order_payload(order_id, phone="01000000000"):
+              return {
+                  "id": order_id,
+                  "store_id": "store-test",
+                  "created_at": "2026-12-23T20:00:00+02:00",
+                  "updated_at": "2026-12-23T20:00:00+02:00",
+                  "cost": 200,
+                  "shipping_cost": 20,
+                  "total_cost": 220,
+                  "status": "pending",
+                  "full_name": "عميل اختبار",
+                  "phone": phone,
+                  "government": "القاهرة",
+                  "address": "شارع الاختبار 1",
+                  "payment_method": "cod",
+                  "cart_items": [
+                      {
+                          "id": "line-1",
+                          "product_id": "p-1",
+                          "price": 100,
+                          "quantity": 2,
+                          "product": {"id": "p-1", "name": "منتج اختبار", "sku": "EO-SKU-1", "price": 100},
+                      }
+                  ],
+              }
+
+          def status_payload(order_id, old, new):
+              return {
+                  "event_type": "order-status-update",
+                  "order_id": order_id,
+                  "old_status": old,
+                  "new_status": new,
+              }
+
+          # ---------- tests ----------
+          def main():
+              company = ensure_company()
+              warehouse = ensure_warehouse(company)
+              ensure_item("EO-SKU-1", "منتج اختبار", is_stock_item=0)
+              ensure_item("EO-SHIP", "شحن", is_stock_item=0)
+
+              set_settings(
+                  enabled=1,
+                  company=company,
+                  warehouse=warehouse,
+                  eo_store_id="store-test",
+                  secret_orders="SEC-ORDERS",
+                  secret_status="SEC-STATUS",
+                  order_submit_mode="draft",
+                  auto_customer=1,
+                  auto_item=0,
+                  auto_cancel_refund=0,
+                  shipping_item="EO-SHIP",
+                  delivery_lead_days=2,
+              )
+
+              # 1) endpoint: bad json
+              status, body = call_webhook(b"{oops", "SEC-ORDERS")
+              check("1 bad_json -> 400", status == 400 and body.get("error") == "bad_json", f"{status} {body}")
+
+              # 2) endpoint: no secret
+              status, body = call_webhook(order_payload("ep-no-secret"), None)
+              check("2 no_secret -> 401", status == 401 and body.get("error") == "bad_secret", f"{status} {body}")
+
+              # 3) endpoint: wrong secret
+              status, body = call_webhook(order_payload("ep-wrong-secret"), "nope")
+              check("3 wrong_secret -> 401", status == 401 and body.get("error") == "bad_secret", f"{status} {body}")
+
+              # 4) endpoint: cross-type secret (status secret on an orders event)
+              status, body = call_webhook(order_payload("ep-cross"), "SEC-STATUS")
+              check("4 cross_secret -> 401", status == 401 and body.get("error") == "bad_secret", f"{status} {body}")
+
+              # 5) endpoint: valid order -> 202 queued
+              status, body = call_webhook(order_payload("ep-valid"), "SEC-ORDERS")
+              check("5 valid_order -> 202 queued", status == 202 and body.get("result") == "queued", f"{status} {body}")
+              check("5b enqueue called once", len(ENQUEUED) == 1, f"{ENQUEUED}")
+
+              # 6) endpoint: duplicate -> 200 duplicate, no second event row
+              before = frappe.db.count("EO Webhook Event")
+              status, body = call_webhook(order_payload("ep-valid"), "SEC-ORDERS")
+              after = frappe.db.count("EO Webhook Event")
+              check(
+                  "6 duplicate -> 200 duplicate",
+                  status == 200 and body.get("result") == "duplicate" and before == after,
+                  f"{status} {body} rows {before}->{after}",
+              )
+
+              # 7) endpoint: unknown body -> 400
+              status, body = call_webhook({"foo": "bar"}, "SEC-ORDERS")
+              check("7 unknown_body -> 400", status == 400 and body.get("error") == "missing_id", f"{status} {body}")
+
+              # 8) full cycle: order event -> draft Sales Order with correct fields
+              event = last_event()
+              check("8a event stored for ep-valid", event is not None and event.eo_order_id == "ep-valid", f"{event}")
+              event = process(event.name)
+              check("8b event processed", event.state == "processed", f"{event.state} {event.quarantine_reason}")
+
+              link = frappe.get_doc("EO Order Link", {"eo_order_id": "ep-valid"})
+              so = frappe.get_doc("Sales Order", link.sales_order)
+              check("8c Sales Order is DRAFT", so.docstatus == 0, f"docstatus={so.docstatus}")
+              check("8d po_no = eo id", so.po_no == "ep-valid", so.po_no)
+              check("8e custom_eo_order_id", so.get("custom_eo_order_id") == "ep-valid", so.get("custom_eo_order_id"))
+              check("8f custom_eo_status", so.get("custom_eo_status") == "pending", so.get("custom_eo_status"))
+              check("8g two lines (product + shipping)", len(so.items) == 2, str(len(so.items)))
+              check("8h qty and rate", so.items[0].qty == 2 and so.items[0].rate == 100, f"{so.items[0].qty} {so.items[0].rate}")
+              check("8i shipping line", so.items[1].item_code == "EO-SHIP" and so.items[1].rate == 20, str(so.items[1].as_dict()))
+              check("8j warehouse on line", so.items[0].warehouse == warehouse, so.items[0].warehouse)
+              check("8k link needs review", link.needs_review == 1 and link.review_reason == "submit_pending", f"{link.needs_review} {link.review_reason}")
+              check("8l customer phone normalised", link.customer_phone == "01000000000", link.customer_phone)
+
+              # 9) status event before the order exists
+              status, body = call_webhook(status_payload("ep-early", "pending", "paid"), "SEC-STATUS")
+              check("9a early status accepted (202)", status == 202, f"{status} {body}")
+              early = last_event()
+              early = process(early.name)
+              check(
+                  "9b early status waits (failed + reason)",
+                  early.state == "failed" and "order_not_found_local" in (early.error or ""),
+                  f"{early.state} {early.error}",
+              )
+              check("9c fetch job enqueued", any("fetch_and_ingest_order" in str(call) for call in ENQUEUED), str(ENQUEUED[-2:]))
+
+              import eo_bridge.eo_api as eo_api
+
+              original_get_order = eo_api.get_order
+              eo_api.get_order = lambda order_id: order_payload(order_id)
+              import eo_bridge.tasks as tasks
+
+              tasks.fetch_and_ingest_order("ep-early")
+              frappe.db.commit()
+              check("9d order pulled from EasyOrders", bool(frappe.db.exists("EO Order Link", {"eo_order_id": "ep-early"})))
+              eo_api.get_order = original_get_order
+
+              # 10) status event never creates documents and never moves stock
+              call_webhook(order_payload("ep-status", phone="01000000001"), "SEC-ORDERS")
+              event = process(last_event().name)
+              check("10a order created for status test", event.state == "processed", f"{event.state} {event.quarantine_reason}")
+
+              call_webhook(status_payload("ep-status", "pending", "paid"), "SEC-STATUS")
+              event = process(last_event().name)
+              check("10b paid event processed", event.state == "processed", f"{event.state} {event.quarantine_reason}")
+
+              link = frappe.get_doc("EO Order Link", {"eo_order_id": "ep-status"})
+              check("10c status recorded", link.status == "paid", link.status)
+              check(
+                  "10d review reason invoice_pending",
+                  link.needs_review == 1 and link.review_reason == "invoice_pending",
+                  f"{link.needs_review} {link.review_reason}",
+              )
+              check("10e no invoice created", not link.sales_invoice, str(link.sales_invoice))
+              check("10f no delivery note created", not link.delivery_note, str(link.delivery_note))
+              check("10g no payment entry created", not link.payment_entry, str(link.payment_entry))
+              check(
+                  "10h no submitted documents at all",
+                  not frappe.get_all("Sales Invoice", filters={"custom_eo_order_id": "ep-status"}),
+                  "invoice exists",
+              )
+
+              # 11) stock sync: pushes only changed quantities on the documented PATCH path
+              import types as pytypes
+
+              import eo_bridge.stock_sync as sync
+
+              ensure_item("EO-SKU-2", "منتج تاني", is_stock_item=0)
+              frappe.db.set_value("Item", "EO-SKU-2", {"custom_eo_sku": "SKU-2"})
+              sync.refresh_registry()
+              check("11a sync row created", bool(frappe.db.exists("EO Stock Sync Item", {"item_code": "EO-SKU-2"})))
+
+              set_settings(
+                  sync_enabled=1,
+                  sync_mode="daily",
+                  sync_hour=23,
+                  sync_interval_minutes=15,
+                  sync_max_per_run=10,
+              )
+              sync._target_qty = lambda item_code, warehouse: 7
+
+              calls = []
+
+              class FakeResponse:
+                  def __init__(self, status_code=200, text='{"ok":true}'):
+                      self.status_code = status_code
+                      self.text = text
+
+              def fake_patch(url, headers=None, json=None, timeout=None):
+                  calls.append((url, json))
+                  return FakeResponse()
+
+              sync.requests = pytypes.SimpleNamespace(patch=fake_patch)
+
+              frappe.db.set_single_value("EO Bridge Settings", "last_sync_at", None)
+              frappe.clear_cache()
+              sync.push_stock_changes(force=True)
+              check("11b one push only", len(calls) == 1, str(calls))
+              check(
+                  "11c documented sku path",
+                  calls and calls[0][0].endswith("/external-apps/products/sku/SKU-2/quantity"),
+                  str(calls[:1]),
+              )
+              check("11d quantity body", calls and calls[0][1] == {"quantity": 7}, str(calls[:1]))
+              check(
+                  "11e logged",
+                  bool(frappe.get_all("EO Stock Sync Log", filters={"item_code": "EO-SKU-2", "status": "success"})),
+              )
+
+              # unchanged quantity -> no second call
+              frappe.db.set_single_value("EO Bridge Settings", "last_sync_at", None)
+              frappe.clear_cache()
+              sync.push_stock_changes(force=True)
+              check("11f unchanged qty not pushed again", len(calls) == 1, str(calls))
+
+              settings_doc = frappe.get_doc("EO Bridge Settings")
+              check("11g last success recorded", bool(settings_doc.last_success_at), str(settings_doc.last_success_at))
+              check("11h no last error", not settings_doc.last_error, str(settings_doc.last_error))
+
+              # 12) stock sync failure: 429 stops the run and schedules a retry
+              frappe.db.set_value(
+                  "EO Stock Sync Item", "EO-SKU-2", {"last_pushed_qty": 0, "last_status": "success"}
+              )
+              frappe.db.set_single_value("EO Bridge Settings", "last_sync_at", None)
+              frappe.clear_cache()
+              sync.requests = pytypes.SimpleNamespace(
+                  patch=lambda url, headers=None, json=None, timeout=None: (calls.append((url, json)), FakeResponse(429, "too many"))[1]
+              )
+              before_calls = len(calls)
+              sync.push_stock_changes(force=True)
+              check("12a rate limited call made once", len(calls) == before_calls + 1, str(calls[before_calls:]))
+              row = frappe.get_doc("EO Stock Sync Item", "EO-SKU-2")
+              check(
+                  "12b failure recorded with retry",
+                  row.last_status == "failed" and row.next_retry_at is not None and row.attempts >= 1,
+                  f"{row.last_status} {row.next_retry_at} {row.attempts}",
+              )
+              check(
+                  "12c failure logged",
+                  bool(frappe.get_all("EO Stock Sync Log", filters={"item_code": "EO-SKU-2", "status": "failed"})),
+              )
+              settings_doc = frappe.get_doc("EO Bridge Settings")
+              check("12d last error recorded", bool(settings_doc.last_error), str(settings_doc.last_error))
+              check(
+                  "12e retry scheduled 5 minutes out",
+                  row.next_retry_at is not None
+                  and 0 <= (row.next_retry_at - frappe.utils.now_datetime()).total_seconds() <= 360,
+                  str(row.next_retry_at),
+              )
+
+              # 12f) the sync-now button queues a forced pass
+              ENQUEUED.clear()
+              sync.sync_now()
+              check("12f sync_now enqueues forced run", len(ENQUEUED) == 1 and ENQUEUED[0][1].get("force") is True, str(ENQUEUED))
+
+              # 13) settings incomplete -> 503
+              frappe.db.set_single_value("EO Bridge Settings", "company", None)
+              frappe.clear_cache()
+              status, body = call_webhook(order_payload("ep-noconf"), "SEC-ORDERS")
+              check(
+                  "13 settings_incomplete -> 503",
+                  status == 503 and body.get("error") == "settings_incomplete",
+                  f"{status} {body}",
+              )
+              frappe.db.set_single_value("EO Bridge Settings", "company", company)
+              frappe.clear_cache()
+
+              # 14) disabled -> 503
+              frappe.db.set_single_value("EO Bridge Settings", "enabled", 0)
+              frappe.clear_cache()
+              status, body = call_webhook(order_payload("ep-disabled"), "SEC-ORDERS")
+              check("14 disabled -> 503", status == 503 and body.get("error") == "disabled", f"{status} {body}")
+              frappe.db.set_single_value("EO Bridge Settings", "enabled", 1)
+              frappe.clear_cache()
+
+              print("")
+              if FAILS:
+                  print(f"FAILED ({len(FAILS)}): {FAILS}")
+                  return 1
+              print("ALL CHECKS PASSED")
+              return 0
+
+          if __name__ == "__main__":
+              connect()
+              try:
+                  code = main()
+              except Exception:
+                  import traceback
+
+                  traceback.print_exc()
+                  code = 1
+              frappe.db.rollback()
+              sys.exit(code)
+          PY
+          echo "wrote eo_tests.py"
+
+      - name: Run tests
+        working-directory: frappe-bench
+        run: |
+          env/bin/python "$GITHUB_WORKSPACE/eo_tests.py" 2>&1 | tee /tmp/eo_tests.log
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eo-bridge-test-log
+          path: /tmp/eo_tests.log
+          if-no-files-found: ignore
+
+      - name: Dump error log on failure
+        if: failure()
+        working-directory: frappe-bench
+        run: |
+          bench --site "$SITE" mariadb -e "select name, method, substr(error,1,800) from \`tabError Log\` order by creation desc limit 5\;" || true
