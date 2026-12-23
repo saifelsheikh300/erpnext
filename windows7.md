@@ -101,10 +101,10 @@ https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/in
 
 اللينك ده من صفحة **Releases** (تاج `installer-latest`)، فالمتصفح بينزّل الملف على طول من غير ما يفتحه كنص.
 
-الملف اسمه `install-bench-ubuntu.sh`، وحجمه حوالي 567 كيلوبايت، وبصمة `sha256` بتاعته:
+الملف اسمه `install-bench-ubuntu.sh`، وحجمه حوالي 570 كيلوبايت، وبصمة `sha256` بتاعته:
 
 ```text
-9d20d1b49761daa565a29d76d9dfb7ec6ca8d3f506e20fc009b659a1d2488763
+7d13626198c8c34b3bd8c3cfaa4d3b63561ad5fdad034baaf41ca7bcdb4071d9
 ```
 
 **خطة بديلة** لو اللينك مش شغال عندك: افتح [صفحة الـRelease](https://github.com/saifelsheikh300/erpnext/releases/tag/installer-latest) ونزّل الملف من قسم **Assets**، أو نزّله من صفحة الريبو. ولو المتصفح فتح الملف كنص بدل ما ينزّله، اضغط **Ctrl+S** واحفظه بنفس الاسم.
