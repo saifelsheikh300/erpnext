@@ -106,7 +106,8 @@ jobs:
           bench --site "$SITE" execute frappe.db.set_value --args '["System Settings", "System Settings", "language", "ar"]'
           bench --site "$SITE" execute frappe.db.commit
           # نخلّص السيتاب ويزارد ونخلي لغة الأدمن عربي عشان الصفحة تطلع RTL
-          bench --site "$SITE" execute frappe.db.set_single_value --args '["System Settings", "setup_complete", 1]' || true
+          bench --site "$SITE" mariadb -e "update \`tabSingles\` set value=1 where doctype='System Settings' and field='setup_complete';" || true
+          bench --site "$SITE" mariadb -e "select field, value from \`tabSingles\` where doctype='System Settings' and field in ('setup_complete','country','currency');"
           bench --site "$SITE" execute frappe.db.set_single_value --args '["System Settings", "country", "Egypt"]' || true
           bench --site "$SITE" execute frappe.db.set_single_value --args '["System Settings", "currency", "EGP"]' || true
           bench --site "$SITE" execute frappe.db.set_value --args '["User", "Administrator", "language", "ar"]' || true
