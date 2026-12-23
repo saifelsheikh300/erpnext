@@ -20,13 +20,17 @@ jobs:
 
       - name: حزم النظام
         run: |
+          set -x
           sudo apt-get update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
             mariadb-server mariadb-client redis-server python3-dev python3-pip \
             python3-venv libmysqlclient-dev git curl pkg-config libffi-dev build-essential
           sudo service mariadb start
-          sudo mysql -uroot -e "ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY 'root';"
-          npm install -g yarn
+          sudo mysql -uroot -e "ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('root'); FLUSH PRIVILEGES;" \
+            || sudo mysql -uroot -e "SET PASSWORD FOR 'root'@'localhost' = PASSWORD('root'); FLUSH PRIVILEGES;"
+          mysql -uroot -proot -e "SELECT 1;"
+          sudo npm install -g yarn
+          yarn --version
           redis-server --port 13000 --daemonize yes
           redis-server --port 11000 --daemonize yes
           sleep 2
