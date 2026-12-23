@@ -105,8 +105,10 @@ jobs:
       - name: Install EO Bridge
         working-directory: frappe-bench
         run: |
-          bench --site "$SITE" install-app eo_bridge
-          bench --site "$SITE" migrate
+          set -o pipefail
+          echo "### install-app eo_bridge" >> "$GITHUB_STEP_SUMMARY"
+          bench --site "$SITE" install-app eo_bridge 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          bench --site "$SITE" migrate 2>&1 | tail -n 20 | tee -a "$GITHUB_STEP_SUMMARY"
           # الحقول المخصصة لازم تكون موجودة بعد التثبيت
           bench --site "$SITE" mariadb -e "select fieldname from \`tabCustom Field\` where dt='Sales Order' and fieldname like 'custom_eo%';"
 
