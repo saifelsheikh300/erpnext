@@ -120,6 +120,14 @@ jobs:
 
 
           def run():
+              if not frappe.db.exists("UOM", "Nos"):
+                  frappe.get_doc({"doctype": "UOM", "uom_name": "Nos"}).insert()
+              if not frappe.db.exists("Item Group", "All Item Groups"):
+                  frappe.get_doc({"doctype": "Item Group", "item_group_name": "All Item Groups", "is_group": 1}).insert()
+              if not frappe.db.exists("Item Group", "Products"):
+                  frappe.get_doc({"doctype": "Item Group", "item_group_name": "Products",
+                                  "parent_item_group": "All Item Groups"}).insert()
+              frappe.db.commit()
               for i in range(1, 6):
                   code = "CI-ITEM-%d" % i
                   if not frappe.db.exists("Item", code):
