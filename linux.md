@@ -24,13 +24,13 @@
 curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh
 ```
 
-**المفروض يحصل بعده:** مفيش أي رسالة، والملف حجمه **583,880 بايت**. للتأكد:
+**المفروض يحصل بعده:** مفيش أي رسالة، والملف حجمه **585,883 بايت**. للتأكد:
 
 ```bash
 sha256sum ~/install-bench-ubuntu.sh
 ```
 
-لازم يطلع `7d13626198c8c34b3bd8c3cfaa4d3b63561ad5fdad034baaf41ca7bcdb4071d9`.
+لازم يطلع `3298d64653a9089e38d7867c1d0175597d42ed29cee45f6fb43ec37c4ebfbabb`.
 
 > اللينك **عام** — مش محتاج تسجيل دخول على GitHub. الملف جوّاه كل التخصيصات، فمش محتاج تنزّل الـZIP بتاع الريبو.
 
