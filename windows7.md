@@ -101,10 +101,10 @@ https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/in
 
 اللينك ده من صفحة **Releases** (تاج `installer-latest`)، فالمتصفح بينزّل الملف على طول من غير ما يفتحه كنص.
 
-الملف اسمه `install-bench-ubuntu.sh`، وحجمه حوالي 559 كيلوبايت، وبصمة `sha256` بتاعته:
+الملف اسمه `install-bench-ubuntu.sh`، وحجمه حوالي 561 كيلوبايت، وبصمة `sha256` بتاعته:
 
 ```text
-db6b44e501e60243f4910d138d25bb80754f134356964b65f3c45e74c896fbd9
+6f8a98ec1033acd3c14d016a947533c2ea2453522ae948db0fbecacdd77272e9
 ```
 
 **خطة بديلة** لو اللينك مش شغال عندك: افتح [صفحة الـRelease](https://github.com/saifelsheikh300/erpnext/releases/tag/installer-latest) ونزّل الملف من قسم **Assets**، أو نزّله من صفحة الريبو. ولو المتصفح فتح الملف كنص بدل ما ينزّله، اضغط **Ctrl+S** واحفظه بنفس الاسم.
@@ -572,83 +572,40 @@ bash ~/src/erpnext-main/customizations/doctor.sh --no-repair
 
 ## ١٤-ب. فتح الموقع من الموبايل (Tailscale)
 
-**أول حاجة تعرفها:** المثبت **مش بيثبت nginx**. اللي بيشغّل الموقع هو خدمة `erpnext` (systemd) وبتنادي `bench start`، وده بيشغّل gunicorn على **بورت 8000** ومعاه socketio والعمّال وredis. مفيش nginx ولا بورت 80.
+**المثبت بيعمل ده أوتوماتيك — مش محتاج تعمل حاجة.** في آخر التثبيت:
 
-**وgunicorn بسمع على `127.0.0.1:8000` بس** — يعني من جوه الجهاز. عشان تفتحه من الموبايل، عندك طريقين:
-
-### الطريقة ١: من شبكة Tailscale (الأآمن)
-
-الموبايل بيتصل بالشبكة الخاصة بتاعتك، ومحدش برّه يشوف حاجة.
-
-**١) خلّي البورت يسمع على كل الواجهات.** عدّل سطر `web` في `Procfile`:
-
-```bash
-cd ~/frappe/frappe-bench
-grep '^web:' Procfile
-```
-
-لو طلع `web: bench serve --port 8000`، نفّذ:
-
-```bash
-cp Procfile Procfile.bak
-sed -i 's#^web: bench serve --port 8000$#web: bench serve --host 0.0.0.0 --port 8000#' Procfile
-grep '^web:' Procfile
-sudo systemctl restart erpnext
-```
-
-لو السطر مختلف، عدّله بإيدك (`nano Procfile`) وخلّيه `bench serve --host 0.0.0.0 --port 8000`.
-
-**٢) اعرف عنوان الجهاز في Tailscale:**
-
-```bash
-tailscale ip -4
-```
-
-هيطلع حاجة زي `100.101.102.103`.
-
-**٣) على الموبايل:** ثبّت تطبيق **Tailscale** وسجّل دخول بنفس الحساب، وبعدها افتح:
+- بيخلّي الـweb يسمع على **`0.0.0.0:8000`** بدل `127.0.0.1` (بيعدّل سطر `web` في `Procfile` وياخد نسخة في `Procfile.bak` ويعيد تشغيل الخدمة).
+- بيفعّل **Tailscale Serve** (وصول **خاص** بحساب Tailscale، مش على الإنترنت) على بورت 8000.
+- بيطبع اللينك في الآخر، وبيكتب كل الروابط في ملف:
 
 ```text
-http://100.101.102.103:8000
+~/erpnext-links.txt
 ```
 
-**٤) لو ظهرت صفحة «Site not found»:** نفّذ:
+**مثال اللي هتلاقيه في الملف:**
 
-```bash
-cd ~/frappe/frappe-bench && bench use site1.local
-sudo systemctl restart erpnext
+```text
+من نفس الجهاز:          http://localhost:8000
+داخل حساب Tailscale:    https://erp-vm.tailxxxx.ts.net
+عام (Funnel، مقفول):    شغّله بـ: sudo tailscale funnel --bg 8000
 ```
 
-### الطريقة ٢: Tailscale Funnel (لينك https جاهز، بس عام)
+### إزاي تفتحه من الموبايل
 
-المثبت بيجهّز دي أوتوماتيك في آخر مرحلة، وبتديك لينك `https://...ts.net` يفتح من أي موبايل من غير ما تثبت Tailscale.
+1. ثبّت تطبيق **Tailscale** على الموبايل.
+2. سجّل دخول بنفس الحساب اللي عملته في التثبيت.
+3. افتح اللينك اللي في `~/erpnext-links.txt` (اللي بيبدأ بـ`https://...ts.net`). بيشتغل من أي جهاز داخل نفس الحساب.
 
-```bash
-sudo tailscale funnel status
-```
+### أوامر التحقق (لو حابب تتأكد بنفسك)
 
-اللينك بيطلع في المخرجات. ولو مش مفعّل:
-
-```bash
-sudo tailscale funnel --bg 8000
-```
-
-**تحذير:** Funnel بيفتح الموقع **على الإنترنت لكل الناس** — أي حد عنده اللينك يشوف صفحة الدخول ويجرّب باسوردات. لو مش محتاج ده، استخدم الطريقة ١، أو اقفل Funnel بـ:
-
-```bash
-sudo tailscale funnel --bg off
-```
-
-### أوامر التحقق (شغّلها على الجهاز)
-
-**١) البورت شغال وبيسمع فين:**
+**١) البورت بيسمع فين:**
 
 ```bash
 ss -ltnp | grep 8000
 ```
 
-- لو شفت `127.0.0.1:8000` → ده الجهاز بس.
-- لو شفت `0.0.0.0:8000` أو `*:8000` → كل الواجهات، والموبايل هيقدر يوصل.
+- `127.0.0.1:8000` → الجهاز بس (يعني التعديل ما اشتغلش).
+- `0.0.0.0:8000` → كل الواجهات، وده المطلوب.
 
 **٢) الموقع بيرد على الجهاز نفسه:**
 
@@ -656,20 +613,64 @@ ss -ltnp | grep 8000
 curl -I http://localhost:8000
 ```
 
-المفروض تلاقي `HTTP/1.1 200 OK` (أو 302 لو بيحوّل لصفحة الدخول).
+المفروض `HTTP/1.1 200 OK` (أو 302 لو بيحوّل لصفحة الدخول).
 
-**٣) الموقع بيرد من عنوان Tailscale:**
+**٣) لينك Serve شغال ولا لأ:**
 
 ```bash
-curl -I http://$(tailscale ip -4 | head -n1):8000
+sudo tailscale serve status
 ```
-
-لو ده رجّع 200 والتاني (localhost) كمان 200، يبقى كل حاجة تمام.
 
 **٤) حالة الخدمة:**
 
 ```bash
 systemctl status erpnext --no-pager | head -n5
+```
+
+### لو حبيت تعملها بإيدك (خطة بديلة)
+
+**أ) خلّي البورت يسمع على كل الواجهات:**
+
+```bash
+cd ~/frappe/frappe-bench
+grep '^web:' Procfile
+```
+
+لو السطر `web: bench serve --port 8000`، نفّذ:
+
+```bash
+cp Procfile Procfile.bak
+sed -i 's#^web: bench serve --port 8000$#web: bench serve --host 0.0.0.0 --port 8000#' Procfile
+sudo systemctl restart erpnext
+```
+
+**ب) فعّل Serve:**
+
+```bash
+sudo tailscale serve --bg 8000
+sudo tailscale serve status
+```
+
+**ج) لو ظهرت «Site not found»:**
+
+```bash
+cd ~/frappe/frappe-bench && bench use site1.local
+sudo systemctl restart erpnext
+```
+
+### Funnel (وصول عام) — اختياري
+
+لو عايز لينك يفتح من أي موبايل من غير تطبيق Tailscale:
+
+```bash
+sudo tailscale funnel --bg 8000
+sudo tailscale funnel status
+```
+
+**تحذير:** Funnel بيفتح الموقع **على الإنترنت لأي حد يعرف اللينك** — والموقع فيه حسابات مالية. لو مش محتاجه، اقفله:
+
+```bash
+sudo tailscale funnel --bg off
 ```
 
 ## المشاكل الشائعة وحلولها
