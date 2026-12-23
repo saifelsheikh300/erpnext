@@ -52,9 +52,18 @@ Ubuntu Server 24.04 نفسه يقترح 3 جيجا رام أو أكثر، وال
 
 1. [تنزيل VirtualBox 6.1.50 لويندوز — ملف التثبيت، حوالي 107 ميجا](https://download.virtualbox.org/virtualbox/6.1.50/VirtualBox-6.1.50-161033-Win.exe)
 2. [تنزيل Extension Pack — اختياري، حوالي 11 ميجا، بيدي دعم USB 2.0/3.0 للجهاز الافتراضي](https://download.virtualbox.org/virtualbox/6.1.50/Oracle_VM_VirtualBox_Extension_Pack-6.1.50-161033.vbox-extpack)
-3. افتح ملف التثبيت، وكمّل **Next** ثم **Install**. وافق على تثبيت تعريف الشبكة لما يسألك. ممكن يفصل الإنترنت ثواني وقت تثبيت تعريف الشبكة.
-4. لو طلب إعادة تشغيل ويندوز، اعملها قبل ما تكمل.
-5. لو نزّلت Extension Pack: افتح VirtualBox، وبعدين **File → Preferences → Extensions**، واضغط **+** واختار الملف اللي نزّلته.
+### معالج تثبيت VirtualBox — شاشة بشاشة
+
+1. **Welcome to the Oracle VM VirtualBox Setup Wizard** → **Next**.
+2. **Custom Setup** → سيب كل حاجة زي ما هي (كل المكوّنات مختارة) → **Next**.
+3. **Warning: Network Interfaces** → **Yes**. (ده اللي بيعمل كرت الشبكة الافتراضي؛ ممكن الإنترنت يفصل ثواني.)
+4. **Missing Dependencies** (لو ظهرت: Python core / Visual C++) → **Yes** ويحمّلها لوحده.
+5. **Ready to Install** → **Install**.
+6. **Oracle VM VirtualBox … Installation is complete** → **Finish**. (لو سأل عن إعادة تشغيل ويندوز، اعملها قبل ما تكمل.)
+
+### Extension Pack (اختياري)
+
+افتح VirtualBox → **File → Preferences → Extensions** → اضغط **+** → اختار `Oracle_VM_VirtualBox_Extension_Pack-6.1.50-161033.vbox-extpack` → **Install** → اقبل الرخصة (اسكرول لآخرها) → **I Agree**.
 
 > باقي الملفات (نسخ لينكس وماك، وملف `SHA256SUMS`) في [مجلد VirtualBox 6.1.50 الرسمي](https://download.virtualbox.org/virtualbox/6.1.50/).
 
@@ -93,38 +102,178 @@ https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/in
 
 ## ٥. أنشئ الجهاز الافتراضي واضبط الشبكة
 
-1. افتح VirtualBox واضغط **New**. اكتب الاسم `ERPNext`.
-2. اختار نوع **Linux** وإصدار **Ubuntu (64-bit)**.
-3. خصص **2560 MB** من الذاكرة. ما ترفعهاش على جهاز 4 جيجا، لأن ويندوز نفسه محتاج جزءًا منها.
-4. أنشئ قرصًا جديدًا بصيغة **VDI**، واختار **Dynamically allocated**، والحجم **40 GB**. القرص هيكبر تدريجيًا لحد الحجم ده.
-5. قبل أول تشغيل، افتح إعدادات الجهاز **Settings → System → Processor**، وخلي عدد المعالجات **2 CPUs**.
-6. افتح **Settings → Network → Adapter 1**، فعّل كرت الشبكة واختار **NAT**.
-7. من **Advanced → Port Forwarding** أضف قاعدة:
-   - **Name:** ERPNext
-   - **Protocol:** TCP
-   - **Host IP:** `127.0.0.1`
-   - **Host Port:** `8000`
-   - **Guest IP:** اتركه فاضي
-   - **Guest Port:** `8000`
+المعالج بيقوم بـ**٦ شاشات** ورا بعض. تحت كل شاشة: اسمها زي ما هو مكتوب فوق في VirtualBox، واللي تختاره، ورقمه في القايمة، وليه.
 
-القاعدة دي بتخلي المتصفح على نفس جهاز ويندوز يفتح النظام من `http://localhost:8000`، من غير ما نعرّضه للشبكة أو الإنترنت.
+> **قاعدة الترتيب:** لما أقول «الأول/التاني/التالت» أقصد ترتيب الاختيار في القايمة من فوق لتحت. لو عندك شاشة فيها قايمة جانبية (زي نوع النظام)، الترتيب هو اللي بتشوفه أول ما تفتحها.
+
+### الشاشة ١ — Name and operating system
+
+| الخانة | اللي تحطه |
+| --- | --- |
+| **Name** | `ERPNext` |
+| **Machine Folder** | سيبها زي ما هي (الافتراضي) |
+| **Type** | **Linux** — في قايمة النوع (Windows, Solaris, BSD, **Linux**, Other) |
+| **Version** | **Ubuntu (64-bit)** — في قايمة الإصدار |
+
+**ليه:** الاسم هو اللي بيستخدمه أمر التشغيل التلقائي بعدين (`startvm "ERPNext"`)، فلازم يبقى بالحرف ده. والنوع/الإصدار هو اللي بيخلي VirtualBox يظبط إعدادات Ubuntu الافتراضية.
+
+### الشاشة ٢ — Memory size
+
+- حرّك السلايدر أو اكتب في الخانة: **2560 MB**.
+- **تحذير:** لو الجهاز اللي بتشتغل عليه فيه 8 جيجا رام، **لسه حط 2560** — إحنا بنحاكي جهاز إبراهيم اللي فيه 4 جيجا، وعايزين نتأكد إن النظام شغال على نفس الظروف. لو حطيت أكتر، ممكن يشتغل عندك ويقع عنده.
+
+### الشاشة ٣ — Hard disk
+
+اختار **Create a virtual hard disk now** (الأول).
+
+- التاني: `Do not add a virtual hard disk` — مش عايزينه.
+- التالت: `Use an existing virtual hard disk file` — مش عايزينه، إحنا بنعمل قرص جديد.
+
+### الشاشة ٤ — Hard disk file type
+
+اختار **VDI (VirtualBox Disk Image)** (الأول).
+
+- التاني: `VHD (Virtual Hard Disk)` — لصيغة Hyper-V.
+- التالت: `VMDK (Virtual Machine Disk)` — لصيغة VMware.
+
+**ليه:** VDI هو الصيغة الأصلية لـVirtualBox، وأسرع وأبسط في النسخ والاحتياط.
+
+### الشاشة ٥ — Storage on physical hard disk
+
+اختار **Dynamically allocated** (الأول).
+
+- التاني: `Fixed size` — بيحجز 40 جيجا مرة واحدة من أول يوم.
+
+**ليه:** الديناميكي بيبدأ صغير ويكبر مع الاستخدام لحد 40 جيجا، فمش بياخد مساحة على قرص ويندوز من غير داعي.
+
+### الشاشة ٦ — File location and size
+
+- **File location:** سيبها زي ما هي.
+- **Size:** **40.00 GB**.
+
+اضغط **Create**. كده الجهاز اتعمل، ولسه محتاج ٣ إعدادات.
+
+### بعد الإنشاء — Settings
+
+1. **Settings → System → Processor:** خلي **Processor(s) = 2**. (سيب **Motherboard** زي ما هي: 2560 ميجا.)
+2. **Settings → Network → Adapter 1:**
+   - علّم **Enable Network Adapter**.
+   - **Attached to: NAT**.
+3. وفي نفس الشاشة: **Advanced → Port Forwarding** → اضغط أيقونة **+** (الإضافة) وحط:
+
+   | الخانة | القيمة |
+   | --- | --- |
+   | Name | `ERPNext` |
+   | Protocol | `TCP` |
+   | Host IP | `127.0.0.1` |
+   | Host Port | `8000` |
+   | Guest IP | سيبها فاضية |
+   | Guest Port | `8000` |
+
+   القاعدة دي بتخلي كروم على ويندوز يفتح `http://localhost:8000`، من غير ما نعرّض النظام للشبكة أو الإنترنت.
+
+### Settings → Storage: ركّب ملف أوبونتو
+
+1. من الشاشة الرئيسية للجهاز: **Settings → Storage**.
+2. تحت **Controller: IDE** هتلاقي **Empty** جنبها أيقونة قرص — اختارها.
+3. على اليمين: أيقونة القرص الصغيرة → **Choose a disk file...**.
+4. اختار `ubuntu-24.04.5-live-server-amd64.iso` اللي نزّلته، وبعدها **OK**.
+
+### أول تشغيل
+
+اضغط **Start** (السهم الأخضر). أول مرة ممكن تطلع رسالة تحذير عن الكيبورد أو الـauto-capture — اضغط **Capture** أو **OK**، ولو المؤشر اتقفل جوه النافذة اضغط **Host key** (افتراضيًا **Right Ctrl**) عشان تخرج منه.
+
+بعد كده بتدخل على شاشة تثبيت أوبونتو — القسم اللي بعده.
 
 ## ٦. ثبّت Ubuntu Server 24.04
 
-1. شغّل الجهاز الافتراضي. لو طلب ملف ISO، اختار `ubuntu-24.04.5-live-server-amd64.iso` اللي نزلته.
-2. في شاشة البداية اختار **Try or Install Ubuntu Server** ثم **Enter**.
-3. اختار اللغة **English**. الشرح وأسماء القوائم هنا بالإنجليزي.
-4. اختار تخطيط لوحة المفاتيح **English (US)**. لو ظهرت شاشة اختبار، اقبل التخطيط.
-5. عند نوع التثبيت اختار **Ubuntu Server** العادي، وليس **Ubuntu Server (minimized)**.
-6. في إعداد الشبكة اترك الاختيار التلقائي DHCP كما هو، ما لم تظهر رسالة خطأ. الجهاز يحتاج اتصال الإنترنت لتنزيل الحزم.
-7. شاشة **Configure proxy**: اتركها فاضية واضغط **Done**.
-8. شاشة **Ubuntu archive mirror**: اترك العنوان الافتراضي واضغط **Done**.
-9. في التخزين اختار **Use an entire disk**. تأكد إن القرص المعروض هو قرص الـVM الافتراضي، حجمه 40 جيجا تقريبًا. لا يوجد في هذه الخطوة أي قرص ويندوز حقيقي داخل الـVM. وافق على ملخص التغييرات بالضغط على **Done** ثم **Continue**.
-10. في إعداد الملف الشخصي اكتب الاسم `saif` واسم الجهاز `erpnext` واسم المستخدم `saif`. اختار كلمة مرور قوية لأوبونتو واكتبها مرتين. كلمة المرور لا تظهر أثناء الكتابة، وده طبيعي.
-11. في شاشة **SSH Setup** **علّم على `Install OpenSSH server`**، ثم **Done**. الخطوة دي مهمة: بتخليك تدخل على الـVM من ويندوز لو شاشة VirtualBox اتقفلت أو الكيبورد باظ، وتقدر تنقل الأوامر بالنسخ واللصق بدل ما تكتبها بالإيد.
-12. في **Featured Server Snaps** لا تختار أي حزم إضافية، واضغط **Done**.
-13. انتظر اكتمال التثبيت. عند **Reboot Now** اضغط **Enter**. إذا طلب إزالة وسيط التثبيت، من قائمة نافذة الـVM اختار **Devices → Optical Drives → Remove disk from virtual drive**، ثم اضغط **Enter**.
-14. بعد إعادة التشغيل سجّل الدخول باسم `saif` وكلمة مرور Ubuntu التي اخترتها.
+كل شاشة هنا بالترتيب اللي هتشوفها. الاختيار اللي بينفعك مكتوب، ورقمه في القايمة، وليه.
+
+### الشاشة ١ — GRUB (شاشة سوداء أول ما يشتغل)
+
+اختار **Try or Install Ubuntu Server** (الأول) واضغط **Enter**.
+
+### الشاشة ٢ — Language
+
+اختار **English** (الاختيار الأول في القايمة).
+
+**ليه:** أسماء القوائم والأخطاء اللي في الدليل ده كلها إنجليزي، فتختارها بسهولة. ده مش لغة النظام بعد التثبيت.
+
+### الشاشة ٣ — Keyboard configuration
+
+- **Layout:** **English (US)** (الأول).
+- **Variant:** سيبها فاضية.
+- اضغط **Done**. لو ظهرت شاشة اختبار الكيبورد، اضغط **Continue**.
+
+### الشاشة ٤ — Type of install
+
+اختار **Ubuntu Server** (الأول) — **مش** `Ubuntu Server (minimized)` (التاني).
+
+**ليه:** نسخة minimized بتشيل حزم أساسية (منها حاجات Python محتاجها bench)، فتوقع مشاكل أثناء التثبيت.
+
+### الشاشة ٥ — Network configuration
+
+- هتلاقي `eth0` أو `enp0s3` عليها **DHCP** ومكتوب جنبها IP — سيبها زي ما هي.
+- اضغط **Done**.
+- لو ظهرت شاشة **Confirm network configuration**، اضغط **Continue**.
+
+**ليه:** الـNAT في VirtualBox بيوزّع IP تلقائي، والإنترنت لازم للتثبيت.
+
+### الشاشة ٦ — Configure proxy
+
+سيب الخانة **فاضية** واضغط **Done**.
+
+### الشاشة ٧ — Ubuntu archive mirror
+
+سيب العنوان الافتراضي زي ما هو واضغط **Done**.
+لو ظهرت شاشة **Configure Ubuntu archive mirror** تانية بتأكيد العنوان، اضغط **Continue**.
+
+### الشاشة ٨ — Storage configuration
+
+اختار **Use an entire disk** (الأول) — مش `Custom storage layout` (التاني).
+
+- في الشاشة اللي بعدها: **القرص** لازم يبان `VBOX HARDDISK` أو `ATA VBOX` بحجم **40 جيجا** تقريبًا. ده قرص الـVM.
+- **مفيش أي قرص ويندوز حقيقي جوه الـVM** — اللي بتشوفه هو القرص الافتراضي بس.
+- سيب **Set up this disk as an LVM group** زي ما هو (معلّم)، و**Encrypt** مش معلّم.
+- اضغط **Done** → شاشة **Confirm destructive action** → اختار **Continue**.
+
+**ليه:** التقسيم الافتراضي بيعمل كل اللي إحنا محتاجينه. أي تعديل يدوي هنا مش هيفيد.
+
+### الشاشة ٩ — Profile setup
+
+| الخانة | اللي تحطه |
+| --- | --- |
+| **Your name** | `saif` |
+| **Your server's name** | `erpnext` |
+| **Pick a username** | `saif` |
+| **Choose a password** | كلمة مرور قوية |
+| **Confirm your password** | نفس الكلمة |
+
+كلمة المرور مش بتظهر أثناء الكتابة — ده طبيعي، اكتبها وكمّل. سجّلها في مكان آمن، هتحتاجها مع كل `sudo`.
+
+### الشاشة ١٠ — SSH Setup
+
+- **علّم على `Install OpenSSH server`** — بالمسافة (Space) على الخانة.
+- سيب `Import SSH identity` على **No**.
+- اضغط **Done**.
+
+**ليه:** بتخليك تدخل على الـVM من ويندوز لو شاشة VirtualBox اتقفلت أو الكيبورد باظ، وتنسخ وتلصق الأوامر بدل ما تكتبها بالإيد.
+
+### الشاشة ١١ — Featured Server Snaps
+
+**متختارش أي حزمة** — سيب كل الخيارات فاضية واضغط **Done**.
+
+**ليه:** كل اللي محتاجه المثبت بيتثبت من apt، والـsnaps بتزوّد وقت ومساحة على الفاضي.
+
+### الشاشة ١٢ — Installing system
+
+سيبه يشتغل. لما يخلص ويقول **Reboot Now**، اضغط **Enter**.
+
+قبل ما يعيد التشغيل ممكن يطلب إزالة وسيط التثبيت: من قائمة نافذة الـVM اختار **Devices → Optical Drives → Remove disk from virtual drive**، وبعدها **Enter**.
+
+### الشاشة ١٣ — أول دخول
+
+هتلاقي `erpnext login:` — اكتب `saif`، وبعدها كلمة المرور اللي اخترتها.
 
 ## ٧. أول أوامر بعد إعادة تشغيل Ubuntu
 
@@ -221,13 +370,20 @@ sudo reboot
 ```
 
 2. بعد رجوع Ubuntu، استنى **3 دقائق** عشان الخدمات تلحق تبدأ.
-3. على ويندوز افتح Chrome واكتب:
+3. على ويندوز افتح **Chrome** واكتب في شريط العنوان:
 
 ```text
 http://localhost:8000
 ```
 
-4. سجّل الدخول بـ`Administrator` وكلمة المرور التي طبعها المثبّت. افتح الملف `~/erpnext-passwords.txt` داخل Ubuntu لو احتجت ترجع لكلمات المرور.
+4. هتفتح شاشة دخول ERPNext فيها خانتين بس:
+   - **Email:** اكتب `Administrator`
+   - **Password:** كلمة مرور الأدمن اللي طبعها المثبّت في آخر التثبيت (سطر `ADMINPASS`)
+
+   لو الملف مش قدامك، افتحه من Ubuntu بـ`cat ~/erpnext-passwords.txt`.
+5. بعد الدخول هتظهر شاشة إعداد أول مرة (الشركة، العملة، الدولة) — كمّلها أو اتخطاها، النظام شغال قبلها وبعدها.
+
+> لو الصفحة مش بتفتح: راجع القسم ١٢ (الأعطال) — أول حاجة: هل الـVM شغال؟ وتاني حاجة: قاعدة port forwarding 8000 موجودة؟
 
 > تنبيه أمان: Google أعلنت أن Chrome 109 هو آخر إصدار يدعم Windows 7، ولن تصله تحديثات جديدة. Mozilla تقول إن Firefox ESR 115 هو آخر فرع يدعم Windows 7، وإن تحديثاته الأمنية ممتدة حاليًا حتى مارس 2027. استخدم نظامًا أحدث للإنترنت والحسابات الحساسة متى أمكن. [إعلان Chrome](https://support.google.com/chrome/thread/185534985/sunsetting-support-for-windows-7-8-8-1-and-windows-server-2012-and-2012-r2-in-early-2023?hl=en) · [دعم Firefox على Windows 7](https://support.mozilla.org/en-US/kb/firefox-users-windows-7-8-and-81-moving-extended-support).
 
@@ -244,6 +400,8 @@ http://localhost:8000
 ```
 
 4. سمّ الاختصار `ERPNext Server`، ثم **Finish**.
+
+شاشات الاختصار بالترتيب: **Create Shortcut** (الصق المسار) → **Next** → **Select a Title for the Program** (اكتب `ERPNext Server`) → **Finish**.
 
 بعد تسجيل الدخول إلى ويندوز، سيبدأ الجهاز الافتراضي في الخلفية. انتظر **3 دقائق** قبل فتح المتصفح. إذا لم يوجد الملف في المسار أعلاه، ابحث عن `VBoxManage.exe` في مجلد تثبيت VirtualBox وعدّل مسار الملف الأول فقط.
 
