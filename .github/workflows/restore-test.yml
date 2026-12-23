@@ -241,6 +241,7 @@ jobs:
               sys.stdout.buffer.write(b"@@V@@")
               sys.stdout.buffer.flush()
           PY
+          mkdir -p "$HOME/frappe/logs"   # frappe.logger بيكتب ../logs/database.log بالنسبة لـcwd
           getv() { # $1=docname $2=field
             local o
             o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
@@ -330,6 +331,7 @@ jobs:
               sys.stdout.buffer.write(b"@@V@@")
               sys.stdout.buffer.flush()
           PY
+          mkdir -p "$HOME/frappe/logs"   # frappe.logger بيكتب ../logs/database.log بالنسبة لـcwd
           getv() { # $1=docname $2=field
             local o
             o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
@@ -413,6 +415,7 @@ jobs:
               sys.stdout.buffer.write(b"@@V@@")
               sys.stdout.buffer.flush()
           PY
+          mkdir -p "$HOME/frappe/logs"   # frappe.logger بيكتب ../logs/database.log بالنسبة لـcwd
           getv() { # $1=docname $2=field
             local o
             o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
@@ -499,6 +502,7 @@ jobs:
               sys.stdout.buffer.write(b"@@V@@")
               sys.stdout.buffer.flush()
           PY
+          mkdir -p "$HOME/frappe/logs"   # frappe.logger بيكتب ../logs/database.log بالنسبة لـcwd
           getv() { # $1=docname $2=field
             local o
             o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
