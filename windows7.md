@@ -82,14 +82,10 @@ https://releases.ubuntu.com/24.04/ubuntu-24.04.5-live-server-amd64.iso
 **OK**، وبعدها في كونسول VirtualBox:
 
 ```bash
-sudo apt update
-sudo apt install -y openssh-server
-sudo systemctl daemon-reload
-sudo systemctl enable --now ssh
-systemctl is-active ssh
+sudo apt update && sudo apt install -y openssh-server && sudo systemctl enable --now ssh
 ```
 
-لازم يطبع **`active`**.
+لو رجع `Unit file ssh.service does not exist`، شوف العطل **٩**.
 
 ### ٩) اتصل بـPuTTY
 
@@ -103,7 +99,7 @@ https://the.earth.li/~sgtatham/putty/latest/w64/putty.exe
 ### ١٠) الأمر الواحد
 
 ```bash
-curl -fsSL https://github.com/saifelsheikh300/erpnext-installer/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh && bash ~/install-bench-ubuntu.sh
+curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh && bash ~/install-bench-ubuntu.sh
 ```
 
 هيسأل باسورد `sudo` **مرة واحدة**، وبعدها **١٦ محطة**. سيب PuTTY مفتوح وما تقفلش الجهاز — ممكن ياخد ساعة أو أكتر، ولو النت فصل شغّل نفس السطر تاني وهو بيكمّل من مكانه.
@@ -141,24 +137,9 @@ sudo bash ~/src/erpnext-main/customizations/setup-remote.sh 8000
 
 ### ١٣) التشغيل التلقائي مع ويندوز (اختياري)
 
-**Win** → اكتب `PowerShell` → كليك يمين → **Run as administrator** → الصق ده مرة واحدة:
+البلوك الكامل (PowerShell كـAdministrator) في **لو حاجة مش شغالة ← التشغيل التلقائي (VBS)** تحت. انسخه مرة واحدة.
 
-```powershell
-$sp = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
-Remove-Item "$sp\*" -Force -Recurse -ErrorAction SilentlyContinue
-$vb = @("C:\Program Files\Oracle\VirtualBox\VBoxManage.exe","C:\Program Files (x86)\Oracle\VirtualBox\VBoxManage.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-if ($vb) {
-  $name = ((& $vb list vms) | Select-Object -First 1) -replace '^"([^"]+)".*$','$1'
-  $l1 = 'Set sh = CreateObject("WScript.Shell")'
-  $l2 = 'sh.Run """' + $vb + '"" startvm ""' + $name + '"" --type headless", 0, False'
-  Set-Content -Path "$sp\ERPNext.vbs" -Value @($l1,$l2) -Encoding ASCII
-  Write-Host "VM: $name"
-  Write-Host "OK -> $sp\ERPNext.vbs"
-  Write-Host $l2
-} else { Write-Host "VBoxManage not found" }
-```
-
-لازم تشوف ٣ سطور: `VM: ...` و`OK -> ...` وسطر الأمر. وبعدها **دوبل كليك** على `ERPNext.vbs` اللي في مجلد Startup، وافتح VirtualBox تتأكد إن الجهاز **Running**. مفيش حاجة هتظهر على الشاشة — ده الطبيعي.
+بعدها **دوبل كليك** على `ERPNext.vbs` اللي في مجلد Startup، وافتح VirtualBox تتأكد إن الجهاز **Running**. مفيش حاجة هتظهر على الشاشة — ده الطبيعي.
 
 ### ١٤) الفحص الذاتي
 
@@ -242,6 +223,28 @@ sudo reboot
 ```bash
 sudo add-apt-repository multiverse && sudo apt update
 ```
+
+### التشغيل التلقائي (VBS)
+
+**Win** → اكتب `PowerShell` → كليك يمين → **Run as administrator** → الصق ده مرة واحدة:
+
+```powershell
+$sp = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
+Remove-Item "$sp\*" -Force -Recurse -ErrorAction SilentlyContinue
+$vb = @("C:\Program Files\Oracle\VirtualBox\VBoxManage.exe","C:\Program Files (x86)\Oracle\VirtualBox\VBoxManage.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($vb) {
+  $name = ((& $vb list vms) | Select-Object -First 1) -replace '^"([^"]+)".*$','$1'
+  $l1 = 'Set sh = CreateObject("WScript.Shell")'
+  $l2 = 'sh.Run """' + $vb + '"" startvm ""' + $name + '"" --type headless", 0, False'
+  Set-Content -Path "$sp\ERPNext.vbs" -Value @($l1,$l2) -Encoding ASCII
+  Write-Host "VM: $name"
+  Write-Host "OK -> $sp\ERPNext.vbs"
+  Write-Host $l2
+} else { Write-Host "VBoxManage not found" }
+```
+
+لازم تشوف ٣ سطور: `VM: ...` و`OK -> ...` وسطر الأمر. لو طلع `VBoxManage not found`، حدّد مسار `VBoxManage.exe` في السطر بتاع `$vb`.
+
 
 ---
 
@@ -371,7 +374,7 @@ sudo usermod -aG vboxsf <اسم-اليوزر-في-أوبونتو>
 **الحل:** استخدم لينك الـ**Release asset** (بينزّل على طول، ومن غير تسجيل دخول):
 
 ```text
-https://github.com/saifelsheikh300/erpnext-installer/releases/download/installer-latest/install-bench-ubuntu.sh
+https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh
 ```
 
 أو الأفضل: متعملش تنزيل يدوي أصلًا — الأمر الواحد اللي في **خطوة ١٠** بينزّله ويشغّله جوه الأوبونتو.

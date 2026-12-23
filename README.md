@@ -6,7 +6,7 @@
 
 | إنت في أنهي حالة | افتح |
 | --- | --- |
-| جهاز ويندوز 10 أو 11، وعايز تثبت ERPNext | [windows.md](windows.md) |
+| جهاز ويندوز 10 أو 11، وعايز تثبت ERPNext | [windows.md](windows.md) — مسار WSL، أو [windows10-11.md](windows10-11.md) — مسار VirtualBox |
 | جهاز ويندوز ٧ | [windows7.md](windows7.md) |
 | جهاز لينكس (أوبونتو) | [linux.md](linux.md) |
 | السكريبت فشل، أو عايز تعمل التثبيت بإيدك خطوة بخطوة | [manual.md](manual.md) |

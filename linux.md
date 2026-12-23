@@ -16,26 +16,25 @@
 
 ---
 
-## ١. نزّل الملفين
-
-**مفيش أمر في الخطوة دي.** من كروم جوه أوبونتو، افتح اللينكين دول:
-
-- **السكربت:** <https://github.com/saifelsheikh300/erpnext/blob/main/install-bench-ubuntu.sh> واضغط زر التنزيل (⤓).
-- **ريبو التطبيق:** <https://github.com/saifelsheikh300/erpnext/archive/refs/heads/main.zip> (بينزّل على طول وإنت داخل بحسابك).
-
-**المفروض يحصل بعده:** في `~/Downloads` فيه ملفين: `install-bench-ubuntu.sh` و`erpnext-main.zip`. سيب الـZIP مكانه، السكربت بيدوّر عليه هناك.
-
-## ٢. انقل السكربت لمجلدك
+## ١. نزّل السكريبت
 
 **الأمر:**
 
 ```bash
-cp ~/Downloads/install-bench-ubuntu.sh ~
+curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh
 ```
 
-**المفروض يحصل بعده:** مفيش أي رسالة. و`ls -l ~/install-bench-ubuntu.sh` بيوريك الملف.
+**المفروض يحصل بعده:** مفيش أي رسالة، والملف حجمه **583,880 بايت**. للتأكد:
 
-## ٣. شغّل السكربت
+```bash
+sha256sum ~/install-bench-ubuntu.sh
+```
+
+لازم يطلع `7d13626198c8c34b3bd8c3cfaa4d3b63561ad5fdad034baaf41ca7bcdb4071d9`.
+
+> اللينك **عام** — مش محتاج تسجيل دخول على GitHub. الملف جوّاه كل التخصيصات، فمش محتاج تنزّل الـZIP بتاع الريبو.
+
+## ٢. شغّل السكريبت
 
 **الأمر:**
 
@@ -53,7 +52,7 @@ Redis بتاع bench على 11000 و13000 بيشتغل تلقائي مع `bench 
 
 **لو محصلش:** شوف [لو السكريبت فشل](#لو-السكريبت-فشل) تحت.
 
-## ٤. شوف الباسوردات
+## ٣. شوف الباسوردات
 
 **الأمر:**
 
@@ -63,7 +62,7 @@ cat ~/erpnext-passwords.txt
 
 **المفروض يحصل بعده:** سطرين، `DBPASS` و`ADMINPASS`. التاني هو باسورد الدخول على ERPNext.
 
-## ٥. افتح النظام
+## ٤. افتح النظام
 
 **مفيش أمر في الخطوة دي.** افتح <http://localhost:8000> في المتصفح، وادخل بـ`Administrator` والباسورد من الملف.
 
