@@ -209,11 +209,11 @@ jobs:
           sleep 5
           echo "=== worker.log ==="; tail -n 15 /tmp/worker.log || true
 
-      - name: اختبار الاسترجاع من الفورم (نجاح)
+      - name: "اختبار ١: ملف مش gzip"
         run: |
           set -e
-          exec > >(tee -a /tmp/step20.log) 2>&1
-          trap 'echo "### فشل — آخر الأوامر:" >> "$GITHUB_STEP_SUMMARY"; tail -n 80 /tmp/step20.log >> "$GITHUB_STEP_SUMMARY"' ERR
+          exec > >(tee -a /tmp/s1) 2>&1
+          trap 'echo "### فشل — آخر الأوامر:" >> "$GITHUB_STEP_SUMMARY"; tail -n 60 /tmp/s1 >> "$GITHUB_STEP_SUMMARY"' ERR
           set -x
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
@@ -222,112 +222,238 @@ jobs:
               --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>/dev/null \
             | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
           }
+          start() { # $1=json args -> يطبع اسم الطلب
+            local out rc
+            set +e
+            out=$(bench --site $SITE execute \
+              restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
+              --args "$1" 2>&1)
+            rc=$?
+            set -e
+            echo "start_restore rc=$rc"
+            echo "OUT=$out"
+            echo "start_restore rc=$rc OUT=$out" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل"; exit 1; fi
+            printf '%s' "$out" | grep -oE 'DR-[0-9]+(-[0-9]+)?' | head -1
+          }
+          wait_status() { # $1=docname -> يطبع الحالة النهائية
+            local st i
+            for i in $(seq 1 60); do
+              st=$(getv "$1" status || true)
+              echo "status=$st"
+              if [ "$st" = "نجح" ] || [ "$st" = "فشل" ] || [ "$st" = "الملف غير صالح" ]; then
+                printf '%s' "$st"; return 0
+              fi
+              sleep 5
+            done
+            printf '%s' "$st"
+          }
+          count_items() { bench --site $SITE execute frappe.db.count --args '["Item"]' | tr -dc '0-9'; }
+          backup_count() { ls sites/$SITE/private/backups/*-database.sql.gz 2>/dev/null | wc -l; }
+          mkdir -p sites/$SITE/private/files
+          head -c 8000 /dev/urandom > sites/$SITE/private/files/not-gzip-database.sql.gz
+          BEFORE=$(count_items); BK1=$(backup_count)
+          echo "COUNT_BEFORE=$BEFORE BACKUPS_BEFORE=$BK1"
+          DOC=$(start '["/private/files/not-gzip-database.sql.gz"]')
+          echo "DOC=$DOC"
+          test -n "$DOC" || { echo "مفيش اسم طلب"; exit 1; }
+          ST=$(wait_status "$DOC")
+          REASON=$(getv "$DOC" reason || true)
+          echo "ST=$ST REASON=$REASON" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$ST" = "الملف غير صالح" || { echo "✖ المفروض الحالة «الملف غير صالح»"; exit 1; }
+          printf '%s' "$REASON" | grep -qi "gzip" || { echo "✖ السبب مش بيقول إن الملف مش gzip"; exit 1; }
+          AFTER=$(count_items); BK2=$(backup_count)
+          echo "COUNT_AFTER=$AFTER BACKUPS_AFTER=$BK2"
+          test "$AFTER" = "$BEFORE" || { echo "✖ السايت اتغير"; exit 1; }
+          test "$BK2" = "$BK1" || { echo "✖ اتعملت نسخة أمان رغم إن الملف غير صالح"; exit 1; }
+          echo "✔ ملف مش gzip: اترفض، السايت ما اتلمسش، ومفيش نسخة أمان"
+      - name: "اختبار ٢: gzip سليم و SQL تالف"
+        run: |
+          set -e
+          exec > >(tee -a /tmp/s2) 2>&1
+          trap 'echo "### فشل — آخر الأوامر:" >> "$GITHUB_STEP_SUMMARY"; tail -n 60 /tmp/s2 >> "$GITHUB_STEP_SUMMARY"' ERR
+          set -x
+          cd "$HOME/frappe/frappe-bench"
+          SITE=site1.local
+          getv() { # $1=docname $2=field
+            bench --site $SITE execute frappe.db.get_value \
+              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>/dev/null \
+            | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
+          }
+          start() { # $1=json args -> يطبع اسم الطلب
+            local out rc
+            set +e
+            out=$(bench --site $SITE execute \
+              restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
+              --args "$1" 2>&1)
+            rc=$?
+            set -e
+            echo "start_restore rc=$rc"
+            echo "OUT=$out"
+            echo "start_restore rc=$rc OUT=$out" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل"; exit 1; fi
+            printf '%s' "$out" | grep -oE 'DR-[0-9]+(-[0-9]+)?' | head -1
+          }
+          wait_status() { # $1=docname -> يطبع الحالة النهائية
+            local st i
+            for i in $(seq 1 60); do
+              st=$(getv "$1" status || true)
+              echo "status=$st"
+              if [ "$st" = "نجح" ] || [ "$st" = "فشل" ] || [ "$st" = "الملف غير صالح" ]; then
+                printf '%s' "$st"; return 0
+              fi
+              sleep 5
+            done
+            printf '%s' "$st"
+          }
+          count_items() { bench --site $SITE execute frappe.db.count --args '["Item"]' | tr -dc '0-9'; }
+          backup_count() { ls sites/$SITE/private/backups/*-database.sql.gz 2>/dev/null | wc -l; }
+          printf 'this is not a valid sql dump\n' | gzip > sites/$SITE/private/files/bad-sql-database.sql.gz
+          BEFORE=$(count_items); BK1=$(backup_count)
+          echo "COUNT_BEFORE=$BEFORE BACKUPS_BEFORE=$BK1"
+          DOC=$(start '["/private/files/bad-sql-database.sql.gz"]')
+          echo "DOC=$DOC"
+          test -n "$DOC" || { echo "مفيش اسم طلب"; exit 1; }
+          ST=$(wait_status "$DOC")
+          REASON=$(getv "$DOC" reason || true)
+          echo "ST=$ST REASON=$REASON" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$ST" = "الملف غير صالح" || { echo "✖ المفروض الحالة «الملف غير صالح»"; exit 1; }
+          printf '%s' "$REASON" | grep -qi "SQL dump" || { echo "✖ السبب مش بيقول إن المحتوى مش SQL"; exit 1; }
+          AFTER=$(count_items); BK2=$(backup_count)
+          echo "COUNT_AFTER=$AFTER BACKUPS_AFTER=$BK2"
+          test "$AFTER" = "$BEFORE" || { echo "✖ السايت اتغير"; exit 1; }
+          test "$BK2" = "$BK1" || { echo "✖ اتعملت نسخة أمان رغم إن الملف غير صالح"; exit 1; }
+          echo "✔ gzip سليم و SQL تالف: اترفض، السايت ما اتلمسش"
+      - name: "اختبار ٣: مرفقات تالفة"
+        run: |
+          set -e
+          exec > >(tee -a /tmp/s3) 2>&1
+          trap 'echo "### فشل — آخر الأوامر:" >> "$GITHUB_STEP_SUMMARY"; tail -n 60 /tmp/s3 >> "$GITHUB_STEP_SUMMARY"' ERR
+          set -x
+          cd "$HOME/frappe/frappe-bench"
+          SITE=site1.local
+          getv() { # $1=docname $2=field
+            bench --site $SITE execute frappe.db.get_value \
+              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>/dev/null \
+            | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
+          }
+          start() { # $1=json args -> يطبع اسم الطلب
+            local out rc
+            set +e
+            out=$(bench --site $SITE execute \
+              restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
+              --args "$1" 2>&1)
+            rc=$?
+            set -e
+            echo "start_restore rc=$rc"
+            echo "OUT=$out"
+            echo "start_restore rc=$rc OUT=$out" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل"; exit 1; fi
+            printf '%s' "$out" | grep -oE 'DR-[0-9]+(-[0-9]+)?' | head -1
+          }
+          wait_status() { # $1=docname -> يطبع الحالة النهائية
+            local st i
+            for i in $(seq 1 60); do
+              st=$(getv "$1" status || true)
+              echo "status=$st"
+              if [ "$st" = "نجح" ] || [ "$st" = "فشل" ] || [ "$st" = "الملف غير صالح" ]; then
+                printf '%s' "$st"; return 0
+              fi
+              sleep 5
+            done
+            printf '%s' "$st"
+          }
+          count_items() { bench --site $SITE execute frappe.db.count --args '["Item"]' | tr -dc '0-9'; }
+          backup_count() { ls sites/$SITE/private/backups/*-database.sql.gz 2>/dev/null | wc -l; }
+          BKDIR=sites/$SITE/private/backups
+          BK=$(ls -t $BKDIR/*-database.sql.gz | head -1)
+          cp "$BK" sites/$SITE/private/files/good-database.sql.gz
+          head -c 8000 /dev/urandom > sites/$SITE/private/files/bad-files.tar
+          BEFORE=$(count_items); BK1=$(backup_count)
+          echo "COUNT_BEFORE=$BEFORE BACKUPS_BEFORE=$BK1"
+          DOC=$(start '["/private/files/good-database.sql.gz","/private/files/bad-files.tar"]')
+          echo "DOC=$DOC"
+          test -n "$DOC" || { echo "مفيش اسم طلب"; exit 1; }
+          ST=$(wait_status "$DOC")
+          REASON=$(getv "$DOC" reason || true)
+          echo "ST=$ST REASON=$REASON" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$ST" = "الملف غير صالح" || { echo "✖ المفروض الحالة «الملف غير صالح»"; exit 1; }
+          printf '%s' "$REASON" | grep -qi "tarball" || { echo "✖ السبب مش بيقول إن المرفقات تالفة"; exit 1; }
+          AFTER=$(count_items); BK2=$(backup_count)
+          echo "COUNT_AFTER=$AFTER BACKUPS_AFTER=$BK2"
+          test "$AFTER" = "$BEFORE" || { echo "✖ السايت اتغير"; exit 1; }
+          test "$BK2" = "$BK1" || { echo "✖ اتعملت نسخة أمان رغم إن المرفقات تالفة"; exit 1; }
+          echo "✔ مرفقات تالفة: اترفض، السايت ما اتلمسش"
+      - name: "اختبار ٤: نسخة سليمة (استرجاع كامل)"
+        run: |
+          set -e
+          exec > >(tee -a /tmp/s4) 2>&1
+          trap 'echo "### فشل — آخر الأوامر:" >> "$GITHUB_STEP_SUMMARY"; tail -n 60 /tmp/s4 >> "$GITHUB_STEP_SUMMARY"' ERR
+          set -x
+          cd "$HOME/frappe/frappe-bench"
+          SITE=site1.local
+          getv() { # $1=docname $2=field
+            bench --site $SITE execute frappe.db.get_value \
+              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>/dev/null \
+            | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
+          }
+          start() { # $1=json args -> يطبع اسم الطلب
+            local out rc
+            set +e
+            out=$(bench --site $SITE execute \
+              restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
+              --args "$1" 2>&1)
+            rc=$?
+            set -e
+            echo "start_restore rc=$rc"
+            echo "OUT=$out"
+            echo "start_restore rc=$rc OUT=$out" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل"; exit 1; fi
+            printf '%s' "$out" | grep -oE 'DR-[0-9]+(-[0-9]+)?' | head -1
+          }
+          wait_status() { # $1=docname -> يطبع الحالة النهائية
+            local st i
+            for i in $(seq 1 60); do
+              st=$(getv "$1" status || true)
+              echo "status=$st"
+              if [ "$st" = "نجح" ] || [ "$st" = "فشل" ] || [ "$st" = "الملف غير صالح" ]; then
+                printf '%s' "$st"; return 0
+              fi
+              sleep 5
+            done
+            printf '%s' "$st"
+          }
+          count_items() { bench --site $SITE execute frappe.db.count --args '["Item"]' | tr -dc '0-9'; }
+          backup_count() { ls sites/$SITE/private/backups/*-database.sql.gz 2>/dev/null | wc -l; }
           BKDIR=sites/$SITE/private/backups
           BK=$(ls -t $BKDIR/*-database.sql.gz | head -1)
           PUB=$(ls -t $BKDIR/*-files.tar | grep -v private-files | head -1)
           PRIV=$(ls -t $BKDIR/*-private-files.tar | head -1)
-          echo "DB=$BK"; echo "PUB=$PUB"; echo "PRIV=$PRIV"
-          mkdir -p sites/$SITE/private/files
+          echo "DB=$BK PUB=$PUB PRIV=$PRIV"
           cp "$BK" sites/$SITE/private/files/test-db-database.sql.gz
           cp "$PUB" sites/$SITE/private/files/test-public-files.tar
           cp "$PRIV" sites/$SITE/private/files/test-private-files.tar
           bench --site $SITE execute frappe.db.sql \
             --args '["delete from tabItem where item_code in (%s,%s,%s)", ["CI-ITEM-3","CI-ITEM-4","CI-ITEM-5"]]' > /dev/null
           bench --site $SITE execute frappe.db.commit > /dev/null
-          BEFORE=$(bench --site $SITE execute frappe.db.count --args '["Item"]' | tr -dc '0-9')
+          BEFORE=$(count_items)
           echo "COUNT_BEFORE_RESTORE=$BEFORE"
           test "$BEFORE" = "2" || { echo "المفروض كان فيه صنفين قبل الاسترجاع، لقيت $BEFORE"; exit 1; }
-          ARGS=$(jq -nc '["/private/files/test-db-database.sql.gz","/private/files/test-public-files.tar","/private/files/test-private-files.tar"]')
-          set +e
-          OUT=$(bench --site $SITE execute \
-            restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
-            --args "$ARGS" 2>&1)
-          RC=$?
-          set -e
-          echo "start_restore rc=$RC"
-          echo "OUT=$OUT"
-          echo "start_restore rc=$RC OUT=$OUT" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$RC" -ne 0 ]; then echo "✖ start_restore فشل"; exit 1; fi
-          DOC=$(printf '%s' "$OUT" | grep -oE 'DR-[0-9]+(-[0-9]+)?' | head -1)
+          DOC=$(start '["/private/files/test-db-database.sql.gz","/private/files/test-public-files.tar","/private/files/test-private-files.tar"]')
           echo "DOC=$DOC"
-          test -n "$DOC" || { echo "مقدرتش أعمل طلب الاسترجاع"; exit 1; }
-          ST=""
-          for i in $(seq 1 60); do
-            ST=$(getv "$DOC" status || true)
-            echo "status=$ST"
-            if [ "$ST" = "نجح" ] || [ "$ST" = "فشل" ]; then break; fi
-            if [ "$ST" = "قيد الانتظار" ] && [ "$i" -eq 12 ]; then
-              echo "الـworker ماسكش الشغل، بشغّل الاسترجاع مباشرة"
-              bench --site $SITE execute \
-                restore_app.restore_app.doctype.database_restore.database_restore.run_restore \
-                --args "[\"$DOC\"]" || true
-            fi
-            sleep 5
-          done
+          test -n "$DOC" || { echo "مفيش اسم طلب"; exit 1; }
+          ST=$(wait_status "$DOC")
+          echo "ST=$ST" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$ST" != "نجح" ]; then
             echo "=== اللوج ==="
             getv "$DOC" log 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || true
             echo "=== worker.log ==="; tail -n 40 /tmp/worker.log || true
             exit 1
           fi
-          COUNT=$(bench --site $SITE execute frappe.db.count --args '["Item"]' | tr -dc '0-9')
+          COUNT=$(count_items)
           echo "COUNT_AFTER_UI_RESTORE=$COUNT"
-          test "$COUNT" = "5" || { echo "الأصناف مش 5 بعد الاسترجاع"; exit 1; }
-
-      - name: اختبار الفشل (ملف تالف)
-        run: |
-          set -e
-          exec > >(tee -a /tmp/step21.log) 2>&1
-          trap 'echo "### فشل — آخر الأوامر:" >> "$GITHUB_STEP_SUMMARY"; tail -n 80 /tmp/step21.log >> "$GITHUB_STEP_SUMMARY"' ERR
-          set -x
-          cd "$HOME/frappe/frappe-bench"
-          SITE=site1.local
-          getv() { # $1=docname $2=field
-            bench --site $SITE execute frappe.db.get_value \
-              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>/dev/null \
-            | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
-          }
-          mkdir -p sites/$SITE/private/files
-          printf 'this is not a valid sql dump\n' | gzip > sites/$SITE/private/files/bad-database.sql.gz
-          ls -l sites/$SITE/private/files/
-          set +e
-          OUT=$(bench --site $SITE execute \
-            restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
-            --args '["/private/files/bad-database.sql.gz"]' 2>&1)
-          RC=$?
-          set -e
-          echo "start_restore rc=$RC"
-          echo "OUT=$OUT"
-          echo "start_restore rc=$RC OUT=$OUT" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$RC" -ne 0 ]; then echo "✖ start_restore فشل (الفشل المتوقع هنا مش هنا)"; exit 1; fi
-          DOC2=$(printf '%s' "$OUT" | grep -oE 'DR-[0-9]+(-[0-9]+)?' | head -1)
-          echo "DOC2=$DOC2"
-          test -n "$DOC2" || { echo "مقدرتش أعمل طلب الاسترجاع التاني"; exit 1; }
-          ST=""
-          for i in $(seq 1 60); do
-            ST=$(getv "$DOC2" status || true)
-            echo "status=$ST"
-            if [ "$ST" = "نجح" ] || [ "$ST" = "فشل" ]; then break; fi
-            if [ "$ST" = "قيد الانتظار" ] && [ "$i" -eq 12 ]; then
-              echo "الـworker ماسكش الشغل، بشغّل الاسترجاع مباشرة"
-              bench --site $SITE execute \
-                restore_app.restore_app.doctype.database_restore.database_restore.run_restore \
-                --args "[\"$DOC2\"]" || true
-            fi
-            sleep 5
-          done
-          LOG=$(getv "$DOC2" log || true)
-          printf '%s\n' "$LOG" | tail -n 40
-          printf '%s\n' "$LOG" | tail -n 40 >> "$GITHUB_STEP_SUMMARY" || true
-          test "$ST" = "فشل" || { echo "المفروض الحالة تبقى فشل"; exit 1; }
-          printf '%s' "$LOG" | grep -q "نسخة الأمان اترجعت" || { echo "مفيش رجوع لنسخة الأمان في اللوج"; exit 1; }
-          COUNT=$(bench --site $SITE execute frappe.db.count --args '["Item"]' | tr -dc '0-9')
-          echo "COUNT_AFTER_FAILED_RESTORE=$COUNT"
-          test "$COUNT" = "5" || { echo "الموقع مش رجع لحالته بعد الفشل"; exit 1; }
-          curl -sS -H "Host: site1.local" -o /dev/null -w 'site http %{http_code}\n' \
-            http://127.0.0.1:8000/api/method/frappe.auth.get_logged_user || true
-          echo "SITE_STILL_UP"
-
+          test "$COUNT" = "5" || { echo "✖ الأصناف مش 5 بعد الاسترجاع"; exit 1; }
+          echo "✔ استرجاع سليم: الحالة نجح والأصناف رجعت 5"
       - name: تأكيد إن الأصناف الخمسة رجعت
         run: |
           cd "$HOME/frappe/frappe-bench"
