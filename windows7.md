@@ -72,9 +72,13 @@ Ubuntu Server 24.04 نفسه يقترح 3 جيجا رام أو أكثر، وال
 
 ## ٤. نزّل ملف المثبّت من الريبو الخاص وانقله للـVM
 
-المثبّت موجود في جذر الريبو واسمه الحقيقي `install-bench-ubuntu.sh`.
+**اضغط على اللينك ده وهو نازل على طول لأنك داخل بحسابك:**
 
-أسهل طريقة: انسخ ملف `install-bench-ubuntu.sh` اللي معاك على فلاشة USB، وحطه في مجلد `C:\ERPNext-Transfer` على ويندوز. (لو مش معاك، نزّله من صفحة الريبو على GitHub وأنت مسجل بحساب عنده صلاحية قراءة.)
+https://github.com/saifelsheikh300/erpnext/raw/main/install-bench-ubuntu.sh
+
+الملف اسمه `install-bench-ubuntu.sh`، وحجمه حوالي 550 كيلوبايت. لو المتصفح فتح الملف كنص بدل ما ينزّله، اضغط **Ctrl+S** واحفظه بنفس الاسم.
+
+بعد ما ينزل، حطه في مجلد `C:\ERPNext-Transfer` على ويندوز (أو انسخه على فلاشة USB).
 
 1. في VirtualBox، بعد إنشاء الجهاز الافتراضي وقبل تثبيت Ubuntu أو بعد إطفائه، افتح **Settings → Shared Folders**، وأضف مجلد `C:\ERPNext-Transfer` باسم `erpnext-share`. اختار **Auto-mount** و**Make Permanent**.
 2. بعد بدء Ubuntu، ثبّت أدوات المجلد المشترك. لو ظهرت رسالة إن VirtualBox Guest Additions مش متوافقة، استخدم ISO Guest Additions المطابق لنسخة المضيف 6.1.50 من [مجلد Oracle الرسمي](https://download.virtualbox.org/virtualbox/6.1.50/) بدل تثبيت إصدار مختلف.
