@@ -10,7 +10,19 @@ from frappe.utils import now_datetime
 
 
 class DatabaseRestore(Document):
-    pass
+    def before_insert(self):
+        # بعد الاسترجاع سيريال الاسم ممكن يرجع لورا، فبندوّر على أول اسم فاضي
+        # بدل ما يقف بـDuplicate entry.
+        if not self.name or frappe.db.exists("Database Restore", self.name):
+            self.name = _free_name()
+
+
+def _free_name():
+    used = {row[0] for row in frappe.db.sql("select name from `tabDatabase Restore`")}
+    n = 1
+    while ("DR-%04d" % n) in used:
+        n += 1
+    return "DR-%04d" % n
 
 
 @frappe.whitelist()
