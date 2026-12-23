@@ -127,12 +127,45 @@ def _run(args, bench_path, check=True):
 
 
 def _gzip_ok(path):
+    """بيفك ضغط الملف بالكامل (مش الهيدر بس) عشان نعرف لو مقطوع أو تالف."""
     try:
         with gzip.open(path, "rb") as f:
-            f.read(1024)
+            while True:
+                if not f.read(4 * 1024 * 1024):
+                    break
         return True
     except Exception:
         return False
+
+
+def _sql_head(path, limit=2 * 1024 * 1024):
+    """أول جزء من الـSQL بعد فك الضغط، عشان نتأكد إنه dump فعلاً."""
+    with gzip.open(path, "rb") as f:
+        return f.read(limit).decode("utf-8", "replace")
+
+
+def _validate_inputs(db_file, pub_file, priv_file):
+    """بيرجع سبب الرفض (نص) لو الملف مش صالح، أو None لو كله تمام.
+    بيتنادى قبل أي لمس للسايت — مفيش نسخة أمان ولا استرجاع قبل كده."""
+    if not _gzip_ok(db_file):
+        return "ملف الداتابيز مش gzip سليم (فك الضغط فشل في نص الملف)."
+    try:
+        head = _sql_head(db_file)
+    except Exception as exc:
+        return "مش قادر أقرا محتوى ملف الداتابيز: %s" % exc
+    low = head.lower()
+    if "create table" not in low and "insert into" not in low:
+        return "محتوى الملف مش SQL dump (مفيش CREATE TABLE ولا INSERT INTO)."
+    if "tabdoctype" not in low and "tabitem" not in low and "tabsingles" not in low:
+        return "الملف مش نسخة ERPNext (مفيش أي جدول من جداول ERPNext زي tabItem أو tabDocType)."
+    for label, path in (("ملف المرفقات العامة", pub_file), ("ملف المرفقات الخاصة", priv_file)):
+        if not path:
+            continue
+        code, out = _run(["tar", "-tzf", path], os.path.dirname(path) or ".", check=False)
+        if code != 0:
+            msg = " ".join((out or "").split())[:300]
+            return "%s مش tarball سليم: %s" % (label, msg or "tar رجع خطأ")
+    return None
 
 
 def _backup_tars(safety_db):
@@ -191,6 +224,7 @@ def _persist(doc):
     values = {
         "log": doc.log,
         "status": doc.status,
+        "reason": getattr(doc, "reason", None) or "",
         "started_on": doc.started_on,
         "finished_on": doc.finished_on,
     }
@@ -204,6 +238,7 @@ def _persist(doc):
                 "public_files": doc.public_files,
                 "private_files": doc.private_files,
                 "status": doc.status,
+                "reason": getattr(doc, "reason", None) or "",
                 "started_on": doc.started_on,
                 "finished_on": doc.finished_on,
                 "log": doc.log,
@@ -231,11 +266,13 @@ def run_restore(docname):
             text = text[:2000] + "\n...[مختصر]...\n" + text[-1500:]
         log.append(text)
 
-    def save(status=None):
+    def save(status=None, reason=None):
         doc.log = "\n".join(log)[-60000:]
         if status:
             doc.status = status
-        if status in ("نجح", "فشل"):
+        if reason is not None:
+            doc.reason = reason[:500]
+        if status in ("نجح", "فشل", "الملف غير صالح"):
             doc.finished_on = now_datetime()
         _persist(doc)
 
@@ -249,14 +286,16 @@ def run_restore(docname):
 
     if not db_file:
         log.append("مش لاقي ملف الداتابيز على السيرفر: %s" % doc.database_file)
-        save("فشل")
+        save("فشل", reason="مش لاقي ملف الداتابيز على السيرفر.")
         return
 
-    if not _gzip_ok(db_file):
-        log.append("ملف الداتابيز تالف (مش gzip سليم): %s" % os.path.basename(db_file))
-        log.append("الموقع ما اتلمسش خالص.")
-        save("فشل")
+    reason = _validate_inputs(db_file, pub_file, priv_file)
+    if reason:
+        log.append("الملف غير صالح: " + reason)
+        log.append("الموقع ما اتلمسش خالص، ومتعملتش ولا نسخة أمان.")
+        save("الملف غير صالح", reason=reason)
         return
+    log.append("فحص الملفات: سليم.")
 
     try:
         log.append("== نسخة أمان من الوضع الحالي ==")
@@ -294,7 +333,7 @@ def run_restore(docname):
                     log.append("نسخة الأمان اترجعت.")
                 else:
                     log.append("رجوع نسخة الأمان فشل (كود %s)." % code2)
-            save("فشل")
+            save("فشل", reason="الاسترجاع فشل — شوف الـLog، ورجعت نسخة الأمان.")
             return
 
         log.append("\n== migrate ==")
@@ -308,6 +347,6 @@ def run_restore(docname):
         add("\nخطأ غير متوقع:\n" + frappe.get_traceback())
         try:
             _reconnect()
-            save("فشل")
+            save("فشل", reason="خطأ غير متوقع أثناء الاسترجاع — شوف الـLog.")
         except Exception:
             pass
