@@ -74,9 +74,17 @@ Ubuntu Server 24.04 نفسه يقترح 3 جيجا رام أو أكثر، وال
 
 **اضغط على اللينك ده وهو نازل على طول لأنك داخل بحسابك:**
 
-https://github.com/saifelsheikh300/erpnext/raw/main/install-bench-ubuntu.sh
+https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh
 
-الملف اسمه `install-bench-ubuntu.sh`، وحجمه حوالي 550 كيلوبايت. لو المتصفح فتح الملف كنص بدل ما ينزّله، اضغط **Ctrl+S** واحفظه بنفس الاسم.
+اللينك ده من صفحة **Releases** (تاج `installer-latest`)، فالمتصفح بينزّل الملف على طول من غير ما يفتحه كنص.
+
+الملف اسمه `install-bench-ubuntu.sh`، وحجمه حوالي 550 كيلوبايت، وبصمة `sha256` بتاعته:
+
+```text
+37f1e6167816bf56a661e4aa5df5098f327efc916e72e4e074daabe3f39ce1c7
+```
+
+**خطة بديلة** لو اللينك مش شغال عندك: افتح [صفحة الـRelease](https://github.com/saifelsheikh300/erpnext/releases/tag/installer-latest) ونزّل الملف من قسم **Assets**، أو نزّله من صفحة الريبو. ولو المتصفح فتح الملف كنص بدل ما ينزّله، اضغط **Ctrl+S** واحفظه بنفس الاسم.
 
 بعد ما ينزل، حطه في مجلد `C:\ERPNext-Transfer` على ويندوز (أو انسخه على فلاشة USB).
 
