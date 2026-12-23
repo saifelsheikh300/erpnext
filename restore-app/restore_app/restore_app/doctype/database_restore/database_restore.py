@@ -135,6 +135,18 @@ def _gzip_ok(path):
         return False
 
 
+def _backup_tars(safety_db):
+    """ملفات المرفقات اللي اتعملت مع نفس نسخة الأمان (نفس الطابع الزمني)."""
+    if not safety_db:
+        return (None, None)
+    folder = os.path.dirname(safety_db)
+    base = os.path.basename(safety_db)
+    prefix = base[: -len("-database.sql.gz")] if base.endswith("-database.sql.gz") else base
+    pub = os.path.join(folder, prefix + "-files.tar")
+    priv = os.path.join(folder, prefix + "-private-files.tar")
+    return (pub if os.path.exists(pub) else None, priv if os.path.exists(priv) else None)
+
+
 def _last_backup_file(bench_path, site):
     folder = os.path.join(bench_path, "sites", site, "private", "backups")
     if not os.path.isdir(folder):
@@ -269,6 +281,11 @@ def run_restore(docname):
             if safety:
                 log.append("\n== رجوع لنسخة الأمان ==")
                 back = ["--site", site, "restore", safety, "--force"]
+                pub_b, priv_b = _backup_tars(safety)
+                if pub_b:
+                    back += ["--with-public-files", pub_b]
+                if priv_b:
+                    back += ["--with-private-files", priv_b]
                 log.append("$ " + " ".join([bench] + back))
                 code2, out2 = _restore(bench, bench_path, back, root_pw)
                 add(out2)
