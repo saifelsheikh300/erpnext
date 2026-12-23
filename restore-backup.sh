@@ -171,14 +171,17 @@ RESTORE_ARGS=(--site "$SITE" restore "$DB_FILE" --force)
 
 # bench بيسأل على باسورد root بتاع MariaDB وهو بيرجّع. الباسورد ده متخزّن في
 # sites/common_site_config.json، فبنمرّره بدل ما نسيب bench يستنى إدخال من الترمينال.
-ROOT_PW=""
-if [ -f "$BENCH_DIR/sites/common_site_config.json" ]; then
+ROOT_PW="${MARIADB_ROOT_PASSWORD:-}"
+if [ -z "$ROOT_PW" ] && [ -f "$BENCH_DIR/sites/common_site_config.json" ]; then
   ROOT_PW="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('root_password','') or '')" "$BENCH_DIR/sites/common_site_config.json" 2>/dev/null || true)"
+fi
+if [ -z "$ROOT_PW" ] && [ -f "$RUN_HOME/erpnext-passwords.txt" ]; then
+  ROOT_PW="$(grep -i 'root' "$RUN_HOME/erpnext-passwords.txt" 2>/dev/null | head -1 | sed 's/.*[:=][[:space:]]*//' | tr -d '[:space:]')"
 fi
 if [ -n "$ROOT_PW" ]; then
   printf 'باسورد root: موجود في common_site_config.json (هيتمرّر لـbench)\n'
 else
-  warn "مفيش باسورد root متخزّن؛ هجرّب من غيره، ولو bench سأل هيفشل."
+  warn "مفيش باسورد root متخزّن؛ لو bench سأل عليه هيفشل. شغّلني كده: MARIADB_ROOT_PASSWORD='الباسورد' bash restore-backup.sh"
 fi
 
 run_restore() { # $1 = اسم الفلاج (اختياري) $2 = الباسورد
