@@ -33,6 +33,21 @@ def enqueue_restore(docname):
     return doc.name
 
 
+@frappe.whitelist()
+def start_restore(database_file, public_files=None, private_files=None):
+    """يعمل الطلب ويبدأ الاسترجاع في خطوة واحدة (للسطر أوامر أو أي أداة خارجية)."""
+    doc = frappe.get_doc({
+        "doctype": "Database Restore",
+        "database_file": database_file,
+        "public_files": public_files,
+        "private_files": private_files,
+    })
+    doc.insert(ignore_permissions=True)
+    frappe.db.commit()
+    enqueue_restore(doc.name)
+    return doc.name
+
+
 def _bench(bench_path):
     candidate = os.path.join(bench_path, "env", "bin", "bench")
     return candidate if os.path.exists(candidate) else "bench"
