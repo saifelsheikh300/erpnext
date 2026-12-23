@@ -6,24 +6,45 @@
 set -Eeuo pipefail
 
 PORT="${1:-8000}"
-LOGIN_WAIT="${ERP_TAILSCALE_LOGIN_WAIT:-300}"
+# كل نداء لـtailscale بيتلف بـtimeout. أي أمر بيستنى تفعيل من لوحة Tailscale
+# أو شبكة بطيئة بيتقص عند المهلة دي، بنطبع السبب وبنكمّل — التثبيت مبيعلقش عليها.
+TS_TIMEOUT="${ERP_TAILSCALE_TIMEOUT:-60}"
 
 say()  { printf '\n==> %s\n' "$*"; }
 ok()   { printf '  ✔ %s\n' "$*"; }
 warn() { printf '  ⚠ %s\n' "$*"; }
 
+ts() { # نداء tailscale بمهلة صريحة؛ بيرجع كود الأمر أو 124 لو عدّى المهلة
+  timeout --signal=TERM --kill-after=10 "$TS_TIMEOUT" sudo tailscale "$@" 2>&1
+}
+
+review_note() { # بتتقرا في ملخص المثبت تحت «محتاج مراجعة»
+  printf '%s\n' "$*" >> "$HOME/erpnext-review.txt" 2>/dev/null || true
+}
+
+ts_explain() { # $1 = كود الخروج  $2 = الأمر
+  if [ "$1" -eq 124 ] || [ "$1" -eq 137 ]; then
+    warn "tailscale $2 عدّى $TS_TIMEOUT ثانية ولسه معلّق — قصيناه وكمّلنا."
+    return 0
+  fi
+  [ "$1" -ne 0 ] && warn "tailscale $2 رجّع كود $1 — كمّلنا."
+  return 0
+}
+
+funnel_status_out() { ts funnel status 2>/dev/null || true; }
+
 funnel_url() {
-  sudo tailscale funnel status 2>/dev/null \
-    | grep -Eo 'https://[^[:space:]]+' | head -n1 | sed -E 's/[),]+$//; s#/$##' || true
+  funnel_status_out | grep -Eo 'https://[^[:space:]]+' | head -n1 | sed -E 's/[),]+$//; s#/$##' || true
 }
 
 funnel_targets_port() {
-  sudo tailscale funnel status 2>/dev/null | grep -Fq "proxy http://127.0.0.1:$PORT"
+  funnel_status_out | grep -Fq "proxy http://127.0.0.1:$PORT"
 }
 
 tailscale_connected() {
-  local st
-  st="$(sudo tailscale status 2>&1)" || return 1
+  local st rc=0
+  st="$(ts status)" || rc=$?
+  if [ "$rc" -ne 0 ]; then return 1; fi
   if printf '%s\n' "$st" | grep -Eiq 'Tailscale is (stopped|starting up)|logged out|not logged in|NeedsLogin'; then
     return 1
   fi
@@ -34,7 +55,7 @@ say "الوصول من بره (Tailscale Serve على المنفذ $PORT)"
 
 # 1) التثبيت
 if command -v tailscale >/dev/null 2>&1; then
-  ok "Tailscale متثبت: $(tailscale version 2>/dev/null | head -n1)"
+  ok "Tailscale متثبت: $(timeout 30 tailscale version 2>/dev/null | head -n1 || echo غير معروف)"
 else
   if ! curl -fsS --connect-timeout 8 --max-time 15 -o /dev/null https://tailscale.com/install.sh 2>/dev/null; then
     warn "مش قادر أوصل بموقع Tailscale. تخطيت الرابط الخارجي، وباقي التثبيت شغال عادي."
@@ -51,7 +72,7 @@ fi
 
 # 2) الخدمة شغالة
 if command -v systemctl >/dev/null 2>&1 && [ "$(ps -p 1 -o comm= 2>/dev/null)" = "systemd" ]; then
-  sudo systemctl enable --now tailscaled >/dev/null 2>&1 || true
+  timeout 90 sudo systemctl enable --now tailscaled >/dev/null 2>&1 || true
   sleep 2
 fi
 
@@ -60,28 +81,21 @@ if tailscale_connected; then
   ok "Tailscale متصل بالفعل"
 else
   say "محتاج تسجيل دخول (مرة واحدة، بحساب Google)"
-  UP_OUT="$(sudo tailscale up 2>&1 || true)"
+  UP_RC=0
+  UP_OUT="$(ts up)" || UP_RC=$?
   printf '%s\n' "$UP_OUT" | sed 's/^/    /'
   LOGIN_URL="$(printf '%s\n' "$UP_OUT" | grep -Eo 'https://login\.tailscale\.com/[^[:space:]]+' | head -n1 | sed -E 's/[),]+$//' || true)"
+  ts_explain "$UP_RC" "up"
   if [ -n "$LOGIN_URL" ]; then
     echo
     echo "  افتح الرابط ده في المتصفح وسجّل دخولك بحساب Google:"
     echo "  $LOGIN_URL"
-    echo
-    if [ -t 0 ]; then
-      printf '  هستنى لحد %s ثانية لحد ما تخلص. (Enter = من غير انتظار) ' "$LOGIN_WAIT"
-      if read -r -t "$LOGIN_WAIT" _ 2>/dev/null; then
-        :
-      else
-        printf '\n'
-      fi
-    else
-      echo "  (مفيش تيرمنال تفاعلي: مش هستنى. سجّل الدخول وبعدها شغّل السكريبت تاني.)"
-      exit 0
-    fi
+    echo "  (مش هستنى هنا — كمّل التثبيت عادي، وبعد ما تسجّل الدخول شغّل السكريبت تاني لو حبيت.)"
   fi
   if ! tailscale_connected; then
-    warn "Tailscale لسه مش متصل. سجّل الدخول من الرابط اللي فوق وبعدها شغّل السكريبت تاني — باقي التثبيت شغال عادي."
+    warn "Tailscale لسه مش متصل. الوصول من بره هيتخطى دلوقتي، وباقي التثبيت شغال عادي."
+    review_note "الوصول من بره: Tailscale مش متصل — سجّل الدخول وبعدها: sudo tailscale serve --bg $PORT"
+    echo "  بعد تسجيل الدخول: sudo tailscale serve --bg $PORT"
     exit 0
   fi
   ok "Tailscale اتصل"
@@ -89,12 +103,12 @@ fi
 
 # 4) Tailscale Serve — خاص بالشبكة (الافتراضي)
 serve_url() {
-  sudo tailscale serve status --json 2>/dev/null \
+  ts serve status --json 2>/dev/null \
     | grep -Eo 'https://[^"]+' | head -n1 | sed -E 's#/+$##' || true
 }
 
 dns_name() {
-  sudo tailscale status --json 2>/dev/null | python3 -c "
+  ts status --json 2>/dev/null | python3 -c "
 import json,sys
 try:
     d=json.load(sys.stdin)
@@ -110,10 +124,21 @@ SERVE_NOTE=""
 say "تفعيل Serve (خاص بحساب Tailscale)"
 if ! command -v tailscale >/dev/null 2>&1; then
   SERVE_NOTE="Tailscale مش متثبت على الجهاز"
+  review_note "الوصول من بره: Tailscale مش متثبت"
   warn "$SERVE_NOTE — الوصول من بره هيبقى بالطريقة اليدوية (شوف windows7.md قسم ١٤-ب)."
 else
-  SERVE_OUT="$(sudo tailscale serve --bg "$PORT" 2>&1 || true)"
+  SERVE_RC=0
+  SERVE_OUT="$(ts serve --bg "$PORT")" || SERVE_RC=$?
   printf '%s\n' "$SERVE_OUT" | sed 's/^/    /'
+  if [ "$SERVE_RC" -eq 124 ] || [ "$SERVE_RC" -eq 137 ]; then
+    SERVE_NOTE="tailscale serve عدّى $TS_TIMEOUT ثانية ولسه معلّق (ممكن يكون مستني تفعيل HTTPS في لوحة Tailscale)"
+    warn "$SERVE_NOTE — كمّلنا. جرّبه بعدين: sudo tailscale serve --bg $PORT"
+    review_note "الوصول من بره: tailscale serve عدّى المهلة — جرّب: sudo tailscale serve --bg $PORT"
+  elif [ "$SERVE_RC" -ne 0 ]; then
+    SERVE_NOTE="tailscale serve رجّع كود $SERVE_RC"
+    warn "$SERVE_NOTE — كمّلنا. جرّبه بعدين: sudo tailscale serve --bg $PORT"
+    review_note "الوصول من بره: tailscale serve فشل (كود $SERVE_RC) — جرّب: sudo tailscale serve --bg $PORT"
+  fi
   SERVE_URL="$(serve_url)"
   if [ -z "$SERVE_URL" ]; then
     _dns="$(dns_name)"
@@ -121,6 +146,7 @@ else
   fi
   if [ -z "$SERVE_URL" ]; then
     SERVE_NOTE="Serve مش راجع لينك. شوف: sudo tailscale serve status"
+    review_note "الوصول من بره: مفيش لينك Serve — شوف: sudo tailscale serve status"
     warn "$SERVE_NOTE — التثبيت هيكمل عادي."
   elif printf '%s' "$SERVE_OUT" | grep -Eiq 'error|failed|not enabled|requires'; then
     SERVE_NOTE="Serve رجّع تحذير (شوف السطور اللي فوق) — اللينك تحت يمكن يشتغل ويمكن لأ."
@@ -161,6 +187,9 @@ echo "  من نفس الجهاز:        http://localhost:8000"
 if [ -n "$SERVE_URL" ]; then
   echo "  داخل حساب Tailscale:  $SERVE_URL"
   echo "  (بيفتح من أي جهاز داخل نفس حساب Tailscale — خاص، مش على الإنترنت)"
+  if [ -n "$SERVE_NOTE" ]; then
+    echo "  ملاحظة: اللينك ده لسه مش مأكد إنه شغال — $SERVE_NOTE"
+  fi
   CODE="$(curl -sS -k -L --max-time 20 -o /dev/null -w '%{http_code}' "$SERVE_URL" 2>/dev/null || true)"
   if [ "$CODE" = "200" ]; then ok "لينك Serve بيرد HTTP 200"; else warn "لينك Serve رجّع HTTP ${CODE:-000}؛ جرّبه من الموبايل بعد شوية."; fi
 else
