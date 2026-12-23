@@ -1,0 +1,27 @@
+/* eo_theme — وضعين زيادة للدارك مود.
+   كل الألوان مشتقة من متغيرات Frappe نفسها (--gray-*) عن طريق color-mix،
+   فمفيش أي قيمة لون ثابتة هنا. الألوان الدلالية (أخضر/أحمر/أصفر) مش بنلمسها. */
+
+html[data-theme="dark"] body.eo-dark-soft {
+	--bg-color: color-mix(in srgb, var(--gray-900), var(--gray-50) 8%);
+	--fg-color: color-mix(in srgb, var(--gray-900), var(--gray-50) 8%);
+	--card-bg: color-mix(in srgb, var(--gray-900), var(--gray-50) 8%);
+	--navbar-bg: color-mix(in srgb, var(--gray-900), var(--gray-50) 8%);
+	--modal-bg: color-mix(in srgb, var(--gray-900), var(--gray-50) 8%);
+	--control-bg: color-mix(in srgb, var(--gray-800), var(--gray-50) 8%);
+	--border-color: color-mix(in srgb, var(--gray-800), var(--gray-50) 12%);
+	--text-muted: color-mix(in srgb, var(--gray-400), var(--gray-50) 14%);
+	--sidebar-bg: color-mix(in srgb, var(--gray-900), var(--gray-50) 6%);
+}
+
+html[data-theme="dark"] body.eo-dark-contrast {
+	--bg-color: var(--gray-900);
+	--fg-color: var(--gray-900);
+	--card-bg: color-mix(in srgb, var(--gray-900), var(--gray-50) 4%);
+	--navbar-bg: var(--gray-900);
+	--modal-bg: var(--gray-900);
+	--control-bg: color-mix(in srgb, var(--gray-800), var(--gray-50) 14%);
+	--border-color: var(--gray-500);
+	--text-muted: var(--gray-200);
+	--sidebar-bg: var(--gray-900);
+}
