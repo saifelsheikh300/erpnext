@@ -19,6 +19,29 @@ fi
 
 set -Eeuo pipefail
 
+# ------------------------------------------------------- غير تفاعلي
+# apt في سكربت آلي بيقف مستني إجابة على أسئلة debconf (زي keyboard-configuration
+# وtzdata) لو مش متقفل. السطور دي بتقفل كل الأسئلة قبل أي apt.
+export DEBIAN_FRONTEND=noninteractive
+export NEEDRESTART_MODE=a
+export APT_LISTCHANGES_FRONTEND=none
+
+preseed_debconf() { # إجابات جاهزة للأسئلة اللي apt بيسألها
+  local line
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    printf '%s\n' "$line" | sudo debconf-set-selections >/dev/null 2>&1 || true
+  done <<'PRESEED'
+keyboard-configuration keyboard-configuration/layoutcode string us
+keyboard-configuration keyboard-configuration/variant string English (US)
+keyboard-configuration keyboard-configuration/modelcode string pc105
+console-setup console-setup/charmap47 select UTF-8
+tzdata tzdata/Areas select Etc
+tzdata tzdata/Zones/Etc select UTC
+grub-pc grub-pc/install_devices_empty boolean true
+PRESEED
+}
+
 SITE="site1.local"
 BRANCH="version-15"
 BENCH_DIR="$HOME/frappe/frappe-bench"
@@ -6948,6 +6971,9 @@ sudo -v
 ( while true; do sleep 60; sudo -n true 2>/dev/null || exit; done ) >/dev/null 2>&1 &
 SUDO_KEEPALIVE=$!
 
+# إجابات جاهزة لأسئلة debconf قبل أول apt
+preseed_debconf
+
 # ------------------------------------------------------- swap أوتوماتيك
 # على الأجهزة اللي رامها أقل من 4 جيجا، البناء بيموت بـ OOM. فبنعمل swap 4 جيجا
 # هنا مرة واحدة، والسكربت بيكمّل عادي من غير ما المستخدم يكتب أي أمر.
@@ -6996,19 +7022,19 @@ ensure_swap_4g
 # ------------------------------------------------------- 1) الحزم
 STAGE="1/$TOTAL  حزم النظام (زي المحطة 3 في README)"
 say "1/$TOTAL  حزم النظام"
-sudo apt-get update -y
+sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get update -y
 if ! apt-cache show redis-server >/dev/null 2>&1; then
   info "مستودع universe مش مفعّل، بفعّله"
-  sudo apt-get install -y software-properties-common >/dev/null 2>&1 || true
-  sudo add-apt-repository -y universe || warn "مش قادر أفعّل universe، هنكمّل"
-  sudo apt-get update -y
+  sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y software-properties-common >/dev/null 2>&1 || true
+  sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a add-apt-repository -y universe || warn "مش قادر أفعّل universe، هنكمّل"
+  sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get update -y
 fi
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y \
   git curl ca-certificates build-essential pkg-config python3-dev libffi-dev \
   mariadb-server mariadb-client libmariadb-dev redis-server cron procps util-linux tar coreutils
 ok "الحزم الأساسية اتثبتت"
 
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wkhtmltopdf libxrender1 libxext6 fontconfig \
+sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y wkhtmltopdf libxrender1 libxext6 fontconfig \
   || warn "wkhtmltopdf مش اتثبت، الطباعة PDF مش هتشتغل لحد ما تثبته"
 
 # ------------------------------------------------------- 2) الخدمات
@@ -7307,7 +7333,7 @@ PYTHON_FOR_ENV="${PYFLAG#--python }"
 PYTHON_FOR_ENV="${PYTHON_FOR_ENV:-python3}"
 if [ "$("$PYTHON_FOR_ENV" -c "$PY_HAS_HEADERS" 2>/dev/null)" != "True" ]; then
   warn "ناقص python3-dev (ملف Python.h)، بثبّته قبل bench init"
-  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y python3-dev build-essential pkg-config || true
+  sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y python3-dev build-essential pkg-config || true
   if [ "$("$PYTHON_FOR_ENV" -c "$PY_HAS_HEADERS" 2>/dev/null)" != "True" ]; then
     echo
     echo "  ❌ لسه Python.h مش موجود في $PYTHON_FOR_ENV."
