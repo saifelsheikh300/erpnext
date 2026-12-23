@@ -287,7 +287,9 @@ jobs:
               --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>/dev/null \
             | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
           }
+          mkdir -p sites/$SITE/private/files
           printf 'this is not a valid sql dump\n' | gzip > sites/$SITE/private/files/bad-database.sql.gz
+          ls -l sites/$SITE/private/files/
           set +e
           OUT=$(bench --site $SITE execute \
             restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
