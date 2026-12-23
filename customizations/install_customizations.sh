@@ -19,6 +19,9 @@ say "0/7 checks before we touch anything"
 command -v bench >/dev/null 2>&1 || die "the bench command is not in PATH. open a new terminal or run: export PATH=\$HOME/.local/bin:\$PATH"
 cd "$BENCH_DIR"
 install -d -m 755 "$HOME/.local/bin"
+# مشغّل النسخ الاحتياطي اللي Backup Settings جوه ERPNext بينده عليه. بنحطّه هنا بس،
+# والجدولة والميعاد وعدد النسخ كلها من جوه البرنامج (Settings ← Backup Settings) —
+# مفيش cron ولا timer بيتظبط من السكريبت.
 install -m 755 "$HERE/local-backup.sh" "$HOME/.local/bin/erpnext-backup-local"
 bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx erpnext || die "erpnext is not installed on $SITE. run: bench --site $SITE install-app erpnext"
 echo "ok: bench=$BENCH_DIR site=$SITE erpnext=installed"
