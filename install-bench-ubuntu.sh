@@ -7000,6 +7000,15 @@ if ! extract_embedded_customizations "$APP_REPO_DIR"; then
 fi
 ok "ملفات التخصيصات والتطبيقات المضمّنة اتجهزت"
 
+# نسخة قصيرة في مجلد المستخدم عشان يقدر يشغّل الفحص في أي وقت بـ: bash ~/doctor.sh
+if [ -f "$APP_REPO_DIR/customizations/doctor.sh" ]; then
+  {
+    printf '%s\n' '#!/usr/bin/env bash'
+    printf '%s\n' '# اختصار للفحص الذاتي. للفحص بس من غير إصلاح: bash ~/doctor.sh --no-repair'
+    printf 'exec bash %q "$@"\n' "$APP_REPO_DIR/customizations/doctor.sh"
+  } > "$HOME/doctor.sh" && chmod +x "$HOME/doctor.sh" && ok "الفحص الذاتي متاح في أي وقت بـ: bash ~/doctor.sh"
+fi
+
 start_svc() {
   if sudo systemctl enable --now "$1" >/dev/null 2>&1; then ok "$1 شغال (systemd)"
   elif sudo service "$1" start >/dev/null 2>&1; then ok "$1 شغال (service)"
@@ -7712,18 +7721,26 @@ else
 fi
 
 # ------------------------------------------------------- 16) الفحص الذاتي النهائي
-# doctor.sh بيفحص كل حاجة ويصلّحها لوحده؛ مش بنعلن نجاح غير لما يرجع بنجاح.
+# الفحص هنا قراءة فقط (--no-repair): بيقرأ ويطبع، مش بيغيّر أي حاجة ومش بيوقف التثبيت.
 STAGE="15/$TOTAL  الفحص الذاتي النهائي"
-say "15/$TOTAL  الفحص الذاتي النهائي"
+say "15/$TOTAL  الفحص الذاتي النهائي (قراءة فقط)"
 DOCTOR_SH="$SRC/$REPO_NAME-main/customizations/doctor.sh"
+DOCTOR_LOG="$(mktemp /tmp/erpnext-doctor.XXXXXX.log 2>/dev/null || echo /dev/null)"
 DOCTOR_OK=0
 if [ -f "$DOCTOR_SH" ]; then
-  if bash "$DOCTOR_SH" --site "$SITE" --bench "$BENCH_DIR" --port 8000; then
+  if bash "$DOCTOR_SH" --no-repair --quiet --site "$SITE" --bench "$BENCH_DIR" --port 8000 2>&1 | tee "$DOCTOR_LOG"; then
     DOCTOR_OK=1
   fi
 else
   warn "ملف doctor.sh مش موجود؛ هعتمد على الفحص الذاتي اللي فوق."
   DOCTOR_OK="$SELF_CHECK_OK"
+fi
+if [ "$DOCTOR_OK" = "1" ]; then
+  ok "الفحص الذاتي: كل حاجة تمام."
+else
+  warn "الفحص الذاتي لقى بنود محتاجة إيدك:"
+  grep -E '✖' "$DOCTOR_LOG" 2>/dev/null | sed 's/^/     /' || true
+  info "ده فحص قراءة فقط؛ للإصلاح التلقائي: bash ~/doctor.sh"
 fi
 
 # ------------------------------------------------------- 17) الملخص
@@ -7767,10 +7784,11 @@ echo "  عايز تعرف إزاي تشغّل/توقف/تشوف اللوج؟ ش�
 echo
 
 if [ "$DOCTOR_OK" != "1" ]; then
-  echo "  ✖ الفحص الذاتي لقى بنود محتاجة إيدك (شوف تقرير doctor.sh فوق)."
-  echo "    شغّل الفحص تاني في أي وقت بـ: bash $DOCTOR_SH"
+  echo "  ✔ التثبيت خلص، بس الفحص الذاتي لقى بنود محتاجة إيدك (شوف القايمة فوق)."
+  echo "    للإصلاح التلقائي: bash ~/doctor.sh"
+  echo "    للفحص بس:         bash ~/doctor.sh --no-repair"
   echo
-  exit 1
+  exit 0
 fi
 echo "  ✔ الفحص الذاتي: كل حاجة تمام."
 echo
