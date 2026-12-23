@@ -228,6 +228,76 @@ bash ~/install-erpnext-wsl.sh
 
 ---
 
+## أعطال شائعة على ويندوز ١٠/١١ (WSL)
+
+**البيئة هنا:** ويندوز ١٠/١١ + WSL. نفس الأعطال بتحصل على ويندوز ٧ مع VirtualBox وعلى لينكس، وكلها في [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+### ١) الموقع مش بيفتح بعد ريستارت الويندوز
+
+**البيئات:** التلاتة.
+**الأعراض:** بعد ما تقفل الجهاز وتفتحه، `http://localhost:8000` مش بيرد.
+**السبب:** الخدمة أو redis مش قاموا، أو أوبونتو نفسها مش شغالة في الخلفية.
+**الحل:**
+
+```bash
+sudo journalctl -u erpnext -n 30 --no-pager
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+```
+
+**أمر التحقق:** `systemctl is-active erpnext-redis erpnext erpnext-worker erpnext-scheduler` أربع `active`.
+
+### ٢) `No such option '--host'` أو `bench start` بيلف
+
+**البيئات:** التلاتة.
+**الأعراض:** الخدمة بتقوم ثواني وتقع، أو `status=2/INVALIDARGUMENT`.
+**السبب:** الوحدة القديمة كانت بتشغّل `bench start` أو `bench serve --host`.
+**الحل:** `fix-services.sh`.
+**أمر التحقق:** `systemctl show erpnext -p ExecStart` لازم يبان فيه `bench serve --port 8000` بس.
+
+### ٣) الريدس بيموت بعد إعادة التشغيل
+
+**البيئات:** التلاتة.
+**الأعراض:** `Found left-over process (redis-server) in control group... Ignoring`.
+**السبب:** redis كان جوه وحدة الموقع.
+**الحل:** `fix-services.sh` بيكتب `erpnext-redis` مستقلة.
+**أمر التحقق:** `redis-cli -p 11000 ping` و`redis-cli -p 13000 ping` → `PONG`.
+
+### ٤) الشريط العلوي مش ظاهر
+
+**البيئات:** التلاتة.
+**الأعراض:** الموقع شغال من غير الشريط اللي فوق.
+**السبب:** `desktop:home_page` = `setup-wizard`.
+**الحل:** الأوامر في [TROUBLESHOOTING.md](TROUBLESHOOTING.md) عطل ١.
+**أمر التحقق:** `frappe.boot.home_page` في الكونسول → `workspace`.
+
+### ٥) Ubuntu مش بتفتح من قائمة ابدأ
+
+**البيئات:** ويندوز ١٠/١١ + WSL.
+**الأعراض:** بتدوس على Ubuntu ومفيش حاجة بتحصل، أو بتفتح وتقفل.
+**السبب:** التوزيعة اتلغت أو WSL نفسه مقفول.
+**الحل:**
+
+```powershell
+wsl --status
+wsl --list --verbose
+```
+
+ولو مفيش توزيعة: `wsl --install -d Ubuntu`، وبعدها شغّل المثبّت من الأول (بيكمّل من مكانه).
+**أمر التحقق:** `wsl --list --verbose` بيوريك Ubuntu و`VERSION 2`.
+
+### ٦) الباسوردات اتكتبت في شات
+
+**البيئات:** التلاتة.
+**الأعراض:** ملف الباسوردات أو باسورد الأدمن اتبعت في رسالة.
+**السبب:** أي حد شاف الرسالة معاه الباسورد.
+**الحل:** غيّر باسورد الأدمن من جوه النظام فورًا، وامسح الرسالة والملف:
+
+```bash
+rm -f ~/erpnext-passwords.txt
+```
+
+**أمر التحقق:** الدخول بالباسورد القديم لازم يرفض.
+
 ## حاجات سريعة بعد التثبيت
 
 **عايز أشغّل الموقع بإيدي؟**

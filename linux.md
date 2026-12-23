@@ -180,4 +180,62 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/restor
 
 الخطوات كلها والفرق بين الاسترجاع والاستيراد في [restore.md](restore.md).
 
+## أعطال شائعة على لينكس
+
+**البيئة هنا:** لينكس (أوبونتو على الجهاز نفسه). نفس الأعطال بتحصل على ويندوز ٧ مع VirtualBox وويندوز ١٠/١١ مع WSL، وكلها موجودة بالتفصيل في [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+### ١) الخدمة واقفة والموقع مش بيفتح
+
+**البيئات:** التلاتة.
+**الأعراض:** `http://localhost:8000` مش بيرد، و`systemctl is-active erpnext` بيطلع `inactive` أو `failed`.
+**السبب:** redis مش شغال، أو MariaDB واقفة، أو الوحدة فيها أمر غلط.
+**الحل:**
+
+```bash
+sudo journalctl -u erpnext -n 30 --no-pager
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+```
+
+**أمر التحقق:** `systemctl is-active erpnext-redis erpnext erpnext-worker erpnext-scheduler` لازم يطلع أربع `active`، و`curl -I http://localhost:8000` يرجّع `200`.
+
+### ٢) `No such option '--host'`
+
+**البيئات:** التلاتة.
+**الأعراض:** `Error: No such option '--host'. Did you mean '--port'?` و`status=2/INVALIDARGUMENT` في اللوج.
+**السبب:** الوحدة فيها `bench serve --host 0.0.0.0`، والنسخة الجديدة من bench مش بتقبل الفلاج ده.
+**الحل:** شغّل `fix-services.sh` (بيكتب `bench serve --port 8000`).
+**أمر التحقق:** `systemctl show erpnext -p ExecStart | grep -c -- '--host'` لازم يطلع `0`.
+
+### ٣) الريدس بيموت بعد إعادة التشغيل
+
+**البيئات:** التلاتة.
+**الأعراض:** `Found left-over process (redis-server) in control group... Ignoring`، وبعدها الموقع واقع.
+**السبب:** redis كان بيتشغّل من جوه وحدة `erpnext`، وsystemd بيموت العمليات اللي جوه الوحدة لما تعيد تشغيلها.
+**الحل:** `fix-services.sh` بيكتب وحدة `erpnext-redis` مستقلة (`Type=forking`) والموقع بيعتمد عليها.
+**أمر التحقق:** `redis-cli -p 11000 ping` و`redis-cli -p 13000 ping` لازم يطلعوا `PONG`.
+
+### ٤) الشريط العلوي مش ظاهر
+
+**البيئات:** التلاتة.
+**الأعراض:** الموقع شغال بس الشريط اللي فيه البحث والجرس مش موجود.
+**السبب:** `desktop:home_page` لسه `setup-wizard`، فـ`desk.js` مش بيبني الشريط.
+**الحل:** ٣ أوامر `bench execute` في [TROUBLESHOOTING.md](TROUBLESHOOTING.md) عطل ١.
+**أمر التحقق:** في الكونسول: `frappe.boot.home_page` لازم يطلع `workspace`.
+
+### ٥) الموقع بيسمع على `127.0.0.1` بس
+
+**البيئات:** التلاتة.
+**الأعراض:** الموقع بيفتح على الجهاز، والموبايل أو Tailscale مش بيوصل.
+**السبب:** الخدمة مربوطة على localhost.
+**الحل:** `fix-services.sh`.
+**أمر التحقق:** `ss -ltn | grep 8000` لازم يوريك `0.0.0.0:8000` أو `*:8000`.
+
+### ٦) لينك raw بيفتح الملف كنص
+
+**البيئات:** التلاتة.
+**الأعراض:** المتصفح بيعرض السكربت كنص بدل ما ينزّله.
+**السبب:** سلوك raw العادي.
+**الحل:** استخدم لينك الـRelease للمثبت، أو `curl … | bash` من غير تنزيل.
+**أمر التحقق:** `curl -sIL -o /dev/null -w '%{http_code}' <اللينك>` لازم يطلع `200`.
+
 **إزاي تعرف إن المحطة دي نجحت:** صفحة الدخول بتفتح على `http://localhost:8000`، و`cd ~/frappe/frappe-bench && bench --site site1.local list-apps` بيرجع `frappe` و`erpnext` و`easyorders_bridge`.

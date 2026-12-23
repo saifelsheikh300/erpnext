@@ -2,37 +2,50 @@
 
 # ERPNext v15: من أين تبدأ
 
-الملف ده صفحة واحدة بس: بيقولك تفتح أنهي ملف. مفيش خطوات تثبيت جواه.
+الصفحة دي بتقولك تفتح أنهي ملف، ومفيش خطوات تثبيت جواها.
 
-| إنت في أنهي حالة | افتح |
-| --- | --- |
-| جهاز ويندوز 10 أو 11، وعايز تثبت ERPNext | [windows.md](windows.md) |
-| جهاز ويندوز ٧ | [windows7.md](windows7.md) |
-| جهاز لينكس (أوبونتو) | [linux.md](linux.md) |
-| السكريبت فشل، أو عايز تعمل التثبيت بإيدك خطوة بخطوة | [manual.md](manual.md) |
-| عايز تمسح حاجة: أوبونتو، ERPNext، أو WSL نفسها | [uninstall.md](uninstall.md) |
-| عندك نسخة احتياطية وعايز ترجّعها على جهاز جديد | [restore.md](restore.md) |
+## إنت على أنهي جهاز؟
 
-**اللي هينزل في الآخر:** ERPNext v15 شغال على `http://localhost:8000`، وتطبيق `easyorders_bridge` مركّب عليه، والموقع بيقوم لوحده كل ما تفتح الجهاز. النسخ الاحتياطي بيتظبط بعد كده من جوه البرنامج (Backup Settings).
+- **ويندوز ٧؟** ← [windows7.md](windows7.md). فيه كل حاجة: VirtualBox، وأوبونتو جواه، وبعدها المثبّت.
+- **ويندوز ١٠ أو ١١؟** ← [windows.md](windows.md). فيه WSL وأوبونتو، وبعدها المثبّت.
+- **لينكس (أوبونتو) على الجهاز نفسه؟** ← [linux.md](linux.md). نزّل المثبّت وشغّله، خلاص.
 
-**الطريق المعتاد:** [windows.md](windows.md) فيه كل حاجة: تثبيت WSL وأوبونتو، وبعدها التثبيت بالسكريبت بأمر واحد. ولو السكريبت فشل، الخطوات اليدوية كلها في [manual.md](manual.md)، وبتشتغل على ويندوز ولينكس. على ويندوز، المثبّت يجهّز ملف التشغيل التلقائي بنفسه.
+**الأوامر جوه أوبونتو واحدة في التلاتة.** اللي بيختلف هو إزاي توصل للطرفية، وإزاي الجهاز بيقوم لوحده بعد ريستارت.
 
-## لينكس / ويندوز ٧ — مسار التثبيت
+## الحالة اللي إنت فيها × البيئة
 
-الطريق واحد في الحالتين: أوبونتو الأول، وبعدها السكريبت.
+| إنت عايز إيه | ويندوز ٧ + VirtualBox | ويندوز ١٠/١١ + WSL | لينكس |
+| --- | --- | --- | --- |
+| **تثبيت جديد من صفر** | [windows7.md](windows7.md) من خطوة ١ | [windows.md](windows.md) من خطوة ١ | [linux.md](linux.md) من خطوة ١ |
+| **التثبيت وقف في النص** | أعد الأمر من خطوة ١٠ في [windows7.md](windows7.md)، وشوف [أعطال وحلول](windows7.md#أعطال-وحلول) | [لو السكربت فشل](windows.md#لو-السكربت-فشل) | [لو السكريبت فشل](linux.md#لو-السكريبت-فشل) |
+| **الموقع مش بيفتح / الخدمة واقفة** | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) أعطال ٢ و٣ و٤ و٦ | نفس الأعطال | نفس الأعطال |
+| **الشريط العلوي مش ظاهر** | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) عطل ١ | نفس العطل | نفس العطل |
+| **الجهاز مش بيقوم لوحده** | [windows7.md](windows7.md) خطوة ١٣ + عطل ١٩ | [windows.md](windows.md) خطوة ١.٣ | مش محتاج: الخدمة بتقوم مع البوت |
+| **نسخة احتياطية** | [docs/BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md) | نفس الملف | نفس الملف |
+| **استرجاع نسخة على جهاز جديد** | [restore.md](restore.md) | [restore.md](restore.md) | [restore.md](restore.md) |
+| **تحديث أو إصلاح بعد تغيير في الريبو** | أعد المثبّت، وبعدها `fix-services.sh` لو الخدمة اتلخبطت | نفس الحاجة | نفس الحاجة |
 
-| الحالة | الخطوات |
-| --- | --- |
-| أوبونتو 22.04 أو 24.04 على الجهاز | [linux.md](linux.md): نزّل السكريبت وشغّله |
-| ويندوز ٧ | [windows7.md](windows7.md): فيرتوال بوكس وأوبونتو خطوة بخطوة، وبعدها ارجع لـ[linux.md](linux.md) وكمّل من الجزء ١ |
+**الأوامر السريعة اللي بتتكرر في التلات بيئات:**
 
-**السكريبت بيبدأ من المحطة ٣.** يعني بيفترض إن أوبونتو شغال وفيه نت، وبعدها بيعمل الباقي لوحده: الحزم، الخدمات، bench، الموقع، التطبيقات، الخدمة، ولينك الموبايل.
+```bash
+# يصلّح خدمات systemd و redis من غير إعادة تثبيت
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
 
-### محطات السكريبت (١٦)
+# يرجّع نسخة احتياطية من ~/backups
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/restore-backup.sh | bash
+```
+
+## اللي هينزل في الآخر
+
+ERPNext v15 شغال على `http://localhost:8000`، وتطبيق `easyorders_bridge` مركّب عليه، والموقع بيقوم لوحده كل ما تفتح الجهاز. النسخ الاحتياطي بيتظبط من جوه البرنامج (Backup Settings).
+
+**الطريق المعتاد:** أوبونتو الأول، وبعدها المثبّت بأمر واحد. ولو المثبّت فشل، الخطوات اليدوية كلها في [manual.md](manual.md)، وبتشتغل على ويندوز ولينكس.
+
+## محطات السكريبت (١٦)
 
 | # | المحطة | يقابل في [manual.md](manual.md) |
 | --- | --- | --- |
-| 0 | فحص الجهاز | — |
+| 0 | فحص الجهاز | مفيش |
 | 1 | حزم النظام | المحطة ٣ |
 | 2 | الخدمات: MariaDB و Redis و cron | المحطة ٣ |
 | 3 | الباسوردات | المحطة ٤ |
@@ -47,19 +60,32 @@
 | 12 | migrate و build | المحطة ١٢ |
 | 13 | خدمة systemd | المحطة ١٣ |
 | 14 | الوصول من بره (Tailscale Funnel) | المحطة ١٤ |
-| 15 | الفحص الذاتي النهائي | — |
-| 16 | الملخص | — |
+| 15 | الفحص الذاتي النهائي | مفيش |
+| 16 | الملخص | مفيش |
 
 المحطتين ١٥ و١٦ زيادة على اليدوي: الأولى بتفحص اللي اتعمل وتقولك أي بند محتاج إيدك، والتانية ملخص بالباسوردات والروابط. السكريبت آمن يتشغّل أكتر من مرة، وبيكمّل من اللي وقف عنده.
 
+## الخدمات اللي بتقوم مع الجهاز
+
+المثبّت بيكتب أربع وحدات systemd، بهذا الترتيب:
+
+| الوحدة | بتعمل إيه |
+| --- | --- |
+| `erpnext-redis` | redis على `11000` (الطابور) و`13000` (الكاش) من `config/redis_queue.conf` و`config/redis_cache.conf` |
+| `erpnext` | `bench serve --port 8000` |
+| `erpnext-worker` | `bench worker --queue short,default,long` |
+| `erpnext-scheduler` | `bench schedule` |
+
+الترتيب مضمون بـ`Wants=` و`After=`: redis الأول، ثم الموقع، ثم الـworker والـscheduler. لو أي حاجة منهم اتلخبطت: `fix-services.sh`.
+
 ## النسخ الاحتياطي
 
-**النسخ الاحتياطي مش خطوة تثبيت.** بيتظبط من جوه البرنامج نفسه، والسكريبت مش بيلمسه:
+**النسخ الاحتياطي مش خطوة تثبيت.** بيتظبط من جوه البرنامج نفسه:
 
 - **Tools ← Backup** (نفس صفحة Backup Settings): علّم على **Backup with files**، واختار **Backup Frequency**، و**Take Backup** لنسخة فورية.
 - **Settings ← Dropbox Settings** ثم **Allow Dropbox Access**: لو عايز نسخة على Dropbox كمان.
 
-**التفاصيل الكاملة** — مكان الملفات، واللي بيوصل Dropbox واللي مش بيوصل، وخطوات الاسترجاع والأعطال: [docs/BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md).
+**التفاصيل الكاملة** (مكان الملفات، واللي بيوصل Dropbox واللي مش بيوصل): [docs/BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md).
 
 **ترجّع النسخة على جهاز جديد؟** الأمر الواحد والخطوات كلها في [restore.md](restore.md).
 
@@ -67,107 +93,48 @@
 
 | الملف | إيه فيه |
 | --- | --- |
-| `README.md` | الملف ده، صفحة واحدة للاختيار |
-| `windows.md` | كل حاجة ويندوز: WSL وأوبونتو، والتثبيت بالسكريبت |
-| `windows7.md` | ويندوز ٧: الدليل الكامل — VT-x، فيرتوال بوكس، إعدادات الـVM، Ubuntu Server، swap، المثبّت، والأعطال |
-| `linux.md` | لينكس: أوبونتو مباشرة، والتثبيت بالسكريبت |
-| `manual.md` | الخطوات اليدوية كلها (المرحلة ٢ لحد ١٥)، على أي جهاز |
+| `README.md` | الملف ده: الراوتر وجدول الحالات |
+| `windows.md` | ويندوز ١٠/١١: WSL وأوبونتو، والتثبيت بالمثبّت |
+| `windows7.md` | ويندوز ٧: VirtualBox وأوبونتو سيرفر، المثبّت، والأعطال بالتفصيل |
+| `linux.md` | لينكس: أوبونتو مباشرة، والتثبيت بالمثبّت |
+| `manual.md` | الخطوات اليدوية كلها، على أي جهاز |
 | `uninstall.md` | المسح لكل حالة، مع التأكد إنه اتمسح |
-| `restore.md` | رجّع نسخة احتياطية على جهاز جديد: الملفات التلاتة، الأمر الواحد، والفرق بين الاسترجاع والاستيراد |
-| `install-erpnext-wsl.sh` | السكربت بتاع ويندوز (WSL2)، ١٦ محطة |
-| `install-bench-ubuntu.sh` | السكربت بتاع لينكس (أوبونتو 22.04 و24.04)، نفس الـ١٦ محطة |
-| `install-bench-macos.sh` | قديم وغير مدعوم (فيه hrms و`git clone`) |
-| `install/erpnext.service` | ملف خدمة systemd اللي بتشغّل الموقع |
-| `install/start-erpnext.sh` | تشغيل يدوي بديل لو systemd مش شغال |
-| `install/start-erpnext-on-logon.vbs` | يفتح WSL مخفي عند تسجيل الدخول في ويندوز |
-| `.devcontainer/` | تشغيل ERPNext على Codespaces: `devcontainer.json` و`setup-demo.sh` |
-| `customizations/` | كل تخصيصاتنا: تطبيقات `plex_theme` و`easyorders_bridge` وغيرها، و`install_customizations.sh`، و`doctor.sh`، و`tune-performance.sh` |
+| `restore.md` | رجّع نسخة احتياطية على جهاز جديد |
+| `TROUBLESHOOTING.md` | كل الأعطال اللي ظهرت فعلًا في مكان واحد، مرقّمة، ومع كل عطل البيئات اللي بيحصل فيها |
+| `install-erpnext-wsl.sh` | المثبّت بتاع ويندوز (WSL2)، ١٦ محطة |
+| `install-bench-ubuntu.sh` | المثبّت بتاع لينكس (أوبونتو 22.04 و24.04)، نفس الـ١٦ محطة |
+| `fix-services.sh` | يصلّح خدمات systemd و redis بأمر واحد، من غير إعادة تثبيت |
+| `restore-backup.sh` | يرجّع نسخة احتياطية بأمر واحد |
+| `doctor.sh` (جوه `customizations/`) | فحص وإصلاح ذاتي |
+| `customizations/` | كل تخصيصاتنا: `plex_theme` و`easyorders_bridge` وغيرها |
 | `integration-api.md` | دليل التكامل للمبرمج (بيظهر جوه النظام كمان) |
-| `docs/BACKUP-RESTORE.md` | النسخ الاحتياطي والاسترجاع: الظبط، مكان الملفات، الرجوع، والأعطال (بيظهر جوه النظام كمان) |
-| `restore-backup.sh` | سكربت استرجاع نسخة احتياطية بأمر واحد من غير أي قراءة من الترمينال |
+| `docs/BACKUP-RESTORE.md` | النسخ الاحتياطي والاسترجاع بالتفصيل |
 | `api-smoke-test.sh` | اختبار سريع لواجهة ERPNext API على سايت شغال |
+| `install/` | ملفات الخدمة والتشغيل البديل |
+| `.devcontainer/` | تشغيل ERPNext على Codespaces |
 | `SETUP.md` و`CHANGES.md` و`docker-compose.yml` | مراجع ونسخة Docker، مش جزء من المسار |
 
 ## حالة التجربة
 
-اللي **اتجرب فعلًا** على جهاز ويندوز حقيقي (WSL2، أوبونتو 24.04) في ليلة 21 و22 ديسمبر 2026: حزم أوبونتو، MariaDB و Redis و cron، node 18 و yarn، uv و bench 5.32، تنزيل ZIP لـ frappe و erpnext وفكّه و`bench init --frappe-path`، `new-site`، `install-app erpnext`، `install-app easyorders_bridge`، `migrate` و`build`، وخدمة systemd اسمها `erpnext` قامت لوحدها ودخلت بحساب Administrator.
+اللي **اتجرب فعلًا** على جهاز ويندوز حقيقي (WSL2، أوبونتو 24.04): حزم أوبونتو، MariaDB و Redis و cron، node و yarn، uv و bench، تنزيل frappe و erpnext، `bench init`، `new-site`، `install-app erpnext`، `install-app easyorders_bridge`، `migrate` و`build`، وخدمة systemd قامت لوحدها.
 
-اللي **مش متجرب**: أوامر ويندوز نفسها (`wsl --install`، `wsl --unregister`، `.wslconfig`)، وسكربت لينكس (اتجرب ببيئة أوامر وهمية بس)، والماك (مش مدعوم). السكربتين اتجربوا كاملين على بيئة فيها أوامر وهمية بدل apt و bench و MariaDB و systemd: الترتيب، والاستئناف، وحقن `hooks.py`، وملف الخدمة، والملخص.
+اللي **مش متجرب**: أوامر ويندوز نفسها (`wsl --install`، `wsl --unregister`)، والماك (مش مدعوم). السكربتات اتجربت على بيئة فيها أوامر وهمية بدل apt و bench و MariaDB و systemd: الترتيب، والاستئناف، وملفات الخدمة، والملخص.
 
 ## لو حصلت مشكلة
 
-### لو قفلت أوبونتو والسيرفر وقف
+ابدأ من [TROUBLESHOOTING.md](TROUBLESHOOTING.md): كل عطل مرقّم، وفيه الأعراض والسبب والحل وأمر التحقق، ومكتوب جنبه في أنهي بيئات بيحصل.
 
-اعرض حالة الخدمة:
-
-```bash
-sudo systemctl status erpnext --no-pager
-```
-
-أعد تشغيل الخدمة:
+أشهر تلاتة:
 
 ```bash
-sudo systemctl restart erpnext
-```
+# الخدمة واقفة أو بترجع تقع
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
 
-تأكد إن الخدمة شغالة:
+# شوف اللوج
+sudo journalctl -u erpnext -n 30 --no-pager
 
-```bash
-sudo systemctl is-active erpnext
-```
-
-### لو عملت restart للجهاز والبرنامج ما فتحش
-
-تأكد إن ملف التشغيل التلقائي موجود:
-
-```bash
-ls -l "/mnt/c/Users/kanare/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/start-erpnext-on-logon.vbs"
-```
-
-لو الملف مش موجود، اكتبه في مجلد Startup:
-
-```bash
-printf 'Set sh = CreateObject("WScript.Shell")\r\nsh.Run "wsl.exe -u root --exec sleep infinity", 0, False\r\n' > "/mnt/c/Users/kanare/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/start-erpnext-on-logon.vbs"
-```
-
-شغّل الخدمة:
-
-```bash
-sudo systemctl start erpnext
-```
-
-### لو النت فصل والبرنامج مش شغال
-
-اختبر الاتصال بالإنترنت:
-
-```bash
-ping -c 2 google.com
-```
-
-أعد تشغيل الخدمة:
-
-```bash
-sudo systemctl restart erpnext
-```
-
-اختبر إن الموقع بيرد محليًا:
-
-```bash
+# الموقع بيرد؟
 curl -I http://localhost:8000
 ```
 
-### لو عايز تشوف سجل الخدمة
-
-اعرض آخر 50 سطرًا من السجل:
-
-```bash
-sudo journalctl -u erpnext -n 50 --no-pager
-```
-
-### لو عايز تتأكد إن الخدمة بتقوم تلقائيًا
-
-اعرض إعداد التشغيل التلقائي:
-
-```bash
-sudo systemctl is-enabled erpnext
-```
+ولو المشكلة في النسخ الاحتياطي أو الرجوع لنسخة: [restore.md](restore.md).
