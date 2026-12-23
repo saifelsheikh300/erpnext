@@ -80,8 +80,14 @@ jobs:
 
       - name: Link the app under test
         run: |
+          set -e
           ln -sfn "$GITHUB_WORKSPACE/eo_bridge" "$GITHUB_WORKSPACE/frappe-bench/apps/eo_bridge"
           ls -la "$GITHUB_WORKSPACE/frappe-bench/apps"
+          cd frappe-bench
+          grep -qx eo_bridge sites/apps.txt || echo eo_bridge >> sites/apps.txt
+          # من غير السطر ده التطبيق مش هيكون مستورد في env، وinstall-app هيفشل بـNo module named 'eo_bridge'
+          env/bin/pip install -e apps/eo_bridge 2>&1 | tail -n 8
+          env/bin/python -c "import eo_bridge, eo_bridge.hooks; print('eo_bridge import ok')"
 
       - name: Create site (MariaDB + Redis services)
         working-directory: frappe-bench
