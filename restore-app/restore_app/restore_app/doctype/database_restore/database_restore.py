@@ -1,6 +1,6 @@
+import gzip
 import json
 import os
-import re
 import subprocess
 
 import frappe
@@ -10,24 +10,38 @@ from frappe.utils import now_datetime
 
 
 class DatabaseRestore(Document):
-    def after_insert(self):
-        enqueue_restore(self.name)
+    pass
 
 
+@frappe.whitelist()
 def enqueue_restore(docname):
+    """بيتنادى من زرار «ابدأ الاسترجاع» في الفورم."""
+    doc = frappe.get_doc("Database Restore", docname)
+    if not frappe.has_permission("Database Restore", "write", doc=doc):
+        frappe.throw(_("مش مسموح لك تعمل استرجاع."))
+    if doc.status == "جاري":
+        frappe.throw(_("فيه استرجاع شغال بالفعل. استنى لما يخلص."))
+    doc.db_set("status", "قيد الانتظار", update_modified=False)
+    doc.db_set("log", "", update_modified=False)
+    frappe.db.commit()
     frappe.enqueue(
         "restore_app.restore_app.doctype.database_restore.database_restore.run_restore",
         queue="long",
         timeout=7200,
-        docname=docname,
+        docname=doc.name,
     )
+    return doc.name
 
 
-def _bench_path():
-    return frappe.utils.get_bench_path()
+def _bench(bench_path):
+    candidate = os.path.join(bench_path, "env", "bin", "bench")
+    return candidate if os.path.exists(candidate) else "bench"
 
 
 def _root_password(bench_path):
+    pw = os.environ.get("MARIADB_ROOT_PASSWORD") or ""
+    if pw:
+        return pw
     path = os.path.join(bench_path, "sites", "common_site_config.json")
     try:
         with open(path) as f:
@@ -52,6 +66,7 @@ def _run(args, bench_path, check=True):
     proc = subprocess.run(
         args,
         cwd=bench_path,
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         timeout=7000,
@@ -60,6 +75,15 @@ def _run(args, bench_path, check=True):
     if check and proc.returncode != 0:
         raise RuntimeError("فشل الأمر: %s\n%s" % (" ".join(args), out))
     return proc.returncode, out
+
+
+def _gzip_ok(path):
+    try:
+        with gzip.open(path, "rb") as f:
+            f.read(1024)
+        return True
+    except Exception:
+        return False
 
 
 def _last_backup_file(bench_path, site):
@@ -73,12 +97,78 @@ def _last_backup_file(bench_path, site):
     return files[-1]
 
 
+def _reconnect():
+    """بعد الاسترجاع الاتصال القديم بيموت، فبنفتح واحد جديد."""
+    try:
+        frappe.db.close()
+    except Exception:
+        pass
+    try:
+        frappe.db.connect()
+        return True
+    except Exception:
+        return False
+
+
+def _restore(bench, bench_path, base_args, root_pw):
+    """بيجرّب تمرير باسورد root، ولو bench مش عارف الفلاج بيجرّب الاسم التاني."""
+    if not root_pw:
+        return _run([bench] + base_args, bench_path, check=False)
+    code, out = _run(
+        [bench] + base_args + ["--mariadb-root-password", root_pw], bench_path, check=False
+    )
+    if code != 0 and "No such option" in out:
+        code, out = _run(
+            [bench] + base_args + ["--root-password", root_pw], bench_path, check=False
+        )
+    return code, out
+
+
+def _persist(doc):
+    """بيكتب الحالة في الداتابيز. بعد الاسترجاع الصف ممكن يكون اختفى (النسخة أقدم
+    من الطلب)، فبنكتبه من جديد بنفس الاسم بدل ما نرمي خطأ."""
+    values = {
+        "log": doc.log,
+        "status": doc.status,
+        "started_on": doc.started_on,
+        "finished_on": doc.finished_on,
+    }
+    try:
+        if frappe.db.exists("Database Restore", doc.name):
+            frappe.db.set_value("Database Restore", doc.name, values, update_modified=False)
+        else:
+            fresh = frappe.get_doc({
+                "doctype": "Database Restore",
+                "database_file": doc.database_file,
+                "public_files": doc.public_files,
+                "private_files": doc.private_files,
+                "status": doc.status,
+                "started_on": doc.started_on,
+                "finished_on": doc.finished_on,
+                "log": doc.log,
+            })
+            fresh.insert(ignore_permissions=True, set_name=doc.name)
+        frappe.db.commit()
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "Database Restore: مش قادر أكتب الحالة")
+
+
 def run_restore(docname):
     doc = frappe.get_doc("Database Restore", docname)
-    bench_path = _bench_path()
+    if doc.status in ("نجح", "فشل"):
+        return
+
+    bench_path = frappe.utils.get_bench_path()
     site = frappe.local.site
+    bench = _bench(bench_path)
     root_pw = _root_password(bench_path)
     log = []
+
+    def add(text):
+        text = text or ""
+        if len(text) > 4000:
+            text = text[:2000] + "\n...[مختصر]...\n" + text[-1500:]
+        log.append(text)
 
     def save(status=None):
         doc.log = "\n".join(log)[-60000:]
@@ -86,9 +176,7 @@ def run_restore(docname):
             doc.status = status
         if status in ("نجح", "فشل"):
             doc.finished_on = now_datetime()
-        doc.flags.ignore_permissions = True
-        doc.save(ignore_permissions=True)
-        frappe.db.commit()
+        _persist(doc)
 
     doc.db_set("status", "جاري", update_modified=False)
     doc.db_set("started_on", now_datetime(), update_modified=False)
@@ -103,46 +191,57 @@ def run_restore(docname):
         save("فشل")
         return
 
+    if not _gzip_ok(db_file):
+        log.append("ملف الداتابيز تالف (مش gzip سليم): %s" % os.path.basename(db_file))
+        log.append("الموقع ما اتلمسش خالص.")
+        save("فشل")
+        return
+
     try:
         log.append("== نسخة أمان من الوضع الحالي ==")
-        code, out = _run(["bench", "--site", site, "backup", "--with-files"], bench_path)
-        log.append(out)
+        code, out = _run([bench, "--site", site, "backup", "--with-files"], bench_path, check=False)
+        add(out)
         safety = _last_backup_file(bench_path, site)
         log.append("نسخة الأمان: %s" % (safety or "غير معروفة"))
 
         log.append("\n== الاسترجاع ==")
-        args = ["bench", "--site", site, "restore", db_file, "--force"]
+        args = ["--site", site, "restore", db_file, "--force"]
         if pub_file:
             args += ["--with-public-files", pub_file]
         if priv_file:
             args += ["--with-private-files", priv_file]
-        if root_pw:
-            args += ["--mariadb-root-password", root_pw]
-        log.append("$ " + " ".join(args))
-        code, out = _run(args, bench_path, check=False)
-        log.append(out)
+        log.append("$ " + " ".join([bench] + args))
+        code, out = _restore(bench, bench_path, args, root_pw)
+        add(out)
+        _reconnect()
 
         if code != 0:
             log.append("\nالاسترجاع فشل (كود %s)." % code)
             if safety:
                 log.append("\n== رجوع لنسخة الأمان ==")
-                back = ["bench", "--site", site, "restore", safety, "--force"]
-                if root_pw:
-                    back += ["--mariadb-root-password", root_pw]
-                log.append("$ " + " ".join(back))
-                code2, out2 = _run(back, bench_path, check=False)
-                log.append(out2)
-                log.append("نسخة الأمان اترجعت." if code2 == 0 else "رجوع نسخة الأمان فشل (كود %s)." % code2)
+                back = ["--site", site, "restore", safety, "--force"]
+                log.append("$ " + " ".join([bench] + back))
+                code2, out2 = _restore(bench, bench_path, back, root_pw)
+                add(out2)
+                _reconnect()
+                if code2 == 0:
+                    log.append("نسخة الأمان اترجعت.")
+                else:
+                    log.append("رجوع نسخة الأمان فشل (كود %s)." % code2)
             save("فشل")
             return
 
         log.append("\n== migrate ==")
-        code, out = _run(["bench", "--site", site, "migrate"], bench_path, check=False)
-        log.append(out)
-        code, out = _run(["bench", "--site", site, "clear-cache"], bench_path, check=False)
-        log.append(out)
+        code, out = _run([bench, "--site", site, "migrate"], bench_path, check=False)
+        add(out)
+        code, out = _run([bench, "--site", site, "clear-cache"], bench_path, check=False)
+        add(out)
         log.append("\nخلص بنجاح.")
         save("نجح")
     except Exception:
-        log.append("\nخطأ غير متوقع:\n" + frappe.get_traceback())
-        save("فشل")
+        add("\nخطأ غير متوقع:\n" + frappe.get_traceback())
+        try:
+            _reconnect()
+            save("فشل")
+        except Exception:
+            pass
