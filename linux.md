@@ -172,4 +172,12 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-se
 
 بيكتب الخدمات تاني بنفس نسخة المثبّت الجديد: `erpnext-redis` (redis مستقل على `11000` و`13000`، `Type=forking` فمش بيموت مع إعادة تشغيل الموقع)، ثم `erpnext` بـ`bench serve --port 8000` من غير `--host`، ثم `erpnext-worker` و`erpnext-scheduler` بترتيب مضمون بـ`After=` و`Wants=`. وبيمسح الأول أي Drop-In قديم (`/etc/systemd/system/erpnext.service.d`) لأن الملف ده بيغلب ملف الوحدة. ويعمل `daemon-reload` و`enable --now`، ويطبع حالة كل خدمة وآخر ٢٠ سطر لوج لأي واحدة واقفة. آمن لو اتشغل أكتر من مرة، ومش بيلمس الداتابيز.
 
+**معاك نسخة احتياطية وعايز ترجّعها على جهاز جديد؟** حط الملفات في `~/backups` وشغّل:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/restore-backup.sh | bash
+```
+
+الخطوات كلها والفرق بين الاسترجاع والاستيراد في [restore.md](restore.md).
+
 **إزاي تعرف إن المحطة دي نجحت:** صفحة الدخول بتفتح على `http://localhost:8000`، و`cd ~/frappe/frappe-bench && bench --site site1.local list-apps` بيرجع `frappe` و`erpnext` و`easyorders_bridge`.

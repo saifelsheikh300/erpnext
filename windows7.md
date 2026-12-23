@@ -496,6 +496,10 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-se
 
 الأمر بيكتب الخدمات من الأول: `erpnext-redis` (وحدة مستقلة بتشغّل redis على `11000` و`13000` من `config/redis_queue.conf` و`config/redis_cache.conf`، ونوعها `Type=forking` فمش بتموت مع إعادة تشغيل الموقع)، وبعدها `erpnext` بـ`bench serve --port 8000` من غير `--host`، وبعدها `erpnext-worker` و`erpnext-scheduler` — والترتيب مضمون بـ`After=` و`Wants=` (redis الأول، ثم الموقع، ثم الـworker والـscheduler). بيمسح الأول أي Drop-In قديم (`/etc/systemd/system/erpnext.service.d`)، وبعدها بيطبع حالة كل خدمة، ولو حاجة واقفة بيوريك آخر ٢٠ سطر لوج منها. مش بيعيد تثبيت ومش بيلمس الداتابيز، وينفع تشغله أكتر من مرة.
 
+### عندك نسخة احتياطية من جهاز تاني؟
+
+لو معاك النسخة القديمة وعايز ترجّعها على الجهاز الجديد، مفيش داعي تعيد التثبيت بإيدك: حط الملفات في `~/backups` وشغّل أمر واحد. الخطوات كلها في [restore.md](restore.md).
+
 ---
 
 ## مراجع وملاحظات
