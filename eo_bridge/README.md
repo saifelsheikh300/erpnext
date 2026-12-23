@@ -53,6 +53,7 @@ bench restart
 |---|---|---|
 | EasyOrders | `eo_store_id` | معرّف المتجر. أي حدث من متجر تاني يتحجز للفحص |
 | | `eo_api_key` | المفتاح (قراءة + تحديث كميات) |
+| | `eo_api_base` | اتركه فاضي للموقع الرسمي. بيقبل **الدومين بس** (`api.easy-orders.net`) أو الرابط كامل — التطبيق بيضيف `/api/v1/external-apps` لوحده لو مش موجودة. للاختبار: `http://127.0.0.1:8077` |
 | | `secret_orders` | سيكرت ويب هوك "طلبات جديدة" |
 | | `secret_status` | سيكرت ويب هوك "تحديث الحالة" |
 | ERPNext | `company` | الشركة (مطلوبة) |
@@ -121,6 +122,20 @@ bench restart
 
 **حد المعدل:** 40 طلب/دقيقة لكل مفتاح — التطبيق بيفصل ثانيتين بين كل نداء وبيسقّف `sync_max_per_run`.
 **مفيش سحب كميات من المتجر**، ولا كتابة كميات في ERPNext.
+
+## 4.1) عنوان الـAPI (`eo_api_base`)
+
+التطبيق بيبني كل نداء باسم الأساس + المسار (`products/sku/SKU-1/quantity`)، فالمسار `/api/v1/external-apps` لازم يكون جزء من الأساس. عشان محدش يقع في الفخ ده، التطبيق بيقبل أي شكل ويطبّعه:
+
+| اللي تكتبه | اللي بيتنفذ فعليًا |
+|---|---|
+| (فاضي) | `https://api.easy-orders.net/api/v1/external-apps` |
+| `api.easy-orders.net` | `https://api.easy-orders.net/api/v1/external-apps` |
+| `https://api.easy-orders.net` | `https://api.easy-orders.net/api/v1/external-apps` |
+| `https://api.easy-orders.net/api/v1/external-apps/` | نفس القيمة بدون سلاش في الآخر |
+| `http://127.0.0.1:8077` | `http://127.0.0.1:8077/api/v1/external-apps` |
+
+وقت الحفظ: لو القيمة اتطبّعت، بيظهر تنبيه بالمسار النهائي. و`health()` بترجع `api_base` الفعلي اللي بيتنادى.
 
 ## 5) إزاي نتأكد إنه شغال
 
