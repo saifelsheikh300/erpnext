@@ -38,6 +38,37 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/restor
 
 **خطوة ٤:** افتح `http://localhost:8000` واعمل refresh بـ`Ctrl+Shift+R`.
 
+## إزاي تنقل الملفات من ويندوز للأوبونتو
+
+لو مش عارف الملف فين، اكتب `ls /media` و`ls /mnt/c/Users` وابعت النتيجة.
+
+**١) Shared Folder (ويندوز ٧ + VirtualBox):**
+
+- في VirtualBox: إعدادات الـVM ← Shared Folders ← ضيف فولدر من ويندوز، وعلّم **Auto-mount**.
+- جوه الأوبونتو: `ls /media`. لو ظهر فولدر اسمه `sf_<اسم الفولدر>` يبقى شغال.
+- انسخ:
+
+```bash
+mkdir -p ~/backups; cp /media/sf_*/*.sql.gz ~/backups/
+```
+
+- لو ظهر `Permission denied`: `sudo usermod -aG vboxsf $USER` وبعدها اعمل خروج ودخول.
+
+**٢) WSL (ويندوز ١٠/١١):**
+
+- ملفات الويندوز ظاهرة على `/mnt/c/Users/<اسمك>/Downloads`.
+- انسخ:
+
+```bash
+mkdir -p ~/backups; cp /mnt/c/Users/*/Downloads/*.sql.gz ~/backups/
+```
+
+**٣) نزّل الملف جوّه أوبونتو نفسه:** من دروب بوكس بالمتصفح، أو:
+
+```bash
+wget -O ~/backups/backup.sql.gz "<لينك التحميل>"
+```
+
 ## لو ظهرت رسالة خطأ
 
 | الرسالة | معناها | تعمل إيه |
