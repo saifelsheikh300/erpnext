@@ -243,13 +243,15 @@ https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/in
 
 | الخانة | اللي تحطه |
 | --- | --- |
-| **Your name** | `saif` |
+| **Your name** | اسمك |
 | **Your server's name** | `erpnext` |
-| **Pick a username** | `saif` |
+| **Pick a username** | **اسم اليوزر بتاعك** — `saif` على جهاز سيف، و`ibrahim` على جهاز إبراهيم |
 | **Choose a password** | كلمة مرور قوية |
 | **Confirm your password** | نفس الكلمة |
 
 كلمة المرور مش بتظهر أثناء الكتابة — ده طبيعي، اكتبها وكمّل. سجّلها في مكان آمن، هتحتاجها مع كل `sudo`.
+
+> **مهم:** اسم اليوزر مش شرط يكون `saif`. في كل الأوامر اللي جاية، استخدم **اسم اليوزر اللي كتبته هنا**. الأوامر مكتوبة بحيث تشتغل مع أي اسم: `$HOME` و`$(id -u)` بياخدوا قيمهم من الجلسة الحالية، مش من اسم ثابت. سكريبت التثبيت نفسه مفيهوش أي مسار ثابت زي `/home/saif` — بيعتمد على `$HOME` و`$USER`.
 
 ### الشاشة ١٠ — SSH Setup
 
@@ -273,7 +275,7 @@ https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/in
 
 ### الشاشة ١٣ — أول دخول
 
-هتلاقي `erpnext login:` — اكتب `saif`، وبعدها كلمة المرور اللي اخترتها.
+هتلاقي `erpnext login:` — اكتب **اسم اليوزر اللي عملته** (`saif` أو `ibrahim`)، وبعدها كلمة المرور اللي اخترتها.
 
 ## ٧. أول أوامر بعد إعادة تشغيل Ubuntu
 
@@ -283,7 +285,7 @@ https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/in
 sudo apt update
 ```
 
-لو سأل عن كلمة المرور، اكتب كلمة مرور المستخدم `saif` واضغط Enter. مش هتشوف الحروف أثناء الكتابة.
+لو سأل عن كلمة المرور، اكتب كلمة مرور المستخدم بتاعك واضغط Enter. مش هتشوف الحروف أثناء الكتابة.
 
 بعدها ثبّت أدوات المجلد المشترك:
 
@@ -300,7 +302,7 @@ sudo mkdir -p /mnt/hostshare
 اربط مجلد ويندوز داخل Ubuntu:
 
 ```bash
-sudo mount -t vboxsf -o uid=$(id -u saif),gid=$(id -g saif) erpnext-share /mnt/hostshare
+sudo mount -t vboxsf -o uid=$(id -u),gid=$(id -g) erpnext-share /mnt/hostshare
 ```
 
 انسخ ملف المثبّت إلى مجلد المستخدم:
@@ -345,7 +347,7 @@ swapon --show
 
 ## ٨. شغّل المثبّت
 
-اتأكد إن الإنترنت شغال. شغّل المثبّت من حساب `saif`، مش من جلسة root:
+اتأكد إن الإنترنت شغال. شغّل المثبّت من حسابك العادي (اللي عملته في الشاشة ٩)، **مش** من جلسة root:
 
 ```bash
 bash ~/install-bench-ubuntu.sh
