@@ -319,3 +319,86 @@ jobs:
             echo "$OUT" | grep -q "CI-ITEM-$i" || { echo "فشل: الصنف CI-ITEM-$i مش موجود بعد الاسترجاع"; exit 1; }
           done
           echo "نجح: الأصناف الخمسة رجعت بأسمائهم"
+
+  install-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: معلومات الجهاز
+        run: |
+          {
+            echo "## install-test"
+            echo '```'
+            whoami
+            echo "HOME=$HOME"
+            df -h "$HOME" | tail -1
+            free -g | head -2
+            ps -p 1 -o comm=
+            sudo -n true && echo "sudo بدون باسورد: تمام" || echo "sudo محتاج باسورد"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: شغّل المثبت المنشور
+        run: |
+          set -o pipefail
+          curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh | bash
+          echo "INSTALL_EXIT=0"
+
+      - name: تأكد إن الخدمات الأربعة شغالة
+        run: |
+          for u in erpnext erpnext-redis erpnext-worker erpnext-scheduler; do
+            echo "===== $u ====="
+            systemctl list-unit-files "$u.service" --no-legend || true
+            echo -n "enabled: "; sudo systemctl is-enabled "$u" || true
+            echo -n "active:  "; sudo systemctl is-active "$u" || true
+            sudo systemctl --no-pager status "$u" | head -n 12 || true
+          done
+          FAIL=0
+          for u in erpnext erpnext-redis erpnext-worker erpnext-scheduler; do
+            sudo systemctl is-active --quiet "$u" || { echo "✖ الخدمة $u مش شغالة"; FAIL=1; }
+            test -f "/etc/systemd/system/$u.service" || { echo "✖ ملف الوحدة $u.service مش موجود"; FAIL=1; }
+          done
+          test "$FAIL" = "0" || { echo "=== journal ==="; sudo journalctl -u erpnext -u erpnext-worker -n 60 --no-pager || true; exit 1; }
+          echo "SERVICES_OK"
+
+      - name: المنفذ 8000 وصفحة الدخول
+        run: |
+          set -e
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null -H "Host: site1.local" http://127.0.0.1:8000/api/method/frappe.auth.get_logged_user; then break; fi
+            sleep 5
+          done
+          curl -sS -o /dev/null -w 'api http=%{http_code}\n' -H "Host: site1.local" http://127.0.0.1:8000/api/method/frappe.auth.get_logged_user
+          curl -sS -o /tmp/login.html -w 'login http=%{http_code}\n' -H "Host: site1.local" http://127.0.0.1:8000/login
+          echo "login bytes: $(wc -c < /tmp/login.html)"
+          head -c 400 /tmp/login.html; echo
+          grep -qiE 'login|تسجيل|password' /tmp/login.html || { echo "✖ صفحة الدخول مش فيها فورم"; exit 1; }
+          echo "PORT_8000_OK"
+
+      - name: ريدس على 11000 و13000
+        run: |
+          set -e
+          command -v redis-cli
+          for p in 11000 13000; do
+            R=$(redis-cli -p "$p" ping)
+            echo "redis $p => $R"
+            test "$R" = "PONG" || { echo "✖ ريدس على $p مش بيرد"; exit 1; }
+          done
+          echo "REDIS_OK"
+
+      - name: ملخص الفحص
+        if: always()
+        run: |
+          {
+            echo "## نتيجة الفحص"
+            echo '```'
+            for u in erpnext erpnext-redis erpnext-worker erpnext-scheduler; do
+              echo "$u: $(sudo systemctl is-active "$u" 2>/dev/null || echo not-found)"
+            done
+            echo "port 8000: $(curl -s -o /dev/null -w '%{http_code}' -H 'Host: site1.local' http://127.0.0.1:8000/login || echo down)"
+            echo "redis 11000: $(redis-cli -p 11000 ping 2>/dev/null || echo down)"
+            echo "redis 13000: $(redis-cli -p 13000 ping 2>/dev/null || echo down)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
