@@ -18,6 +18,15 @@ ts() { # نداء tailscale بمهلة صريحة؛ بيرجع كود الأمر
   timeout --signal=TERM --kill-after=10 "$TS_TIMEOUT" sudo tailscale "$@" 2>&1
 }
 
+ts_enable_link() { # يستخرج لينك التفعيل من رسالة tailscale
+  printf '%s\n' "$1" | grep -Eo 'https://login\.tailscale\.com/[^[:space:]]+' \
+    | head -n1 | sed -E 's/[),.]+$//' || true
+}
+
+ts_not_enabled() { # هل الرسالة بتقول إن الميزة مش مفعّلة على الحساب؟
+  printf '%s\n' "$1" | grep -Eiq 'not enabled on your tailnet|is not enabled|Funnel is not enabled|Serve is not enabled'
+}
+
 review_note() { # بتتقرا في ملخص المثبت تحت «محتاج مراجعة»
   printf '%s\n' "$*" >> "$HOME/erpnext-review.txt" 2>/dev/null || true
 }
@@ -121,6 +130,7 @@ except Exception:
 
 SERVE_URL=""
 SERVE_NOTE=""
+SERVE_DISABLED=0
 say "تفعيل Serve (خاص بحساب Tailscale)"
 if ! command -v tailscale >/dev/null 2>&1; then
   SERVE_NOTE="Tailscale مش متثبت على الجهاز"
@@ -130,7 +140,19 @@ else
   SERVE_RC=0
   SERVE_OUT="$(ts serve --bg "$PORT")" || SERVE_RC=$?
   printf '%s\n' "$SERVE_OUT" | sed 's/^/    /'
-  if [ "$SERVE_RC" -eq 124 ] || [ "$SERVE_RC" -eq 137 ]; then
+  if ts_not_enabled "$SERVE_OUT"; then
+    SERVE_DISABLED=1
+    SERVE_NOTE="Serve مش مفعّل على حساب Tailscale"
+    ENABLE_LINK="$(ts_enable_link "$SERVE_OUT")"
+    warn "Tailscale Serve مش مفعّل على حسابك — محتاج تفعيل مرة واحدة."
+    if [ -n "$ENABLE_LINK" ]; then
+      echo "  فعّله من اللينك ده:"
+      echo "  $ENABLE_LINK"
+    fi
+    echo "  أو من لوحة Tailscale: https://login.tailscale.com/admin/dns (فعّل HTTPS)"
+    echo "  (مش هستنى — التثبيت هيكمل، وبعد التفعيل شغّل: sudo tailscale serve --bg $PORT)"
+    review_note "الوصول من بره: Serve مش مفعّل — فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg $PORT"
+  elif [ "$SERVE_RC" -eq 124 ] || [ "$SERVE_RC" -eq 137 ]; then
     SERVE_NOTE="tailscale serve عدّى $TS_TIMEOUT ثانية ولسه معلّق (ممكن يكون مستني تفعيل HTTPS في لوحة Tailscale)"
     warn "$SERVE_NOTE — كمّلنا. جرّبه بعدين: sudo tailscale serve --bg $PORT"
     review_note "الوصول من بره: tailscale serve عدّى المهلة — جرّب: sudo tailscale serve --bg $PORT"
@@ -139,19 +161,23 @@ else
     warn "$SERVE_NOTE — كمّلنا. جرّبه بعدين: sudo tailscale serve --bg $PORT"
     review_note "الوصول من بره: tailscale serve فشل (كود $SERVE_RC) — جرّب: sudo tailscale serve --bg $PORT"
   fi
-  SERVE_URL="$(serve_url)"
-  if [ -z "$SERVE_URL" ]; then
-    _dns="$(dns_name)"
-    [ -n "$_dns" ] && SERVE_URL="https://$_dns"
+  if [ "${SERVE_DISABLED:-0}" = "1" ]; then
+    SERVE_URL=""
+  else
+    SERVE_URL="$(serve_url)"
+    if [ -z "$SERVE_URL" ]; then
+      _dns="$(dns_name)"
+      [ -n "$_dns" ] && SERVE_URL="https://$_dns"
+    fi
   fi
-  if [ -z "$SERVE_URL" ]; then
+  if [ -z "$SERVE_URL" ] && [ "${SERVE_DISABLED:-0}" != "1" ]; then
     SERVE_NOTE="Serve مش راجع لينك. شوف: sudo tailscale serve status"
     review_note "الوصول من بره: مفيش لينك Serve — شوف: sudo tailscale serve status"
     warn "$SERVE_NOTE — التثبيت هيكمل عادي."
-  elif printf '%s' "$SERVE_OUT" | grep -Eiq 'error|failed|not enabled|requires'; then
+  elif [ "${SERVE_DISABLED:-0}" != "1" ] && printf '%s' "$SERVE_OUT" | grep -Eiq 'error|failed|requires'; then
     SERVE_NOTE="Serve رجّع تحذير (شوف السطور اللي فوق) — اللينك تحت يمكن يشتغل ويمكن لأ."
     warn "$SERVE_NOTE"
-  else
+  elif [ "${SERVE_DISABLED:-0}" != "1" ]; then
     ok "Serve شغال على المنفذ $PORT"
   fi
 fi
@@ -197,5 +223,6 @@ else
 fi
 echo "  عام (اختياري):        sudo tailscale funnel --bg $PORT"
 echo "  تحذير: Funnel بيفتح الموقع على الإنترنت لأي حد يعرفه. اقفله بـ: sudo tailscale funnel --bg off"
+echo "  لو طلع «Funnel is not enabled on your tailnet»: فعّله من https://login.tailscale.com/admin/dns (أو من اللينك اللي في الرسالة)."
 echo "  الروابط محفوظة في:    $LINKS_FILE"
 exit 0
