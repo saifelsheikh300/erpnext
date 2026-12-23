@@ -45,16 +45,38 @@ def enqueue_restore(docname):
     return doc.name
 
 
+def _next_name(offset=0):
+    """أول رقم فاضي بعد أكبر رقم موجود. بعد الاسترجاع سيريال الاسم بيرجع لورا،
+    فالاعتماد على السيريال لوحده بيضرب Duplicate entry."""
+    try:
+        row = frappe.db.sql(
+            "select max(cast(substring(name, 4) as unsigned)) from `tabDatabase Restore`"
+        )
+        biggest = int(row[0][0] or 0) if row else 0
+    except Exception:
+        biggest = 0
+    return "DR-%04d" % (biggest + 1 + offset)
+
+
 @frappe.whitelist()
 def start_restore(database_file, public_files=None, private_files=None):
     """يعمل الطلب ويبدأ الاسترجاع في خطوة واحدة (للسطر أوامر أو أي أداة خارجية)."""
-    doc = frappe.get_doc({
-        "doctype": "Database Restore",
-        "database_file": database_file,
-        "public_files": public_files,
-        "private_files": private_files,
-    })
-    doc.insert(ignore_permissions=True)
+    doc = None
+    for offset in range(50):
+        doc = frappe.get_doc({
+            "doctype": "Database Restore",
+            "database_file": database_file,
+            "public_files": public_files,
+            "private_files": private_files,
+        })
+        try:
+            doc.insert(ignore_permissions=True, set_name=_next_name(offset))
+            break
+        except frappe.DuplicateEntryError:
+            frappe.db.rollback()
+            doc = None
+    if doc is None:
+        frappe.throw(_("مش قادر أعمل طلب استرجاع جديد — فيه تعارض في الاسم، جرّب تاني."))
     frappe.db.commit()
     enqueue_restore(doc.name)
     return doc.name
