@@ -1,0 +1,311 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 21:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "section_break_eo",
+  "eo_store_id",
+  "eo_api_key",
+  "eo_api_base",
+  "column_break_1",
+  "secret_orders",
+  "secret_status",
+  "section_break_defaults",
+  "company",
+  "warehouse",
+  "column_break_2",
+  "customer_group",
+  "territory_default",
+  "column_break_3",
+  "shipping_item",
+  "delivery_lead_days",
+  "section_break_modes",
+  "order_submit_mode",
+  "auto_customer",
+  "auto_item",
+  "auto_cancel_refund",
+  "section_break_sync",
+  "sync_enabled",
+  "sync_mode",
+  "sync_hour",
+  "sync_interval_minutes",
+  "column_break_sync",
+  "sync_max_per_run",
+  "sync_now",
+  "section_break_sync_state",
+  "last_sync_at",
+  "last_success_at",
+  "last_error",
+  "section_break_payments",
+  "payment_method_map",
+  "section_break_operations",
+  "max_retries",
+  "retention_days",
+  "column_break_6",
+  "reconcile_enabled"
+ ],
+ "fields": [
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled"
+  },
+  {
+   "fieldname": "section_break_eo",
+   "fieldtype": "Section Break",
+   "label": "EasyOrders"
+  },
+  {
+   "fieldname": "eo_store_id",
+   "fieldtype": "Data",
+   "label": "EasyOrders Store ID"
+  },
+  {
+   "fieldname": "eo_api_key",
+   "fieldtype": "Password",
+   "label": "EasyOrders API Key (read)"
+  },
+  {
+   "description": "اتركه فاضي للموقع الرسمي. للاختبار: http://127.0.0.1:8080",
+   "fieldname": "eo_api_base",
+   "fieldtype": "Data",
+   "label": "API Base URL (testing)"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "secret_orders",
+   "fieldtype": "Password",
+   "label": "Webhook Secret - New Orders"
+  },
+  {
+   "fieldname": "secret_status",
+   "fieldtype": "Password",
+   "label": "Webhook Secret - Order Status"
+  },
+  {
+   "fieldname": "section_break_defaults",
+   "fieldtype": "Section Break",
+   "label": "ERPNext Defaults"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Default Warehouse",
+   "options": "Warehouse",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "customer_group",
+   "fieldtype": "Link",
+   "label": "Customer Group",
+   "options": "Customer Group"
+  },
+  {
+   "fieldname": "territory_default",
+   "fieldtype": "Link",
+   "label": "Default Territory",
+   "options": "Territory"
+  },
+  {
+   "fieldname": "column_break_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "shipping_item",
+   "fieldtype": "Link",
+   "label": "Shipping Item",
+   "options": "Item"
+  },
+  {
+   "default": "2",
+   "fieldname": "delivery_lead_days",
+   "fieldtype": "Int",
+   "label": "Delivery Lead Days"
+  },
+  {
+   "fieldname": "section_break_modes",
+   "fieldtype": "Section Break",
+   "label": "Modes"
+  },
+  {
+   "default": "draft",
+   "fieldname": "order_submit_mode",
+   "fieldtype": "Select",
+   "label": "Sales Order Submit Mode",
+   "options": "draft\nauto"
+  },
+  {
+   "default": "1",
+   "fieldname": "auto_customer",
+   "fieldtype": "Check",
+   "label": "Create Missing Customers"
+  },
+  {
+   "default": "0",
+   "fieldname": "auto_item",
+   "fieldtype": "Check",
+   "label": "Create Missing Items (not recommended)"
+  },
+  {
+   "default": "0",
+   "fieldname": "auto_cancel_refund",
+   "fieldtype": "Check",
+   "label": "Automatic Cancel / Refund"
+  },
+  {
+   "fieldname": "section_break_sync",
+   "fieldtype": "Section Break",
+   "label": "Stock Sync (ERPNext to EasyOrders)"
+  },
+  {
+   "default": "0",
+   "fieldname": "sync_enabled",
+   "fieldtype": "Check",
+   "label": "Push Stock Quantities to EasyOrders"
+  },
+  {
+   "default": "daily",
+   "depends_on": "sync_enabled",
+   "description": "daily: مرة في اليوم في الساعة المحددة. interval: كل عدد دقائق.",
+   "fieldname": "sync_mode",
+   "fieldtype": "Select",
+   "label": "Sync Mode",
+   "options": "daily\ninterval"
+  },
+  {
+   "default": "23",
+   "depends_on": "eval:doc.sync_mode=='daily' && doc.sync_enabled",
+   "description": "بتوقيت السيرفر، من 0 لـ23",
+   "fieldname": "sync_hour",
+   "fieldtype": "Int",
+   "label": "Daily Sync Hour"
+  },
+  {
+   "default": "15",
+   "fieldname": "sync_interval_minutes",
+   "fieldtype": "Int",
+   "label": "Sync Interval (minutes)",
+   "depends_on": "eval:doc.sync_mode=='interval' && doc.sync_enabled"
+  },
+  {
+   "fieldname": "column_break_sync",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "30",
+   "description": "The EasyOrders API allows 40 requests per minute per key.",
+   "fieldname": "sync_max_per_run",
+   "fieldtype": "Int",
+   "label": "Max Pushes per Run"
+  },
+  {
+   "fieldname": "sync_now",
+   "fieldtype": "Button",
+   "label": "زامن دلوقتي"
+  },
+  {
+   "fieldname": "section_break_sync_state",
+   "fieldtype": "Section Break",
+   "label": "Sync Status"
+  },
+  {
+   "fieldname": "last_sync_at",
+   "fieldtype": "Datetime",
+   "label": "Last Attempt",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_success_at",
+   "fieldtype": "Datetime",
+   "label": "Last Successful Sync",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_error",
+   "fieldtype": "Small Text",
+   "label": "Last Failure Reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_payments",
+   "fieldtype": "Section Break",
+   "label": "Payment Methods"
+  },
+  {
+   "fieldname": "payment_method_map",
+   "fieldtype": "Table",
+   "label": "Payment Method Map",
+   "options": "EO Payment Map"
+  },
+  {
+   "fieldname": "section_break_operations",
+   "fieldtype": "Section Break",
+   "label": "Operations"
+  },
+  {
+   "default": "5",
+   "fieldname": "max_retries",
+   "fieldtype": "Int",
+   "label": "Max Retries"
+  },
+  {
+   "default": "90",
+   "fieldname": "retention_days",
+   "fieldtype": "Int",
+   "label": "Payload Retention (days)"
+  },
+  {
+   "fieldname": "column_break_6",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "reconcile_enabled",
+   "fieldtype": "Check",
+   "label": "Reconcile Open Orders Daily"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-23 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EO Bridge",
+ "name": "EO Bridge Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
