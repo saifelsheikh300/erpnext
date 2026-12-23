@@ -149,9 +149,25 @@ sudo bash ~/src/erpnext-main/customizations/setup-remote.sh 8000
 
 ### ١٣) التشغيل التلقائي مع ويندوز (اختياري)
 
-البلوك الكامل (PowerShell كـAdministrator) في **لو حاجة مش شغالة ← التشغيل التلقائي (VBS)** تحت. انسخه مرة واحدة.
+**Win** → اكتب `PowerShell` → كليك يمين → **Run as administrator** → الصق ده مرة واحدة:
 
-بعدها **دوبل كليك** على `ERPNext.vbs` اللي في مجلد Startup، وافتح VirtualBox تتأكد إن الجهاز **Running**. مفيش حاجة هتظهر على الشاشة — ده الطبيعي.
+```powershell
+$sp = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
+Remove-Item "$sp\*" -Force -Recurse -ErrorAction SilentlyContinue
+$vb = @("C:\Program Files\Oracle\VirtualBox\VBoxManage.exe","C:\Program Files (x86)\Oracle\VirtualBox\VBoxManage.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($vb) {
+  $name = ((& $vb list vms) | Select-Object -First 1) -replace '^"([^"]+)".*$','$1'
+  $l1 = 'Set sh = CreateObject("WScript.Shell")'
+  $l2 = 'sh.Run """' + $vb + '"" startvm ""' + $name + '"" --type headless", 0, False'
+  Set-Content -Path "$sp\ERPNext.vbs" -Value @($l1,$l2) -Encoding ASCII
+  Write-Host "VM: $name"
+  Write-Host "OK -> $sp\ERPNext.vbs"
+} else { Write-Host "VBoxManage not found" }
+```
+
+لازم يظهر سطر **`VM:`** وبعده اسم الجهاز، وبعده سطر **`OK`** بالمسار.
+
+الجهاز بياخد **١٠ لـ١٢ دقيقة** لحد ما يبقى جاهز بعد تشغيل ويندوز، فاستنى قبل ما تفتح الموقع.
 
 ### ١٤) الفحص الذاتي
 
@@ -235,28 +251,6 @@ sudo reboot
 ```bash
 sudo add-apt-repository multiverse && sudo apt update
 ```
-
-### التشغيل التلقائي (VBS)
-
-**Win** → اكتب `PowerShell` → كليك يمين → **Run as administrator** → الصق ده مرة واحدة:
-
-```powershell
-$sp = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
-Remove-Item "$sp\*" -Force -Recurse -ErrorAction SilentlyContinue
-$vb = @("C:\Program Files\Oracle\VirtualBox\VBoxManage.exe","C:\Program Files (x86)\Oracle\VirtualBox\VBoxManage.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-if ($vb) {
-  $name = ((& $vb list vms) | Select-Object -First 1) -replace '^"([^"]+)".*$','$1'
-  $l1 = 'Set sh = CreateObject("WScript.Shell")'
-  $l2 = 'sh.Run """' + $vb + '"" startvm ""' + $name + '"" --type headless", 0, False'
-  Set-Content -Path "$sp\ERPNext.vbs" -Value @($l1,$l2) -Encoding ASCII
-  Write-Host "VM: $name"
-  Write-Host "OK -> $sp\ERPNext.vbs"
-  Write-Host $l2
-} else { Write-Host "VBoxManage not found" }
-```
-
-لازم تشوف ٣ سطور: `VM: ...` و`OK -> ...` وسطر الأمر. لو طلع `VBoxManage not found`، حدّد مسار `VBoxManage.exe` في السطر بتاع `$vb`.
-
 
 ---
 
