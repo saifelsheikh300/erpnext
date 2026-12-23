@@ -1,0 +1,15 @@
+[
+ {
+  "doctype": "Custom Field",
+  "dt": "User",
+  "fieldname": "custom_theme_variant",
+  "fieldtype": "Select",
+  "label": "وضع الألوان",
+  "options": "افتراضي\nدارك فاتح\nدارك تباين",
+  "default": "افتراضي",
+  "insert_after": "time_zone",
+  "description": "بيغيّر شكل الوضع الغامق بس. «افتراضي» = زي Frappe بالظبط.",
+  "name": "User-custom_theme_variant",
+  "translatable": 1
+ }
+]
