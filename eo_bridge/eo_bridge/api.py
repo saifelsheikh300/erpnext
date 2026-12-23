@@ -109,7 +109,7 @@ def _store_event(event_type, payload, raw):
 		"EO Webhook Event",
 		{"event_key": ["like", f"{base_key}%"]},
 		"name",
-		order="creation desc",
+		order_by="creation desc",
 	)
 
 	key = base_key
