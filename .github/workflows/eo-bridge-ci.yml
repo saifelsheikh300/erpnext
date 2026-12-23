@@ -514,6 +514,62 @@ jobs:
               frappe.db.set_single_value("EO Bridge Settings", "enabled", 1)
               frappe.clear_cache()
 
+              # 15) background jobs run as the enqueuing user, not Administrator.
+              #     Frappe's item.check_permission() raises PermissionError for a user
+              #     without Item rights, so every job entry point must set Administrator.
+              job_user = "eobridge.job@example.com"
+              if not frappe.db.exists("User", job_user):
+                  frappe.get_doc(
+                      {
+                          "doctype": "User",
+                          "email": job_user,
+                          "first_name": "EO Job",
+                          "send_welcome_email": 0,
+                          "roles": [{"role": "Website User"}],
+                      }
+                  ).insert(ignore_permissions=True)
+                  frappe.db.commit()
+
+              call_webhook(order_payload("ep-jobuser", phone="01000000002"), "SEC-ORDERS")
+              job_event = last_event()
+
+              frappe.set_user(job_user)
+              try:
+                  tasks.process_event(job_event.name)
+              finally:
+                  frappe.set_user("Administrator")
+
+              job_event = frappe.get_doc("EO Webhook Event", job_event.name)
+              check(
+                  "15a order job processed as normal user",
+                  job_event.state == "processed",
+                  f"{job_event.state} {job_event.quarantine_reason} {job_event.error}",
+              )
+              check(
+                  "15b Sales Order created by the job",
+                  bool(frappe.db.exists("EO Order Link", {"eo_order_id": "ep-jobuser"})),
+              )
+
+              before_calls = len(calls)
+              frappe.db.set_value(
+                  "EO Stock Sync Item", "EO-SKU-2", {"last_pushed_qty": 0, "last_status": "success"}
+              )
+              frappe.db.set_single_value("EO Bridge Settings", "last_sync_at", None)
+              frappe.clear_cache()
+              sync.requests = pytypes.SimpleNamespace(
+                  patch=lambda url, headers=None, json=None, timeout=None: (calls.append((url, json)), FakeResponse())[1]
+              )
+              frappe.set_user(job_user)
+              try:
+                  sync.push_stock_changes(force=True)
+              finally:
+                  frappe.set_user("Administrator")
+              check(
+                  "15c stock sync works as normal user",
+                  len(calls) == before_calls + 1,
+                  str(calls[before_calls:]),
+              )
+
               print("")
               if FAILS:
                   print(f"FAILED ({len(FAILS)}): {FAILS}")
