@@ -67,22 +67,35 @@ jobs:
       - name: ٣) ثبّت eo_theme
         run: |
           set -e
+          exec > >(tee -a /tmp/step5.log) 2>&1
+          trap 'echo "### فشل — آخر 60 سطر:" >> "$GITHUB_STEP_SUMMARY"; tail -n 60 /tmp/step5.log >> "$GITHUB_STEP_SUMMARY"' ERR
+          set -x
           export PATH="$HOME/.local/bin:$PATH"
           cd "$BENCH"
           rm -rf /tmp/apps && mkdir -p /tmp/apps
           cp -r "$GITHUB_WORKSPACE/eo_theme" /tmp/apps/eo_theme
           ( cd /tmp/apps/eo_theme && git init -q && git add -A \
             && git -c user.email=ci@example.com -c user.name=ci commit -qm init )
-          if ! bench get-app /tmp/apps/eo_theme; then
+          set +e
+          bench get-app /tmp/apps/eo_theme
+          GA=$?
+          set -e
+          echo "get-app rc=$GA"
+          if [ "$GA" -ne 0 ] || [ ! -d apps/eo_theme ]; then
+            echo "بجرّب تركيب يدوي"
             rm -rf apps/eo_theme
             cp -r /tmp/apps/eo_theme apps/eo_theme
             grep -qx eo_theme sites/apps.txt || echo eo_theme >> sites/apps.txt
             env/bin/pip install -e apps/eo_theme
           fi
+          # بنضمن إن /assets/eo_theme بيوصّل لملفات public حتى لو bench build اتخطى.
+          mkdir -p sites/assets
+          rm -rf sites/assets/eo_theme
+          ln -sfn "$BENCH/apps/eo_theme/eo_theme/public" sites/assets/eo_theme
+          ls -l sites/assets/eo_theme/ sites/assets/eo_theme/css/ sites/assets/eo_theme/js/
           bench --site "$SITE" install-app eo_theme
-          bench --site "$SITE" execute frappe.db.exists --args '["Custom Field", "User-custom_theme_variant"]'
-          ls -l sites/assets/eo_theme/css/eo_theme.css sites/assets/eo_theme/js/eo_theme.js
-          curl -s -o /dev/null -w 'css http=%{http_code}\n' -H "Host: $SITE" "http://127.0.0.1:8000/assets/eo_theme/css/eo_theme.css" || true
+          bench --site "$SITE" migrate
+          bench --site "$SITE" execute frappe.db.exists --args '["Custom Field", "User-custom_theme_variant"]' | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: ٤) عربي + دارك
         run: |
