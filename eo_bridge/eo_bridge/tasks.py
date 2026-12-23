@@ -9,6 +9,7 @@ from eo_bridge.utils import CLOSED_STATUSES, get_settings
 
 
 def process_event(event_name):
+	frappe.set_user("Administrator")
 	event = frappe.get_doc("EO Webhook Event", event_name)
 	if event.state in ("processed", "duplicate", "quarantined"):
 		return
@@ -64,6 +65,7 @@ def _mark_failed(event, traceback_text):
 
 
 def retry_failed_events():
+	frappe.set_user("Administrator")
 	rows = frappe.get_all(
 		"EO Webhook Event",
 		filters={"state": "failed", "next_retry_at": ["<=", now_datetime()]},
@@ -83,6 +85,7 @@ def retry_failed_events():
 
 
 def fetch_and_ingest_order(eo_order_id):
+	frappe.set_user("Administrator")
 	"""A status event arrived before the order was recorded: pull it from EasyOrders."""
 	if frappe.db.exists("EO Order Link", {"eo_order_id": eo_order_id}):
 		return
@@ -129,6 +132,7 @@ def fetch_and_ingest_order(eo_order_id):
 
 
 def reconcile_open_orders():
+	frappe.set_user("Administrator")
 	"""EasyOrders sends no events for order edits, so open orders are re-read by id."""
 	settings = get_settings()
 	if not settings.reconcile_enabled or not settings.eo_api_key:
@@ -160,6 +164,7 @@ def _open_statuses():
 
 
 def refresh_order_from_eo(eo_order_id):
+	frappe.set_user("Administrator")
 	from eo_bridge.eo_api import EOError, get_order
 
 	link = frappe.db.get_value("EO Order Link", {"eo_order_id": eo_order_id}, "name")
@@ -181,6 +186,7 @@ def refresh_order_from_eo(eo_order_id):
 
 
 def purge_old_events():
+	frappe.set_user("Administrator")
 	settings = get_settings()
 	retention_days = settings.retention_days or 90
 	cutoff = add_to_date(now_datetime(), days=-retention_days)

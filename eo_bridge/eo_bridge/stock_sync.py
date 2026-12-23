@@ -26,6 +26,7 @@ RETRY_MINUTES = 5
 
 
 def push_stock_changes(force=False):
+	frappe.set_user("Administrator")
 	settings = get_settings()
 	if not settings.sync_enabled:
 		return
@@ -70,6 +71,7 @@ def sync_now():
 
 
 def refresh_registry():
+	frappe.set_user("Administrator")
 	"""Create/refresh sync rows for items that carry an EasyOrders code."""
 	meta = frappe.get_meta("Item")
 	if not meta.has_field("custom_eo_sku"):
@@ -100,6 +102,7 @@ def register_item(item_code):
 
 
 def purge_logs():
+	frappe.set_user("Administrator")
 	settings = get_settings()
 	days = cint(settings.retention_days) or 90
 	cutoff = add_to_date(now_datetime(), days=-days)
