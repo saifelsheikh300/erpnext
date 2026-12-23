@@ -239,11 +239,11 @@ jobs:
             restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
             --args "$ARGS")
           echo "OUT=$OUT"
-          DOC=$(printf '%s' "$OUT" | grep -o 'DR-[0-9]\+' | head -1)
+          DOC=$(printf '%s' "$OUT" | grep -oE 'DR-[0-9]{8}-[0-9]{6}' | head -1)
           echo "DOC=$DOC"
           test -n "$DOC" || { echo "مقدرتش أعمل طلب الاسترجاع"; exit 1; }
           ST=""
-          for i in $(seq 1 90); do
+          for i in $(seq 1 60); do
             ST=$(getv "$DOC" status || true)
             echo "status=$ST"
             if [ "$ST" = "نجح" ] || [ "$ST" = "فشل" ]; then break; fi
@@ -280,11 +280,11 @@ jobs:
             restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
             --args '["/private/files/bad-database.sql.gz"]')
           echo "OUT=$OUT"
-          DOC2=$(printf '%s' "$OUT" | grep -o 'DR-[0-9]\+' | head -1)
+          DOC2=$(printf '%s' "$OUT" | grep -oE 'DR-[0-9]{8}-[0-9]{6}' | head -1)
           echo "DOC2=$DOC2"
           test -n "$DOC2" || { echo "مقدرتش أعمل طلب الاسترجاع التاني"; exit 1; }
           ST=""
-          for i in $(seq 1 90); do
+          for i in $(seq 1 60); do
             ST=$(getv "$DOC2" status || true)
             echo "status=$ST"
             if [ "$ST" = "نجح" ] || [ "$ST" = "فشل" ]; then break; fi
