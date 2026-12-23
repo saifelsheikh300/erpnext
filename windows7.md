@@ -99,10 +99,10 @@ https://the.earth.li/~sgtatham/putty/latest/w64/putty.exe
 ### ١٠) الأمر الواحد
 
 ```bash
-curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh && bash ~/install-bench-ubuntu.sh
+curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh && { bash ~/install-bench-ubuntu.sh; bash ~/doctor.sh; }
 ```
 
-هيسأل باسورد `sudo` **مرة واحدة**، وبعدها **١٦ محطة**. سيب PuTTY مفتوح وما تقفلش الجهاز — ممكن ياخد ساعة أو أكتر، ولو النت فصل شغّل نفس السطر تاني وهو بيكمّل من مكانه.
+هيسأل باسورد `sudo` **مرة واحدة**، وبعدها **١٦ محطة**، وبعد ما يخلص بيشغّل **`doctor.sh`** لوحده يصلّح أي حاجة عطلت (وممكن يستنى لحد ٥ دقايق لحد ما الخدمة تقوم). سيب PuTTY مفتوح وما تقفلش الجهاز — ممكن ياخد ساعة أو أكتر، ولو النت فصل شغّل نفس السطر تاني وهو بيكمّل من مكانه.
 
 للتأكد إن الملف نزل سليم قبل التشغيل: `sha256sum ~/install-bench-ubuntu.sh` ولازم يطلع:
 
@@ -405,7 +405,7 @@ bench --site site1.local execute frappe.db.set_value --kwargs "{'doctype':'Insta
 bench --site site1.local clear-cache
 ```
 
-وبعدها اعمل تحديث للمتصفح بـ`Ctrl+Shift+R`. المثبّت من إصدار ٢٣ ديسمبر بيعمل الخطوة دي لوحده، و`doctor.sh` بيكشف الحالة دي ويصلّحها بـ`--repair`.
+وبعدها اعمل تحديث للمتصفح بـ`Ctrl+Shift+R`. المثبّت من إصدار ٢٣ ديسمبر بيعمل الخطوة دي لوحده، و`doctor.sh` بيكشف الحالة دي ويصلّحها لوحده (الإصلاح هو الوضع الافتراضي فيه، و`--no-repair` هو اللي بيوقف الإصلاح).
 **للتأكد بسرعة:** افتح الموقع، `F12` → `Console`، واكتب `frappe.boot.home_page` — لو طلع `setup-wizard` يبقى ده السبب.
 
 ### ١٧) دوبل كليك على ملف التشغيل فتح النوت باد بدل ما يشغّل الجهاز

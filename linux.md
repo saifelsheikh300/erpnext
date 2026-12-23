@@ -34,13 +34,15 @@ sha256sum ~/install-bench-ubuntu.sh
 
 > اللينك **عام** — مش محتاج تسجيل دخول على GitHub. الملف جوّاه كل التخصيصات، فمش محتاج تنزّل الـZIP بتاع الريبو.
 
-## ٢. شغّل السكريبت
+## ٢. شغّل السكريبت وبعده الفحص
 
 **الأمر:**
 
 ```bash
-bash ~/install-bench-ubuntu.sh
+bash ~/install-bench-ubuntu.sh; bash ~/doctor.sh
 ```
+
+الفاصلة المنقوطة (`;`) مقصودة: **`doctor.sh` بيشتغل حتى لو المثبّت رجع بخطأ**، ويصلّح أي حاجة عطلت لوحده. وممكن يستنى لحد **٥ دقايق** لحد ما الخدمة تقوم — ده طبيعي.
 
 bench بيتثبت في `~/.local/bin`. لو الشل قال `command not found`، اتأكد إن `/home/USERNAME/.local/bin` موجود في PATH، وبدّل USERNAME باسم حساب أوبونتو.
 
