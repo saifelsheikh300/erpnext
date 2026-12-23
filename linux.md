@@ -91,6 +91,27 @@ cat ~/erpnext-passwords.txt
 Dropbox اختياري: افتح **Dropbox Settings** ثم **Allow Dropbox Access** ووافق بحسابك.
 ## الوصول من بره (Ubuntu مباشر، Tailscale Funnel)
 
+**Serve ولا Funnel؟**
+
+- **Serve** — لينك `https://<host>.<tailnet>.ts.net` بيفتح **بس** من الأجهزة اللي داخلة بنفس حساب Tailscale. **خاص**، وده اللي المثبّت بيعمله لوحده.
+- **Funnel** — نفس اللينك، بس **متاح على الإنترنت لأي حد يعرفه**، من غير تطبيق Tailscale ولا حساب.
+
+**لو عايز تفتحه للعامة (Funnel):**
+
+```bash
+sudo tailscale funnel --bg 8000
+```
+
+**وللإيقاف:**
+
+```bash
+sudo tailscale funnel --bg off
+```
+
+**تحذير:** Funnel بيفتح صفحة دخول ERPNext للعامة. الباسورد المولّد قوي فده مقبول، لكن **لو اللينك اتنشر في أي مكان اقفله فورًا** بالأمر اللي فوق.
+
+**ملاحظة:** الاتنين محتاجين الجهاز شغال ومتصل بالإنترنت. Serve بيتظبط تلقائي مع المثبّت؛ Funnel بتفعّله إنت.
+
 لو عايز تفتح ERPNext من شبكة تانية، نزّل Tailscale على نفس أوبونتو اللي عليه ERPNext وشغّله:
 
 ```bash
