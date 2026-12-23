@@ -473,21 +473,28 @@ http://localhost:8000
 
 **ولو مش عايز الاختصار، مفيش أي مشكلة** — هتفتح كروم بإيدك عادي.
 
-### أ) اختصار يشغّل الـVM مع ويندوز
+### أ) ملف يشغّل الـVM مع ويندوز (ERPNext.bat)
+
+الاختصار العادي بيشتغل بدري أوي — قبل ما VirtualBox يجهّز نفسه — فمش بيشغّل الـVM. الحل اللي اشتغل فعليًا: ملف `.bat` بيستنى **45 ثانية** الأول وبعدها يشغّل الـVM.
 
 1. في ويندوز اضغط **Win+R** واكتب `shell:startup` ثم Enter.
-2. في المجلد اللي يفتح، اضغط بزر الفأرة اليمين واختر **New → Shortcut**.
-3. في **Type the location of the item** الصق السطر التالي بالضبط:
+2. في المجلد اللي يفتح: كليك يمين → **New → Text Document**.
+3. سمّي الملف `ERPNext.bat` (لو ويندوز ضاف `.txt` لوحده، شيله من الاسم ووافق على التحذير).
+4. افتح الملف بـ**Notepad** (كليك يمين → Open with → Notepad) والصق السطور دي بالظبط:
 
-```text
-"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" startvm "ERPNext" --type headless
+```bat
+@echo off
+timeout /t 45 /nobreak >nul
+start "" "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" startvm "ERPNext" --type headless
 ```
 
-4. سمّ الاختصار `ERPNext Server`، ثم **Finish**.
+5. **Save** واقفل Notepad.
 
-شاشات الاختصار بالترتيب: **Create Shortcut** (الصق المسار) → **Next** → **Select a Title for the Program** (اكتب `ERPNext Server`) → **Finish**.
+**بدّل مسار `VBoxManage.exe`** لو VirtualBox متثبت في مكان تاني (دوّر عليه في مجلد تثبيت VirtualBox).
 
-لو الملف مش في المسار ده، دوّر على `VBoxManage.exe` في مجلد تثبيت VirtualBox وعدّل المسار الأول بس.
+**مهم: امسح الاختصار القديم.** لو كنت عامل اختصار `ERPNext Server` في نفس المجلد قبل كده، **احذفه** (كليك يمين → Delete) قبل ما تعمل ملف `.bat`. لو سِبت الاتنين، هيحاولوا يشغّلوا نفس الـVM مرتين، والتاني هيفشل.
+
+**ليه الاختصار العادي مش موثوق:** جرّبناه وطلع بيشتغل بدري قبل ما VirtualBox يجهّز نفسه، فالـVM مش بيقوم. ملف `.bat` بيستنى 45 ثانية، وعشان كده هو اللي بيشتغل.
 
 ### ب) اختصار يفتح كروم على الموقع (اختياري)
 
