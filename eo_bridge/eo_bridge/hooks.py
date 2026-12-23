@@ -8,6 +8,7 @@ app_license = "MIT"
 required_apps = ["frappe", "erpnext"]
 
 after_install = "eo_bridge.install.after_install"
+after_migrate = ["eo_bridge.install.after_migrate"]
 
 doctype_js = {
 	"EO Bridge Settings": "public/js/eo_bridge_settings.js",

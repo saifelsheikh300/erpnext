@@ -94,6 +94,12 @@ def after_install():
 	make_custom_fields()
 
 
+def after_migrate():
+	# `install-app` on an already-installed app does not run after_install, and
+	# custom fields can go missing after a site restore. migrate is the reliable hook.
+	make_custom_fields()
+
+
 def make_custom_fields():
 	from frappe.custom.doctype.custom_field.custom_field import create_custom_field
 

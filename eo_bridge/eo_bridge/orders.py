@@ -1,7 +1,7 @@
 """Turn an EasyOrders `orders` webhook into a Sales Order."""
 
 import frappe
-from frappe.utils import add_days, cint, flt, get_datetime, now_datetime
+from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime
 
 from eo_bridge.utils import (
 	as_float,
@@ -70,6 +70,12 @@ def handle_order_created(event, payload):
 
 
 def _delivery_date(payload, settings):
+	"""Returns a plain date.
+
+	EasyOrders timestamps carry an offset (+02:00). A tz-aware datetime written
+	into a Date column is rejected by MariaDB, so the value is reduced to its
+	date part in the store's own offset before it reaches ERPNext.
+	"""
 	base = None
 	for field in ("created_at", "updated_at"):
 		value = payload.get(field)
@@ -79,7 +85,7 @@ def _delivery_date(payload, settings):
 				break
 			except Exception:
 				continue
-	return add_days(base or now_datetime(), cint(settings.delivery_lead_days or 0))
+	return getdate(add_days(base or now_datetime(), cint(settings.delivery_lead_days or 0)))
 
 
 def _resolve_customer(payload, settings):

@@ -70,6 +70,28 @@ def sync_now():
 	return {"queued": True}
 
 
+@frappe.whitelist()
+def health():
+	"""Status the settings form shows: is the schedule actually running?"""
+	settings = get_settings()
+	now = now_datetime()
+
+	expected_minutes = 24 * 60 if (settings.sync_mode or "daily") == "daily" else (cint(settings.sync_interval_minutes) or 15)
+	last = settings.last_sync_at
+	age = int((now - last).total_seconds() // 60) if last else None
+
+	return {
+		"enabled": bool(settings.sync_enabled),
+		"mode": settings.sync_mode or "daily",
+		"last_sync_at": str(last) if last else None,
+		"last_success_at": str(settings.last_success_at) if settings.last_success_at else None,
+		"minutes_since_last_run": age,
+		"stale": age is None or age > 2 * expected_minutes,
+		"pending_retries": frappe.db.count("EO Stock Sync Item", {"last_status": "failed"}),
+		"last_error": settings.last_error,
+	}
+
+
 def refresh_registry():
 	frappe.set_user("Administrator")
 	"""Create/refresh sync rows for items that carry an EasyOrders code."""
