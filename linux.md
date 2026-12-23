@@ -178,7 +178,7 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-se
 curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/restore-backup.sh | bash
 ```
 
-الخطوات كلها والفرق بين الاسترجاع والاستيراد في [restore.md](restore.md).
+الخطوات كلها في [restore.md](restore.md).
 
 ## أعطال شائعة على لينكس
 
