@@ -105,6 +105,12 @@ jobs:
           bench --site "$SITE" set-config language ar
           bench --site "$SITE" execute frappe.db.set_value --args '["System Settings", "System Settings", "language", "ar"]'
           bench --site "$SITE" execute frappe.db.commit
+          # نخلّص السيتاب ويزارد ونخلي لغة الأدمن عربي عشان الصفحة تطلع RTL
+          bench --site "$SITE" execute frappe.db.set_single_value --args '["System Settings", "setup_complete", 1]' || true
+          bench --site "$SITE" execute frappe.db.set_single_value --args '["System Settings", "country", "Egypt"]' || true
+          bench --site "$SITE" execute frappe.db.set_single_value --args '["System Settings", "currency", "EGP"]' || true
+          bench --site "$SITE" execute frappe.db.set_value --args '["User", "Administrator", "language", "ar"]' || true
+          bench --site "$SITE" clear-cache
           bench set-config -g default_site "$SITE"
           nohup bench serve --port 8000 > /tmp/serve.log 2>&1 &
           for i in $(seq 1 60); do
@@ -174,7 +180,7 @@ jobs:
                   ("contrast", "دارك تباين", "shots/dark-contrast.png"),
               ]:
                   set_variant(value)
-                  page.goto(BASE + "/app", wait_until="domcontentloaded")
+                  page.goto(BASE + "/app/item", wait_until="domcontentloaded")
                   page.wait_for_timeout(4000)
                   page.evaluate("document.documentElement.setAttribute('data-theme','dark')")
                   page.wait_for_timeout(1200)
