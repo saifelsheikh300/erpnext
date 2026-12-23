@@ -114,11 +114,21 @@ detect_bench() {
   fi
 }
 
+write_checks_file() { # ملف بسيط للمثبت: state|name|action
+  local f="${ERP_DOCTOR_REPORT:-$HOME/erpnext-checks.txt}" i
+  {
+    for i in "${!NAMES[@]}"; do
+      printf '%s|%s|%s\n' "${STATES[$i]}" "${NAMES[$i]}" "${ACTIONS[$i]:-}"
+    done
+  } > "$f" 2>/dev/null || true
+}
+
 print_report() {
   local i need=0
+  write_checks_file
   echo
   echo "════════════════════════════════════════════════════════"
-  echo "  تقرير الفحص الذاتي (doctor.sh)"
+  echo "  فحوصات (doctor.sh)"
   echo "════════════════════════════════════════════════════════"
   for i in "${!NAMES[@]}"; do
     case "${STATES[$i]}" in
@@ -127,11 +137,13 @@ print_report() {
       fail)  printf '  ✖ %s\n' "${NAMES[$i]}" ;;
     esac
   done
+  echo "════════════════════════════════════════════════════════"
+  echo "  محتاج مراجعة"
+  echo "════════════════════════════════════════════════════════"
   for i in "${!NAMES[@]}"; do
     [ "${STATES[$i]}" = "fail" ] || continue
     need=1
-    echo
-    printf '  ✖ %s — اعمل الآتي: %s\n' "${NAMES[$i]}" "${ACTIONS[$i]}"
+    printf '  ✖ %s\n     الحل: %s\n' "${NAMES[$i]}" "${ACTIONS[$i]}"
   done
   echo "════════════════════════════════════════════════════════"
   if [ "$need" = 0 ]; then
@@ -477,6 +489,96 @@ check_autostart() {
   return 1
 }
 
+# ---------------------------------------------------------------- 6) البايند
+check_bind() {
+  say "6) البايند على 8000"
+  local out
+  out="$(ss -ltnp 2>/dev/null | grep -E ':8000[[:space:]]' || true)"
+  if [ -z "$out" ]; then
+    record "البايند على 8000" fail "مفيش حاجة بتسمع على 8000 — شغّل: sudo systemctl restart erpnext"
+    return 1
+  fi
+  if printf '%s' "$out" | grep -qE '(0\.0\.0\.0|\*|\[::\]):8000'; then
+    ok "البايند على كل الواجهات (0.0.0.0:8000)"
+    record "البايند على 8000" ok
+    return 0
+  fi
+  record "البايند على 8000" fail "بيسمع على 127.0.0.1 بس — عدّل سطر web في $BENCH_DIR/Procfile لـ: web: bench serve --host 0.0.0.0 --port 8000  وبعدها: sudo systemctl restart erpnext"
+  return 1
+}
+
+# ---------------------------------------------------------------- 7) الأصول
+site_lang() {
+  local l=""
+  l="$(bench --site "$SITE" execute frappe.db.get_single_value --args "['System Settings','language']" 2>/dev/null | tr -d '\"'"'"'[:space:]' || true)"
+  if [ -n "$l" ]; then printf '%s' "$l"; return 0; fi
+  python3 - "$BENCH_DIR/sites/$SITE/site_config.json" <<'PYSITE' 2>/dev/null || true
+import json, sys
+try:
+    print(json.load(open(sys.argv[1])).get("lang", ""))
+except Exception:
+    pass
+PYSITE
+}
+
+check_assets() {
+  say "7) أصول الواجهة (assets)"
+  local base="$BENCH_DIR/sites/assets" missing="" lang
+  if [ ! -d "$base/frappe/dist" ]; then
+    record "أصول الواجهة (assets)" fail "مفيش $base/frappe/dist — شغّل: cd $BENCH_DIR && bench build --force"
+    return 1
+  fi
+  ls "$base"/frappe/dist/css/desk.bundle*.css >/dev/null 2>&1 || missing="$missing css"
+  ls "$base"/frappe/dist/js/desk.bundle*.js >/dev/null 2>&1 || missing="$missing js"
+  lang="$(site_lang || true)"
+  case "$lang" in
+    ar|he|fa|ur)
+      ls "$base"/frappe/dist/css-rtl/desk.bundle*.css >/dev/null 2>&1 || missing="$missing rtl"
+      ;;
+  esac
+  if [ -z "$missing" ]; then
+    ok "assets مبنية: desk css/js$( [ "$lang" = "ar" ] && printf ' + rtl' )"
+    record "أصول الواجهة (assets)" ok
+    return 0
+  fi
+  record "أصول الواجهة (assets)" fail "ناقص:$missing — شغّل: cd $BENCH_DIR && bench build --force && bench --site $SITE clear-cache && sudo systemctl restart erpnext"
+  return 1
+}
+
+# ---------------------------------------------------------------- 8) إكمال الإعداد
+check_setup_complete() {
+  say "8) إكمال الإعداد (setup_complete)"
+  local val="" pending=""
+  val="$(bench --site "$SITE" execute frappe.db.get_single_value --args "['System Settings','setup_complete']" 2>/dev/null | tr -d '[:space:]' || true)"
+  pending="$(bench --site "$SITE" execute frappe.db.get_all --kwargs "{'doctype':'Installed Application','fields':['app_name'],'filters':{'is_setup_complete':0},'limit_page_length':0}" 2>/dev/null || true)"
+  if [ "$val" = "1" ] && ! printf '%s' "$pending" | grep -q "'app_name'"; then
+    ok "الإعداد مكتمل (setup_complete=1 وكل التطبيقات is_setup_complete=1)"
+    record "إكمال الإعداد (setup_complete)" ok
+    return 0
+  fi
+  record "إكمال الإعداد (setup_complete)" fail "لسه فيه شاشة الإعداد الأولى (Company/Currency) — افتح http://localhost:8000 وكمّلها، أو نفّذ: bench --site $SITE execute frappe.db.set_value --args \"['Installed Application','frappe','is_setup_complete',1]\""
+  return 1
+}
+
+# ---------------------------------------------------------------- 9) الوصول من بره
+check_remote_access() {
+  say "9) الوصول من بره (Serve/Funnel)"
+  local serve_out funnel_out
+  if ! command -v tailscale >/dev/null 2>&1; then
+    record "الوصول من بره (Serve/Funnel)" fail "Tailscale مش متثبت — شغّل: bash $HERE/setup-remote.sh 8000"
+    return 1
+  fi
+  serve_out="$(timeout 20 sudo tailscale serve status 2>/dev/null || true)"
+  funnel_out="$(timeout 20 sudo tailscale funnel status 2>/dev/null || true)"
+  if printf '%s' "$serve_out" | grep -q 'https://' || printf '%s' "$funnel_out" | grep -q 'https://'; then
+    ok "الوصول من بره متظبط"
+    record "الوصول من بره (Serve/Funnel)" ok
+    return 0
+  fi
+  record "الوصول من بره (Serve/Funnel)" fail "Serve/Funnel مش مفعّل — لو محتاجه: فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg 8000 (أو funnel --bg 8000 للوصول العام)"
+  return 1
+}
+
 # ---------------------------------------------------------------- التشغيل
 detect_bench
 say "فحص الجهاز"
@@ -489,5 +591,9 @@ check_deps
 check_apps
 check_workspaces
 check_autostart
+check_bind
+check_assets
+check_setup_complete
+check_remote_access
 
 finish
