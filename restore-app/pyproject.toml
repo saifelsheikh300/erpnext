@@ -1,0 +1,14 @@
+[project]
+name = "restore_app"
+authors = [{ name = "saifelsheikh300" }]
+dynamic = ["version"]
+description = "استرجاع نسخة احتياطية من داخل ERPNext"
+requires-python = ">=3.10"
+dependencies = []
+
+[build-system]
+requires = ["flit_core >=3.4,<4"]
+build-backend = "flit_core.buildapi"
+
+[tool.bench.frappe-dependencies]
+frappe = ">=15.0.0,<16.0.0"
