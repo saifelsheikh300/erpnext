@@ -24,8 +24,7 @@
 | ١١ | تركيب easyorders_bridge | 5 دقايق |
 | ١٢ | migrate و build | 10 دقايق |
 | ١٣ | التشغيل التلقائي وأول دخول | 5 دقايق |
-| ١٤ | النسخ الاحتياطي المحلي كل 12 ساعة، وآخر 7 نسخ | حسب حجم قاعدة البيانات والملفات |
-| ١٥ | الوصول من بره عبر Tailscale Funnel | 20 دقيقة |
+| ١٤ | الوصول من بره عبر Tailscale Funnel | 20 دقيقة |
 
 المرحلة ٢ للويندوز بس (WSL)، فلو إنت على لينكس ابدأ من المرحلة ٣.
 
@@ -745,10 +744,7 @@ sleep 20; curl -I http://localhost:8000
 
 ---
 
-### المرحلة ١٤: النسخ الاحتياطي المحلي
-
-النسخ الاحتياطي محلي على الجهاز كل 12 ساعة، مع الاحتفاظ بآخر 7 نسخ.
-### المرحلة ١٥: الوصول من بره
+### المرحلة ١٤: الوصول من بره
 
 المرحلة دي بتيجي بعد تثبيت ERPNext وبناءه وفحص إن الخدمة شغالة. السكريبت يثبّت Tailscale لو مش موجود، ويوصل الجهاز بحسابك، وبعدها يفتح Funnel على المنفذ 8000. لو الإنترنت أو أي خطوة من Tailscale فشلت، السكريبت يطبع تحذير ويكمل الملخص من غير ما يلغّي تثبيت ERPNext.
 
@@ -821,6 +817,17 @@ sudo tailscale funnel reset
 **تأكد:** `tailscale funnel status` ما بقاش يعرض Funnel شغال. رابط ERPNext المحلي `http://localhost:8000` يفضل شغال.
 
 المصادر الرسمية: [تثبيت Tailscale على Linux](https://tailscale.com/docs/install/linux)، [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel)، [مرجع أمر Funnel](https://tailscale.com/docs/reference/tailscale-cli/funnel).
+
+---
+
+## النسخ الاحتياطي: من جوه البرنامج
+
+النسخ الاحتياطي مش خطوة تثبيت، ومش جزء من السكريبت. بيتظبط من جوه ERPNext نفسه:
+
+- **Settings ← Backup Settings**: تفعيل النسخ التلقائي، والميعاد، وكل كام ساعة، وعدد النسخ اللي بتتحفظ.
+- **Settings ← Dropbox Settings** ثم **Allow Dropbox Access**: لو عايز نسخة على Dropbox كمان.
+
+زر **Take Backup** في نفس الصفحة بيعمل نسخة على طول لو عايز واحدة دلوقتي.
 
 ---
 
