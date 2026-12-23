@@ -663,6 +663,7 @@ jobs:
       - name: Run tests
         working-directory: frappe-bench
         run: |
+          mkdir -p "$GITHUB_WORKSPACE/logs"   # frappe.logger بيكتب ../logs/database.log بالنسبة لـcwd
           env/bin/python "$GITHUB_WORKSPACE/eo_tests.py" 2>&1 | tee /tmp/eo_tests.log
           test "${PIPESTATUS[0]}" -eq 0
 
