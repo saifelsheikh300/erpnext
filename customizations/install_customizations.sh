@@ -10,6 +10,48 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 
 say() { printf '\n==> %s\n' "$*"; }
+
+# --- sites/apps.txt helpers -------------------------------------------------
+# bench بيكتب apps.txt أحيانًا من غير سطر جديد في الآخر، فأي إضافة بعد كده بتتلزق
+# في الاسم اللي قبلها (زي shipping_custodyplex_theme) والتطبيق مش بيتعرّف.
+# الدالتين دول بيضمنوا إن كل اسم على سطر لوحده، وبيصلّحوا اللزق لو حصل قبل كده.
+apps_txt_add() { # $1 = اسم التطبيق
+  local app="$1"
+  touch sites/apps.txt
+  if [ -s sites/apps.txt ] && [ -n "$(tail -c1 sites/apps.txt)" ]; then echo >> sites/apps.txt; fi
+  grep -qxF "$app" sites/apps.txt || echo "$app" >> sites/apps.txt
+}
+
+apps_txt_normalize() { # يفصل الأسماء الملزوقة ويتأكد إن الملف منتهي بسطر جديد
+  local line a b tmp found
+  [ -f sites/apps.txt ] || { : > sites/apps.txt; return 0; }
+  tmp="$(mktemp)"
+  : > "$tmp"
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="$(printf '%s' "$line" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    [ -n "$line" ] || continue
+    if grep -qxF "$line" "$tmp"; then continue; fi
+    if [ -d "apps/$line" ]; then printf '%s\n' "$line" >> "$tmp"; continue; fi
+    found=0
+    for a in $(ls apps 2>/dev/null || true); do
+      case "$line" in
+        "$a"?*)
+          b="${line#"$a"}"
+          if [ -d "apps/$b" ]; then
+            printf '%s\n%s\n' "$a" "$b" >> "$tmp"
+            found=1
+            break
+          fi
+          ;;
+      esac
+    done
+    if [ "$found" = 1 ]; then continue; fi
+    echo "  ⚠ سطر غلط في sites/apps.txt اتشال: $line (مش اسم تطبيق موجود في apps/)" >&2
+  done < sites/apps.txt
+  cat "$tmp" > sites/apps.txt
+  rm -f "$tmp"
+}
+
 die() { printf '\n[FAILED] %s\n' "$*" >&2; exit 1; }
 
 
@@ -18,6 +60,7 @@ say "0/7 checks before we touch anything"
 [ -f "$BENCH_DIR/sites/$SITE/site_config.json" ] || die "site $SITE not found in $BENCH_DIR/sites. check the site name with: ls $BENCH_DIR/sites"
 command -v bench >/dev/null 2>&1 || die "the bench command is not in PATH. open a new terminal or run: export PATH=\$HOME/.local/bin:\$PATH"
 cd "$BENCH_DIR"
+apps_txt_normalize
 install -d -m 755 "$HOME/.local/bin"
 # مشغّل النسخ الاحتياطي اللي Backup Settings جوه ERPNext بينده عليه. بنحطّه هنا بس،
 # والجدولة والميعاد وعدد النسخ كلها من جوه البرنامج (Settings ← Backup Settings) —
@@ -33,10 +76,11 @@ bench --site "$SITE" set-config server_script_enabled 1
 
 say "2/7 plex_theme app (Arabic font)"
 if [ ! -d "$BENCH_DIR/apps/plex_theme" ]; then
-  cp -r "$HERE/apps/plex_theme" "$BENCH_DIR/apps/plex_theme"; rm -rf "$BENCH_DIR/apps/plex_theme/.git"; uv pip install -e apps/plex_theme --python env/bin/python; grep -qx plex_theme sites/apps.txt || echo plex_theme >> sites/apps.txt
+  cp -r "$HERE/apps/plex_theme" "$BENCH_DIR/apps/plex_theme"; rm -rf "$BENCH_DIR/apps/plex_theme/.git"; uv pip install -e apps/plex_theme --python env/bin/python
 else
   echo "apps/plex_theme already there - not downloading it again"
 fi
+apps_txt_add plex_theme
 if ! bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx plex_theme; then
   bench --site "$SITE" install-app --force plex_theme
 else
@@ -60,11 +104,12 @@ bench --site "$SITE" execute plex_theme.setup.check
 say "6/7 shipping_custody app (شركات الشحن وعهدة المناديب)"
 if [ -d "$HERE/apps/shipping_custody" ]; then
   if [ ! -d "$BENCH_DIR/apps/shipping_custody" ]; then
-    cp -r "$HERE/apps/shipping_custody" "$BENCH_DIR/apps/shipping_custody"; rm -rf "$BENCH_DIR/apps/shipping_custody/.git"; uv pip install -e apps/shipping_custody --python env/bin/python; grep -qx shipping_custody sites/apps.txt || { [ -n "$(tail -c1 sites/apps.txt)" ] && echo >> sites/apps.txt; echo shipping_custody >> sites/apps.txt; }
+    cp -r "$HERE/apps/shipping_custody" "$BENCH_DIR/apps/shipping_custody"; rm -rf "$BENCH_DIR/apps/shipping_custody/.git"; uv pip install -e apps/shipping_custody --python env/bin/python
   else
     echo "apps/shipping_custody already there - copying the current files over it"
     cp -r "$HERE/apps/shipping_custody/." "$BENCH_DIR/apps/shipping_custody/"
   fi
+  apps_txt_add shipping_custody
   if ! bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx shipping_custody; then
     bench --site "$SITE" install-app --force shipping_custody
   else
