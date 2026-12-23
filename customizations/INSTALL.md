@@ -192,56 +192,22 @@ bench --site site1.local execute plex_theme.permissions.run --kwargs '{"dry_run"
 
 ---
 
-## خطوة 7 — النسخ الاحتياطي المحلي كل 12 ساعة
+## خطوة 7 — النسخ الاحتياطي: من جوه البرنامج
 
-المثبت بيثبّت مشغّل النسخ الاحتياطي المحلي ويجدوله كل 12 ساعة، وبعدها يشغّل أول نسخة فورًا للتأكد. مفيش أي سؤال تفاعلي، ومفيش rclone، ومفيش أي بيانات اعتماد في الكود.
+**النسخ الاحتياطي مش خطوة تثبيت، ومش بيتظبط من السكريبت.** بيتظبط من جوه ERPNext:
 
-- المشغّل: `~/.local/bin/erpnext-backup-local` (المصدر في الريبو: `customizations/local-backup.sh`).
-- بينفذ `bench --site <site> backup --with-files`، ويتأكد إن المجموعة كاملة (قاعدة البيانات + الملفات العامة والخاصة + `site_config_backup.json`) قبل ما يمسح أي حاجة.
-- بيحتفظ بآخر 7 مجموعات مكتملة ويمسح الأقدم منها. العدد بيتقرأ من **Backup Settings** لو التطبيق مركّب، وإلا 7.
-- بيسجّل كل خطوة في `~/.local/state/erpnext-backup/<site>.log`.
-- المجدول: `systemd timer` باسم `erpnext-backup.timer` (`OnCalendar=00/12`, `Persistent=true`) على أي جهاز فيه systemd؛ ولو مفيش systemd بيستخدم cron: `0 */12 * * *` + `@reboot`. الاتنين بيكمّلوا بعد إعادة التشغيل.
-- إعادة تشغيل الإعداد بأمان: `bash customizations/setup-backup.sh site1.local ~/frappe/frappe-bench` (مش هيسأل أي سؤال).
+- **Settings ← Backup Settings**: تفعيل النسخ التلقائي، والميعاد، وكل كام ساعة، وعدد النسخ المحفوظة.
+- **Settings ← Dropbox Settings** ثم **Allow Dropbox Access**: لو عايز نسخة على Dropbox كمان.
+- **Take Backup** في نفس الصفحة بيعمل نسخة على طول.
 
-أوامر يدوية:
+**مفيش cron ولا timer بيتظبط من السكريبت.** الجدولة كلها من جوه البرنامج.
 
-```bash
-bash ~/.local/bin/erpnext-backup-local site1.local ~/frappe/frappe-bench --force
-ls -lh ~/frappe/frappe-bench/sites/site1.local/private/backups
-```
+اللي السكريبت بيعمله بس: بيحط مشغّل النسخ الاحتياطي `~/.local/bin/erpnext-backup-local` (المصدر `customizations/local-backup.sh`)، لأن **Backup Settings** جوه ERPNext بينده عليه لما يحين الميعاد. بينفذ `bench --site <site> backup --with-files` ويتأكد إن المجموعة كاملة قبل ما يمسح الأقدم.
 
-اختبار الاسترجاع (مرة واحدة، على جهاز تجريبي مش على جهاز فيه بيانات حقيقية):
+أدوات **اختيارية** موجودة في الريبو ومحدش بينادي عليها تلقائيًا:
 
-```bash
-# 1) ارجع من النسخة على الموقع التجريبي
-cd ~/frappe/frappe-bench
-bench --site site1.local --force restore ~/frappe/frappe-bench/sites/site1.local/private/backups/<timestamp>-site1_local-database.sql.gz --with-public-files ~/frappe/frappe-bench/sites/site1.local/private/backups/<timestamp>-site1_local-files.tar --with-private-files ~/frappe/frappe-bench/sites/site1.local/private/backups/<timestamp>-site1_local-private-files.tar
-# 2) تأكد إن الموقع فتح والبيانات موجودة
-bench --site site1.local list-apps
-```
-
-### Dropbox (اختياري بالكامل)
-
-النسخ المحلي شغال لوحده ومش محتاج Dropbox. لو حبيت ترفع نسخة على Dropbox كمان، المثبت بيسأل سؤال واحد في الآخر: «تحب نفعّل النسخ على Dropbox؟ (y/n)». لو اخترت n، أو مفيش تيرمنال تفاعلي، بيكمّل عادي من غير أي حاجة.
-
-لو اخترت y، المثبت بيطبع خطوات إنشاء التطبيق، ويستنى منك App key وApp secret، ويحفظهم في `site_config.json` على الجهاز (مش في الريبو)، وبعدها بيطلعلك لينك الموافقة ويختبر رفع نسخة واحدة.
-
-خطوات إنشاء التطبيق (مرة واحدة، بحسابك انت):
-
-1. افتح https://www.dropbox.com/developers/apps واضغط **Create app**.
-2. اختار **Scoped access**، ونوع الوصول Full Dropbox أو App folder.
-3. من **Permissions** فعّل `files.content.write` و`files.content.read` و`files.metadata.read`، واضغط Submit.
-4. من **Settings** هات **App key** و**App secret**.
-5. في نفس الصفحة تحت **OAuth 2**، حط **Redirect URI**:
-   `<site-url>/api/method/frappe.integrations.doctype.dropbox_settings.dropbox_settings.dropbox_auth_finish`
-
-بعد كده في البرنامج: **Dropbox Settings** ثم **Allow Dropbox Access** ثم موافقة بحسابك. الـtokens بتتحفظ في الـDocType نفسه. الترددات المتاحة في البرنامج **Daily** و**Weekly** بس؛ النسخ كل 12 ساعة هو النسخ المحلي.
-
-مهم: المتصفح لازم يوصل للموقع بالعنوان المسجل وقت الموافقة، لأن Dropbox بيرجع لـRedirect URI ده.
-
-(لو حبيت Google Drive بدل Dropbox: موجود كمان في frappe — Google Settings (Client ID/Secret) ثم Google Drive ثم Authorize Google Drive Access، بنفس الفكرة: كل تثبيت بيربط حساب صاحبه.)
-
----
+- `customizations/setup-backup.sh` — لو عايز تجدول النسخ بنفسك (systemd timer أو cron) بدل Backup Settings.
+- `customizations/setup-dropbox.sh` — إعداد Dropbox من غير واجهة.
 
 ## خطوة 8 — حاجات مش في السكربت، ومقصودة
 

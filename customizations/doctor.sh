@@ -135,7 +135,7 @@ print_report() {
   done
   echo "════════════════════════════════════════════════════════"
   if [ "$need" = 0 ]; then
-    echo "  كل حاجة تمام: الخدمة شغالة، الموقع بيرد 200، والتشغيل التلقائي والنسخ الاحتياطي متظبطين."
+    echo "  كل حاجة تمام: الخدمة شغالة، الموقع بيرد 200، والتشغيل التلقائي متظبط."
     echo "════════════════════════════════════════════════════════"
     return 0
   fi
@@ -477,96 +477,6 @@ check_autostart() {
   return 1
 }
 
-# ---------------------------------------------------------------- 5) النسخ الاحتياطي
-check_backup() {
-  say "6) النسخ الاحتياطي المحلي"
-  local runner="$HOME/.local/bin/erpnext-backup-local"
-  local here bkdir="" newest="" age_h="" state=ok problem=""
-
-  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || echo "")"
-  [ -n "$BENCH_DIR" ] && [ -n "$SITE" ] && bkdir="$BENCH_DIR/sites/$SITE/private/backups"
-
-  if [ ! -x "$runner" ]; then
-    if [ "$REPAIR" = 1 ] && [ -n "$here" ] && [ -f "$here/local-backup.sh" ] && install -D -m 755 "$here/local-backup.sh" "$runner" 2>/dev/null; then
-      fixed "المشغّل كان ناقص واتثبت في $runner"
-      state=fixed
-    else
-      problem="المشغّل مش موجود — شغّل: bash customizations/setup-backup.sh ${SITE:-SITE} ${BENCH_DIR:-BENCH}"
-    fi
-  else
-    ok "المشغّل موجود: $runner"
-  fi
-
-  local sched=0
-  if systemd_ok; then
-    if [ -f /etc/systemd/system/erpnext-backup.timer ] || systemctl is-enabled --quiet erpnext-backup.timer 2>/dev/null; then
-      if [ "$REPAIR" = 1 ]; then sudo systemctl enable --now erpnext-backup.timer >/dev/null 2>&1 || true; fi
-      if systemctl is-enabled --quiet erpnext-backup.timer 2>/dev/null; then
-        sched=1
-        if systemctl is-active --quiet erpnext-backup.timer 2>/dev/null; then
-          ok "المجدول: erpnext-backup.timer شغال"
-        else
-          if [ "$REPAIR" = 1 ] && sudo systemctl start erpnext-backup.timer >/dev/null 2>&1 && systemctl is-active --quiet erpnext-backup.timer 2>/dev/null; then
-            fixed "التايمر كان واقف واتشغّل"
-            state=fixed
-          else
-            ok "التايمر enabled (هيشتغل في معاده)"
-          fi
-        fi
-      fi
-    fi
-  fi
-  if [ "$sched" = 0 ] && crontab -l 2>/dev/null | grep -Fq 'erpnext-backup-local'; then
-    sched=1
-    ok "المجدول: cron فيه مهمة النسخ الاحتياطي"
-  fi
-  if [ "$sched" = 0 ] && [ -z "$problem" ]; then
-    if [ "$REPAIR" = 1 ] && systemd_ok && sudo systemctl enable --now erpnext-backup.timer >/dev/null 2>&1 && systemctl is-enabled --quiet erpnext-backup.timer 2>/dev/null; then
-      fixed "مفيش مجدول كان موجود؛ عملت enable لتايمر النسخ الاحتياطي"
-      state=fixed
-    else
-      problem="مفيش مجدول للنسخ الاحتياطي — شغّل: bash customizations/setup-backup.sh ${SITE:-SITE} ${BENCH_DIR:-BENCH}"
-    fi
-  fi
-
-  if [ -n "$bkdir" ] && [ -d "$bkdir" ]; then
-    newest="$(find "$bkdir" -maxdepth 1 -type f \( -name '*.gz' -o -name '*.tar' -o -name '*.sql.gz' \) -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n1 | cut -d' ' -f2-)"
-  fi
-  if [ -n "$newest" ]; then
-    age_h=$(( ( $(date +%s) - $(stat -c %Y "$newest" 2>/dev/null || echo 0) ) / 3600 ))
-    ok "آخر نسخة احتياطية: $(basename "$newest") (من $age_h ساعة)"
-    if [ "$age_h" -gt 30 ]; then
-      warn "آخر نسخة أقدم من 30 ساعة؛ هجرب أشغّل نسخة دلوقتي."
-      if [ "$REPAIR" = 1 ] && [ -x "$runner" ] && [ -n "$SITE" ] && [ -n "$BENCH_DIR" ]; then
-        if bash "$runner" "$SITE" "$BENCH_DIR" >/dev/null 2>&1; then
-          fixed "نسخة جديدة اتعملت دلوقتي"
-          [ "$state" = ok ] && state=fixed
-        else
-          problem="النسخة الاحتياطية القديمة ($age_h ساعة) والجديدة فشلت — راجع: ~/.local/state/erpnext-backup/$SITE.log"
-        fi
-      fi
-    fi
-  elif [ -z "$problem" ]; then
-    if [ "$REPAIR" = 1 ] && [ -x "$runner" ] && [ -n "$SITE" ] && [ -n "$BENCH_DIR" ]; then
-      if bash "$runner" "$SITE" "$BENCH_DIR" >/dev/null 2>&1; then
-        fixed "مفيش نسخة كانت موجودة؛ عملت نسخة دلوقتي"
-        state=fixed
-      else
-        problem="مفيش أي نسخة احتياطية والنسخة الجديدة فشلت — راجع: ~/.local/state/erpnext-backup/${SITE:-SITE}.log"
-      fi
-    else
-      problem="مفيش أي نسخة احتياطية — شغّل: bash ~/.local/bin/erpnext-backup-local ${SITE:-SITE} ${BENCH_DIR:-BENCH}"
-    fi
-  fi
-
-  if [ -n "$problem" ]; then
-    record "النسخ الاحتياطي" fail "$problem"
-    return 1
-  fi
-  record "النسخ الاحتياطي" "$state"
-  return 0
-}
-
 # ---------------------------------------------------------------- التشغيل
 detect_bench
 say "فحص الجهاز"
@@ -579,6 +489,5 @@ check_deps
 check_apps
 check_workspaces
 check_autostart
-check_backup
 
 finish
