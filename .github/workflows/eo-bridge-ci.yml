@@ -601,6 +601,33 @@ jobs:
               )
               check("16b health reports the schedule mode", h.get("mode") in ("daily", "interval"), str(h.get("mode")))
 
+              # 17) api base: a bare domain must still resolve to the full API path
+              from eo_bridge.utils import normalize_api_base
+
+              official = "https://api.easy-orders.net/api/v1/external-apps"
+              check("17a empty -> official base", normalize_api_base("") == official, normalize_api_base(""))
+              check(
+                  "17b bare domain gets the path",
+                  normalize_api_base("api.easy-orders.net") == official,
+                  normalize_api_base("api.easy-orders.net"),
+              )
+              check(
+                  "17c domain with scheme gets the path",
+                  normalize_api_base("https://api.easy-orders.net") == official,
+                  normalize_api_base("https://api.easy-orders.net"),
+              )
+              check("17d full base stays as is", normalize_api_base(official) == official, normalize_api_base(official))
+              check(
+                  "17e local mock base",
+                  normalize_api_base("http://127.0.0.1:8077") == "http://127.0.0.1:8077/api/v1/external-apps",
+                  normalize_api_base("http://127.0.0.1:8077"),
+              )
+              check(
+                  "17f health exposes the resolved base",
+                  str(sync.health().get("api_base", "")).endswith("/api/v1/external-apps"),
+                  str(sync.health().get("api_base")),
+              )
+
               print("")
               if FAILS:
                   print(f"FAILED ({len(FAILS)}): {FAILS}")
