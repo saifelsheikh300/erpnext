@@ -214,6 +214,11 @@ jobs:
           set -e
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
+          getv() { # $1=docname $2=field
+            bench --site $SITE execute frappe.db.get_value \
+              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>/dev/null \
+            | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
+          }
           BKDIR=sites/$SITE/private/backups
           BK=$(ls -t $BKDIR/*-database.sql.gz | head -1)
           PUB=$(ls -t $BKDIR/*-files.tar | grep -v private-files | head -1)
@@ -239,8 +244,7 @@ jobs:
           test -n "$DOC" || { echo "مقدرتش أعمل طلب الاسترجاع"; exit 1; }
           ST=""
           for i in $(seq 1 90); do
-            ST=$(bench --site $SITE execute frappe.db.get_value \
-              --args "[\"Database Restore\",\"$DOC\",\"status\"]" | tr -d "\"'" | xargs || true)
+            ST=$(getv "$DOC" status || true)
             echo "status=$ST"
             if [ "$ST" = "نجح" ] || [ "$ST" = "فشل" ]; then break; fi
             if [ "$ST" = "قيد الانتظار" ] && [ "$i" -eq 12 ]; then
@@ -253,8 +257,7 @@ jobs:
           done
           if [ "$ST" != "نجح" ]; then
             echo "=== اللوج ==="
-            bench --site $SITE execute frappe.db.get_value \
-              --args "[\"Database Restore\",\"$DOC\",\"log\"]" || true
+            getv "$DOC" log || true
             echo "=== worker.log ==="; tail -n 40 /tmp/worker.log || true
             exit 1
           fi
@@ -267,6 +270,11 @@ jobs:
           set -e
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
+          getv() { # $1=docname $2=field
+            bench --site $SITE execute frappe.db.get_value \
+              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>/dev/null \
+            | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
+          }
           printf 'this is not a valid sql dump\n' | gzip > sites/$SITE/private/files/bad-database.sql.gz
           OUT=$(bench --site $SITE execute \
             restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
@@ -277,8 +285,7 @@ jobs:
           test -n "$DOC2" || { echo "مقدرتش أعمل طلب الاسترجاع التاني"; exit 1; }
           ST=""
           for i in $(seq 1 90); do
-            ST=$(bench --site $SITE execute frappe.db.get_value \
-              --args "[\"Database Restore\",\"$DOC2\",\"status\"]" | tr -d "\"'" | xargs || true)
+            ST=$(getv "$DOC2" status || true)
             echo "status=$ST"
             if [ "$ST" = "نجح" ] || [ "$ST" = "فشل" ]; then break; fi
             if [ "$ST" = "قيد الانتظار" ] && [ "$i" -eq 12 ]; then
@@ -289,8 +296,7 @@ jobs:
             fi
             sleep 5
           done
-          LOG=$(bench --site $SITE execute frappe.db.get_value \
-            --args "[\"Database Restore\",\"$DOC2\",\"log\"]" || true)
+          LOG=$(getv "$DOC2" log || true)
           printf '%s\n' "$LOG" | tail -n 40
           test "$ST" = "فشل" || { echo "المفروض الحالة تبقى فشل"; exit 1; }
           printf '%s' "$LOG" | grep -q "نسخة الأمان اترجعت" || { echo "مفيش رجوع لنسخة الأمان في اللوج"; exit 1; }
