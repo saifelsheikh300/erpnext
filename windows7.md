@@ -101,10 +101,10 @@ https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/in
 
 اللينك ده من صفحة **Releases** (تاج `installer-latest`)، فالمتصفح بينزّل الملف على طول من غير ما يفتحه كنص.
 
-الملف اسمه `install-bench-ubuntu.sh`، وحجمه حوالي 550 كيلوبايت، وبصمة `sha256` بتاعته:
+الملف اسمه `install-bench-ubuntu.sh`، وحجمه حوالي 552 كيلوبايت، وبصمة `sha256` بتاعته:
 
 ```text
-37f1e6167816bf56a661e4aa5df5098f327efc916e72e4e074daabe3f39ce1c7
+25cdd83c193b0f6b6613a07a1821293a8428224be6ef1dfa644a7cc8e5c70167
 ```
 
 **خطة بديلة** لو اللينك مش شغال عندك: افتح [صفحة الـRelease](https://github.com/saifelsheikh300/erpnext/releases/tag/installer-latest) ونزّل الملف من قسم **Assets**، أو نزّله من صفحة الريبو. ولو المتصفح فتح الملف كنص بدل ما ينزّله، اضغط **Ctrl+S** واحفظه بنفس الاسم.
@@ -355,24 +355,16 @@ ls -lh ~/install-bench-ubuntu.sh
 
 لو ظهر خطأ `vboxsf` غير معروف، فـGuest Additions مش متثبتة أو مش شغالة. من نافذة VirtualBox اختار **Devices → Insert Guest Additions CD Image**، ثم راجع خطوات Guest Additions في [دليل VirtualBox الرسمي](https://www.virtualbox.org/manual/ch04.html)، واستخدم ISO المطابق لنسخة المضيف 6.1.50. ارجع وجرب أمر الربط تاني بعد تثبيت الإضافات وإعادة تشغيل Ubuntu.
 
-## ٧-ب. سوّاب 4 جيجا swap قبل تشغيل المثبّت
+## ٧-ب. الـswap (المثبّت بيعمله لوحده)
 
-الـVM مخصص له 2.5 جيجا رام بس، وبناء الواجهة ممكن يقع من غير swap. **اعمل الخطوة دي قبل ما تشغّل المثبّت:**
+الـVM مخصص له 2.5 جيجا رام بس، وبناء الواجهة ممكن يقع من غير swap. **مش محتاج تكتب حاجة**: أول ما تشغّل المثبّت، بيفحص الجهاز، ولو الرام أقل من 4 جيجا ومفيش swap شغال، بيعمل `/swapfile` بحجم 4 جيجا ويضيفه في `/etc/fstab` بنفسه. وبيطبع لك واحد من السطرين:
 
-```bash
-sudo fallocate -l 4G /swapfile
-sudo chmod 600 /swapfile
-sudo mkswap /swapfile
-sudo swapon /swapfile
+```text
+اتعمل swap 4 جيجا
+swap موجود بالفعل
 ```
 
-خلّيه يشتغل تلقائيًا بعد أي إعادة تشغيل:
-
-```bash
-echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
-```
-
-اتأكد إنه شغال:
+بعد التثبيت تقدر تتأكد:
 
 ```bash
 free -h
@@ -380,6 +372,8 @@ swapon --show
 ```
 
 المفروض تشوف 4 جيجا swap في الاتنين. لو `free` مش عارفها، ثبّت الحزمة: `sudo apt install -y procps`.
+
+**ولو حبيت تعملها بإيدك** (مش مطلوب): `sudo fallocate -l 4G /swapfile` ثم `sudo chmod 600 /swapfile` ثم `sudo mkswap /swapfile` ثم `sudo swapon /swapfile`، وبعدها `echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab`.
 
 ## ٧-ج. الوصول من ويندوز بـSSH (عشان تلصق الأوامر)
 
