@@ -160,6 +160,8 @@ jobs:
           echo "COUNT_AFTER_NEW_SITE=$(bench --site site1.local execute frappe.db.count --args '["Item"]')"
 
       - name: استرجاع بالسكربت
+        env:
+          MARIADB_ROOT_PASSWORD: root
         run: |
           cd "$GITHUB_WORKSPACE"
           bash restore-backup.sh
