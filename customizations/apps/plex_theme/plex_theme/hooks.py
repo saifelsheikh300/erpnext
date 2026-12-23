@@ -90,11 +90,14 @@ app_license = "mit"
 after_migrate = [
     "plex_theme.setup.apply_workspaces",
     "plex_theme.guide.refresh",
+    "plex_theme.guide.refresh_backup",
 ]
 
 # صفحة «دليل التكامل للمبرمج» جوه الديسك (بتتولّد من integration-api.md)
 doctype_js = {
     "Integration Guide": "public/js/integration_guide.js",
+    # صفحة «النسخ الاحتياطي والاسترجاع» (بتتولّد من docs/BACKUP-RESTORE.md)
+    "Backup Guide": "public/js/backup_guide.js",
 }
 
 # Uninstallation

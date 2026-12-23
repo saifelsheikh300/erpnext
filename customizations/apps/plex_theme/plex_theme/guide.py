@@ -22,6 +22,11 @@ DOCTYPE = "Integration Guide"
 GUIDE_TITLE = "دليل التكامل للمبرمج"
 MD_NAME = "integration-api.md"
 
+# صفحة تانية بنفس الفكرة: النسخ الاحتياطي والاسترجاع، مصدرها docs/BACKUP-RESTORE.md
+BACKUP_DOCTYPE = "Backup Guide"
+BACKUP_TITLE = "النسخ الاحتياطي والاسترجاع"
+BACKUP_MD = "BACKUP-RESTORE.md"
+
 # ------------------------------------------------------------------ markdown
 
 
@@ -376,3 +381,116 @@ def ensure_doctype():
     if frappe.db.exists("DocType", DOCTYPE):
         return True
     return False
+
+
+# ------------------------------------------------------------------ النسخ الاحتياطي
+
+
+def _backup_candidates(repo_dir=None):
+    """ملف docs/BACKUP-RESTORE.md — في الريبو تحت docs/، مش جوه customizations/."""
+    home = os.path.expanduser("~")
+    paths = []
+    if repo_dir:
+        root = os.path.dirname(os.path.abspath(repo_dir))
+        paths.append(os.path.join(root, "docs", BACKUP_MD))
+        paths.append(os.path.join(repo_dir, "docs", BACKUP_MD))
+    paths += [
+        os.path.join(home, "erpnext", "docs", BACKUP_MD),
+        os.path.join(home, "src", "erpnext-main", "docs", BACKUP_MD),
+        os.path.join(os.path.expanduser("~"), "docs", BACKUP_MD),
+    ]
+    return paths
+
+
+def _backup_read(repo_dir=None):
+    best = (None, None, -1)
+    for path in _backup_candidates(repo_dir):
+        try:
+            if os.path.isfile(path):
+                mtime = os.path.getmtime(path)
+                if mtime > best[2]:
+                    with open(path, encoding="utf-8") as f:
+                        text = f.read()
+                    if text.strip():
+                        best = (text, path, mtime)
+        except Exception:
+            continue
+    return best[0], best[1]
+
+
+def _backup_ensure_doctype():
+    try:
+        if frappe.db.exists("DocType", BACKUP_DOCTYPE):
+            return True
+        frappe.reload_doc("plex_theme", "doctype", "backup_guide", force=True)
+        frappe.db.commit()
+        return frappe.db.exists("DocType", BACKUP_DOCTYPE)
+    except Exception:
+        return False
+
+
+def refresh_backup(repo_dir=None):
+    """يخزّن أحدث نسخة من docs/BACKUP-RESTORE.md للموقع."""
+    _backup_ensure_doctype()
+    text, path = _backup_read(repo_dir)
+    if not text:
+        return {"ok": False, "error": "مفيش نسخة من %s على الجهاز" % BACKUP_MD}
+    sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    try:
+        with open(_site_file("backup-guide.md"), "w", encoding="utf-8") as f:
+            f.write(text)
+        with open(_site_file("backup-guide.meta.json"), "w", encoding="utf-8") as f:
+            json.dump({"source": path, "sha256": sha, "bytes": len(text.encode("utf-8"))}, f, ensure_ascii=False)
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "source": path, "sha256": sha, "bytes": len(text.encode("utf-8"))}
+
+
+def _backup_stored():
+    path = _site_file("backup-guide.md")
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except Exception:
+        return None
+
+
+def _backup_meta():
+    try:
+        with open(_site_file("backup-guide.meta.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def render_backup(md=None):
+    md = md if md is not None else _backup_stored()
+    if not md:
+        return (
+            '<div class="ig-guide"><div class="ig-note">مفيش نسخة من ملف الدليل على السيرفر. '
+            "شغّل: <code>bench --site %s execute plex_theme.guide.refresh_backup</code></div></div>" % frappe.local.site
+        )
+    meta = _backup_meta()
+    head = (
+        '<div class="ig-guide"><p class="ig-note">الصفحة دي متولّدة من <code>%s</code>'
+        "%s. عشان تحدّثها: <code>bench --site %s migrate</code>.</p>"
+        % (
+            _esc(meta.get("source") or BACKUP_MD),
+            " — %s بايت" % meta.get("bytes") if meta.get("bytes") else "",
+            frappe.local.site,
+        )
+    )
+    return head + md_to_html(md) + "</div>"
+
+
+@frappe.whitelist()
+def get_backup_html():
+    """بترجّع صفحة النسخ الاحتياطي جاهزة للعرض (من فورم Backup Guide)."""
+    md = _backup_stored()
+    if md is None:
+        refresh_backup()
+        md = _backup_stored()
+    meta = _backup_meta()
+    return {"html": render_backup(md), "source": meta.get("source"), "bytes": meta.get("bytes")}

@@ -57,6 +57,26 @@ ACCOUNTING_CARDS = [
     ]),
 ]
 
+# كروت التكاملات بتتحط جوه Workspace «Integrations» الأصلي بتاع ERPNext
+# (النسخ الاحتياطي، جوجل، المصادقة، الويب هوك) — مش Workspace جديد بنفس الاسم.
+INTEGRATION_CARDS = [
+    ("إيزي أوردرز", [
+        ("إعدادات إيزي أوردرز", "EasyOrders Settings", "DocType", 0),
+        ("أوردرات إيزي أوردرز", "EasyOrders Order", "DocType", 0),
+        ("ربط الأصناف", "EasyOrders Item Map", "DocType", 0),
+        ("سجل المزامنة", "EasyOrders Log", "DocType", 0),
+        ("دليل التكامل للمبرمج", "Integration Guide", "DocType", 0),
+    ]),
+    ("الفاتورة الإلكترونية", [
+        ("إعدادات الفاتورة الإلكترونية", "ETA Settings", "DocType", 0),
+        ("سجل الإرسال للمصلحة", "ETA Submission Log", "DocType", 0),
+    ]),
+    # التوثيق: دليل النسخ الاحتياطي والاسترجاع (مصدره docs/BACKUP-RESTORE.md)
+    ("التوثيق", [
+        ("النسخ الاحتياطي والاسترجاع", "Backup Guide", "DocType", 0),
+    ]),
+]
+
 # الـWorkspaces القديمة اللي كانت لوحدها قبل ما ننقلهم جوه المحاسبة
 OLD_EXTRA_WORKSPACES = ("Cheques", "Equity")
 
@@ -116,26 +136,44 @@ def groups():
     return {"created": created, "coded": coded, "same_code_left_alone": untouched}
 
 
-def workspaces():
-    """الـtitle/label بتوع الـWorkspace لازم يبقوا زي الـname الإنجليزي.
+def _has_arabic(text):
+    return any("\u0600" <= ch <= "\u06FF" for ch in (text or ""))
 
-    القائمة الجانبية بتعمل الراوت من الـtitle نفسه:
-        href="/app/" + frappe.router.slug(item.title)
-    فلو الـtitle عربي بيطلع /app/<عربي> ويفتح Page not found. العربي بييجي من
-    الترجمة (workspace_translations)، والـtitle بيفضل إنجليزي.
+
+def workspaces():
+    """الـtitle هو اللي بيعمل راوت القائمة الجانبية: href = /app/ + slug(title).
+
+    فلازم title/label يبقوا زي الـname الإنجليزي بالظبط، والعربي ييجي من الترجمة
+    (workspace_translations) اللي بتغيّر النص المعروض بس:
+        <span class="sidebar-item-label">${__(item.title)}</span>
+    وده نفس اللي ERPNext بيعمله مع «Accounting» → «المحاسبة» وراوت /app/accounting.
+
+    وكمان بتنضّف أي title عربي قديم سيبه إصدار قبل كده، وتخفي workspace إيزي أوردرز
+    القديم اللي بقى Integrations.
     """
     fixed = {}
     try:
-        for name in WORKSPACE_NAMES:
-            if not frappe.db.exists("Workspace", name):
-                continue
-            cur = frappe.db.get_value("Workspace", name, ["label", "title", "public", "is_hidden"], as_dict=True) or {}
-            want = {"label": name, "title": name, "public": 1, "is_hidden": 0}
-            if any(cur.get(k) != v for k, v in want.items()):
-                frappe.db.set_value("Workspace", name, want, update_modified=False)
-                fixed[name] = want
-        # الـWorkspace القديم «EasyOrders» بقى اسمه Integrations — بنخفيه لو لسه موجود
-        if frappe.db.exists("Workspace", "EasyOrders") and frappe.db.exists("Workspace", "Integrations"):
+        rows = frappe.get_all("Workspace", fields=["name", "title", "label", "public", "is_hidden"])
+        for r in rows:
+            want = {}
+            if r.name in WORKSPACE_NAMES:
+                if r.get("title") != r.name:
+                    want["title"] = r.name
+                if r.get("label") != r.name:
+                    want["label"] = r.name
+                if not r.get("public"):
+                    want["public"] = 1
+                if r.get("is_hidden"):
+                    want["is_hidden"] = 0
+            elif _has_arabic(r.get("title")):
+                # عنوان عربي على workspace اسمه إنجليزي = راوت عربي وPage not found
+                want["title"] = r.name
+                if _has_arabic(r.get("label")):
+                    want["label"] = r.name
+            if want:
+                frappe.db.set_value("Workspace", r.name, want, update_modified=False)
+                fixed[r.name] = want
+        if frappe.db.exists("Workspace", "EasyOrders"):
             frappe.db.set_value("Workspace", "EasyOrders", {"is_hidden": 1, "public": 0}, update_modified=False)
             fixed["EasyOrders"] = "hidden"
         frappe.clear_cache()
@@ -161,6 +199,63 @@ def workspace_translations():
     except Exception as e:
         return {"translations": added, "error": str(e)}
     return added
+
+
+def integrations_workspace():
+    """كروت إيزي أوردرز والفاتورة الإلكترونية جوه Workspace «Integrations» الأصلي.
+
+    «Integrations» موجود أصلًا في ERPNext (النسخ الاحتياطي، جوجل، المصادقة، الويب هوك)،
+    وكان عندنا Workspace تاني بنفس الاسم فبيتعارض معاه و`/app/integrations` بيفتح
+    واحد منهم بس. فبقينا نحط كروتنا جوه الأصلي، والـWorkspace القديم «EasyOrders»
+    بيتخفي. البطاقات بتتضاف مرة واحدة بس (بنفحص الـCard Break بالاسم).
+    """
+    out = {}
+    if frappe.db.exists("Workspace", "EasyOrders"):
+        frappe.db.set_value("Workspace", "EasyOrders", {"is_hidden": 1, "public": 0}, update_modified=False)
+        out["hidden"] = ["EasyOrders"]
+    if not frappe.db.exists("Workspace", "Integrations"):
+        out["error"] = "مفيش Workspace اسمه Integrations"
+        return out
+    # لو نسخة قديمة من التطبيق كانت عملت Workspace بنفس الاسم وغيّرت محتواه،
+    # نرجّع نسخة ERPNext الأصلية الأول (best-effort: لو المسار مش موجود بنكمّل عادي).
+    for module in ("ERPNext", "Setup", "erpnext", "setup"):
+        try:
+            frappe.reload_doc(module, "workspace", "integrations", force=True)
+            out["restored_from"] = module
+            break
+        except Exception:
+            continue
+    ws = frappe.get_doc("Workspace", "Integrations")
+    have = {r.label for r in ws.links if r.type == "Card Break"}
+    added = []
+    for card, links in INTEGRATION_CARDS:
+        if card in have:
+            continue
+        ws.append("links", {"type": "Card Break", "label": card, "link_count": len(links),
+                            "hidden": 0, "onboard": 0, "is_query_report": 0})
+        for label, to, link_type, is_report in links:
+            ws.append("links", {"type": "Link", "label": label, "link_to": to, "link_type": link_type,
+                                "is_query_report": is_report, "dependencies": "", "hidden": 0, "onboard": 0})
+        added.append(card)
+    if added:
+        try:
+            blocks = frappe.parse_json(ws.content) if ws.content else []
+        except Exception:
+            blocks = []
+        if not isinstance(blocks, list):
+            blocks = []
+        cards_there = {b.get("data", {}).get("card_name") for b in blocks
+                       if isinstance(b, dict) and b.get("type") == "card"}
+        for card in added:
+            if card in cards_there:
+                continue
+            blocks.append({"id": "igx-" + str(len(blocks)), "type": "card",
+                           "data": {"card_name": card, "col": 6}})
+        ws.content = frappe.as_json(blocks)
+        ws.flags.ignore_permissions = True
+        ws.save()
+    out["added"] = added
+    return out
 
 
 def accounting_workspace():
@@ -211,10 +306,124 @@ def accounting_workspace():
     return out
 
 
+UOMS = [
+    ("Nos", 1),
+    ("Unit", 1),
+    ("Kg", 0),
+    ("Meter", 0),
+    ("Box", 1),
+    ("Pair", 1),
+]
+
+
+def uoms():
+    """وحدات القياس الأساسية اللي erpnext بيفترض إنها موجودة.
+
+    سايتات كتير بتطلع و`tabUOM` فاضية (الـfixtures مش اتحمّلت)، وأي صنف جديد
+    بيفشل بـ «Could not find Default Unit of Measure: Nos». فبنعملها هنا.
+    """
+    created, existing = [], []
+    try:
+        for name, whole in UOMS:
+            if frappe.db.exists("UOM", name):
+                existing.append(name)
+                continue
+            frappe.get_doc({
+                "doctype": "UOM",
+                "uom_name": name,
+                "enabled": 1,
+                "must_be_whole_number": whole,
+            }).insert(ignore_permissions=True)
+            created.append(name)
+        frappe.db.commit()
+    except Exception as e:
+        return {"created": created, "existing": existing, "error": str(e)}
+    return {"created": created, "existing": existing}
+
+
+# البيانات الأساسية اللي erpnext بيفترض إنها موجودة: (doctype, name, parent, is_group)
+MASTERS = [
+    ("Customer Group", "All Customer Groups", None, 1),
+    ("Customer Group", "Individual", "All Customer Groups", 0),
+    ("Customer Group", "Commercial", "All Customer Groups", 0),
+    ("Territory", "All Territories", None, 1),
+    ("Territory", "Egypt", "All Territories", 0),
+]
+
+
+def masters():
+    """مجموعات العملاء والمناطق ووحدات القياس — الجذور الأول وبعدها الأبناء.
+
+    على سايت جديد الـfixtures ساعات مش بتتحمّل، فـtabCustomer Group وtabTerritory
+    بيطلعوا فاضيين تمامًا (ولا حتى الجذور)، وأول عميل بيفشل بـ
+    «Could not find Customer Group: Individual» أو «Could not find Territory: Egypt».
+    """
+    created, existing, errors = [], [], []
+    for doctype, name, parent, is_group in MASTERS:
+        try:
+            if frappe.db.exists(doctype, name):
+                existing.append(name)
+                continue
+            doc = {"doctype": doctype, "is_group": is_group}
+            if doctype == "Customer Group":
+                doc["customer_group_name"] = name
+                if parent:
+                    doc["parent_customer_group"] = parent
+            elif doctype == "Territory":
+                doc["territory_name"] = name
+                if parent:
+                    doc["parent_territory"] = parent
+            else:
+                doc["name"] = name
+                if parent:
+                    doc[parent[0]] = parent[1]
+            frappe.get_doc(doc).insert(ignore_permissions=True)
+            created.append(name)
+        except Exception as e:
+            errors.append("%s/%s: %s" % (doctype, name, e))
+    out = {"created": created, "existing": existing, "errors": errors}
+    try:
+        out["uoms"] = uoms()
+    except Exception as e:
+        out["uoms"] = "خطأ: " + str(e)
+    try:
+        frappe.db.commit()
+    except Exception:
+        pass
+    return out
+
+
+def languages():
+    """الترجمة العربية مبتتطبقش غير لما لغة السايت ولغة المستخدم تبقى ar.
+
+    فبنخليها ar من هنا عشان أي تثبيت جديد يطلع عربي من غير خطوة يدوية.
+    ملاحظة: ده بيغيّر لغة العرض بس — أسماء الـworkspaces بتفضل إنجليزي في الداتابيز
+    فالروابط تفضل /app/<english-name>.
+    """
+    out = {}
+    try:
+        frappe.db.set_single_value("System Settings", "language", "ar")
+        out["system_settings"] = "ar"
+    except Exception as e:
+        out["system_settings"] = "خطأ: " + str(e)
+    try:
+        users = frappe.get_all("User", filters={"enabled": 1, "user_type": "System User"}, pluck="name")
+        for u in users:
+            frappe.db.set_value("User", u, "language", "ar", update_modified=False)
+        out["users"] = {"count": len(users), "sample": users[:5]}
+    except Exception as e:
+        out["users"] = "خطأ: " + str(e)
+    try:
+        frappe.db.commit()
+    except Exception:
+        pass
+    return out
+
+
 def apply_workspaces():
     """بند واحد بيتنادى من after_migrate: أسماء الموارد البشرية + بطاقات المحاسبة."""
     out = {}
-    for name, fn in (("names", workspaces), ("translations", workspace_translations), ("accounting", accounting_workspace)):
+    for name, fn in (("masters", masters), ("names", workspaces), ("translations", workspace_translations), ("integrations", integrations_workspace), ("accounting", accounting_workspace)):
         try:
             out[name] = fn()
         except Exception as e:
@@ -256,11 +465,16 @@ def run(repo_dir=None):
     if not repo or not os.path.isdir(repo):
         raise Exception('pass --kwargs {"repo_dir": "/path/to/repo/customizations"}')
     guide = None
+    backup_guide = None
     try:
         from plex_theme import guide as guide_mod
         guide = guide_mod.refresh(repo)
+        try:
+            backup_guide = guide_mod.refresh_backup(repo)
+        except Exception as e:
+            backup_guide = {"ok": False, "error": str(e)}
     except Exception as e:
         guide = {"ok": False, "error": str(e)}
-    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "guide": guide, "translations": translations(repo)}
+    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "languages": languages(), "guide": guide, "backup_guide": backup_guide, "translations": translations(repo)}
     frappe.db.commit(); frappe.clear_cache(); print(out)
     return out
