@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# يفتح ERPNext من بره البيت عن طريق Tailscale Funnel على المنفذ 8000.
+# يفتح ERPNext من بره البيت عن طريق Tailscale Serve على المنفذ 8000 (خاص بالشبكة)،
+# وبيعرض Funnel كخيار عام من غير ما يفعّله.
 # الخطوة الوحيدة اللي محتاجة إيد المستخدم هي تسجيل الدخول بحساب Google في Tailscale.
 # آمن إنك تشغّله أكتر من مرة: لو كل حاجة شغالة مش بيعمل حاجة.
 set -Eeuo pipefail
@@ -29,7 +30,7 @@ tailscale_connected() {
   return 0
 }
 
-say "الوصول من بره (Tailscale Funnel على المنفذ $PORT)"
+say "الوصول من بره (Tailscale Serve على المنفذ $PORT)"
 
 # 1) التثبيت
 if command -v tailscale >/dev/null 2>&1; then
@@ -86,25 +87,14 @@ else
   ok "Tailscale اتصل"
 fi
 
-# 4) Funnel على المنفذ
-if funnel_targets_port && [ -n "$(funnel_url)" ]; then
-  ok "Funnel شغال بالفعل على المنفذ $PORT"
-else
-  if funnel_targets_port; then
-    warn "Funnel متظبط على المنفذ $PORT بس مش قادر أقرأ اللينك؛ هستخدم tailscale status."
-  else
-    FUNNEL_OUT="$(sudo tailscale funnel --bg "$PORT" 2>&1 || true)"
-    printf '%s\n' "$FUNNEL_OUT" | sed 's/^/    /'
-    if ! funnel_targets_port; then
-      warn "تفعيل Funnel فشل. لو الرسالة بتطلب تفعيل Funnel من لوحة Tailscale، وافق هناك وشغّل: sudo tailscale funnel --bg $PORT"
-      exit 0
-    fi
-  fi
-fi
+# 4) Tailscale Serve — خاص بالشبكة (الافتراضي)
+serve_url() {
+  sudo tailscale serve status --json 2>/dev/null \
+    | grep -Eo 'https://[^"]+' | head -n1 | sed -E 's#/+$##' || true
+}
 
-URL="$(funnel_url)"
-if [ -z "$URL" ]; then
-  DNS_NAME="$(sudo tailscale status --json 2>/dev/null | python3 -c "
+dns_name() {
+  sudo tailscale status --json 2>/dev/null | python3 -c "
 import json,sys
 try:
     d=json.load(sys.stdin)
@@ -112,23 +102,71 @@ try:
     print(name.rstrip('.'))
 except Exception:
     pass
-" || true)"
-  [ -n "$DNS_NAME" ] && URL="https://$DNS_NAME"
-fi
+" 2>/dev/null || true
+}
 
-if [ -z "$URL" ]; then
-  warn "Funnel شغال بس مش قادر أطلع اللينك. شوف: sudo tailscale funnel status"
-  exit 0
-fi
-
-# 5) تأكيد إنه بيرد
-CODE="$(curl -sS -L --max-time 20 -o /dev/null -w '%{http_code}' "$URL" 2>/dev/null || true)"
-say "لينك الموبايل"
-echo "  $URL"
-if [ "$CODE" = "200" ]; then
-  ok "الرابط بيرد HTTP 200"
+SERVE_URL=""
+SERVE_NOTE=""
+say "تفعيل Serve (خاص بحساب Tailscale)"
+if ! command -v tailscale >/dev/null 2>&1; then
+  SERVE_NOTE="Tailscale مش متثبت على الجهاز"
+  warn "$SERVE_NOTE — الوصول من بره هيبقى بالطريقة اليدوية (شوف windows7.md قسم ١٤-ب)."
 else
-  warn "الرابط رجّع HTTP ${CODE:-000}. ممكن يكون الموقع نفسه مش شغال على المنفذ $PORT، أو Funnel لسه بيسخّن. جرّبه من الموبايل بعد شوية."
+  SERVE_OUT="$(sudo tailscale serve --bg "$PORT" 2>&1 || true)"
+  printf '%s\n' "$SERVE_OUT" | sed 's/^/    /'
+  SERVE_URL="$(serve_url)"
+  if [ -z "$SERVE_URL" ]; then
+    _dns="$(dns_name)"
+    [ -n "$_dns" ] && SERVE_URL="https://$_dns"
+  fi
+  if [ -z "$SERVE_URL" ]; then
+    SERVE_NOTE="Serve مش راجع لينك. شوف: sudo tailscale serve status"
+    warn "$SERVE_NOTE — التثبيت هيكمل عادي."
+  elif printf '%s' "$SERVE_OUT" | grep -Eiq 'error|failed|not enabled|requires'; then
+    SERVE_NOTE="Serve رجّع تحذير (شوف السطور اللي فوق) — اللينك تحت يمكن يشتغل ويمكن لأ."
+    warn "$SERVE_NOTE"
+  else
+    ok "Serve شغال على المنفذ $PORT"
+  fi
 fi
-echo "  الفانر شغال في الخلفية (--bg) وبيقعد بعد إعادة التشغيل مع خدمة tailscaled."
+
+# 5) Funnel (عام) — مش بنفعّله؛ بنعرضه كخيار بس
+FUNNEL_URL="$(funnel_url)"
+FUNNEL_ON="no"
+if funnel_targets_port; then FUNNEL_ON="yes"; fi
+if [ "$FUNNEL_ON" = "yes" ]; then
+  warn "Funnel (وصول عام) مفعّل على الجهاز ده. الموقع فيه حسابات مالية — الأفضل تقفله بـ: sudo tailscale funnel --bg off"
+fi
+
+# 6) ملف الروابط
+LINKS_FILE="$HOME/erpnext-links.txt"
+{
+  echo "# روابط الوصول لـERPNext — اتكتبت: $(date --iso-8601=seconds)"
+  echo
+  echo "من نفس الجهاز:          http://localhost:8000"
+  if [ -n "$SERVE_URL" ]; then
+    echo "داخل حساب Tailscale:    $SERVE_URL"
+  else
+    echo "داخل حساب Tailscale:    مش متاح — ${SERVE_NOTE:-شوف sudo tailscale serve status}"
+  fi
+  if [ "$FUNNEL_ON" = "yes" ]; then
+    echo "عام (Funnel، مفعّل):    ${FUNNEL_URL:-شوف sudo tailscale funnel status}"
+  else
+    echo "عام (Funnel، مقفول):    شغّله بـ: sudo tailscale funnel --bg $PORT"
+  fi
+} > "$LINKS_FILE" 2>/dev/null || true
+
+say "روابط الوصول"
+echo "  من نفس الجهاز:        http://localhost:8000"
+if [ -n "$SERVE_URL" ]; then
+  echo "  داخل حساب Tailscale:  $SERVE_URL"
+  echo "  (بيفتح من أي جهاز داخل نفس حساب Tailscale — خاص، مش على الإنترنت)"
+  CODE="$(curl -sS -k -L --max-time 20 -o /dev/null -w '%{http_code}' "$SERVE_URL" 2>/dev/null || true)"
+  if [ "$CODE" = "200" ]; then ok "لينك Serve بيرد HTTP 200"; else warn "لينك Serve رجّع HTTP ${CODE:-000}؛ جرّبه من الموبايل بعد شوية."; fi
+else
+  echo "  داخل حساب Tailscale:  مش متاح — ${SERVE_NOTE:-شوف sudo tailscale serve status}"
+fi
+echo "  عام (اختياري):        sudo tailscale funnel --bg $PORT"
+echo "  تحذير: Funnel بيفتح الموقع على الإنترنت لأي حد يعرفه. اقفله بـ: sudo tailscale funnel --bg off"
+echo "  الروابط محفوظة في:    $LINKS_FILE"
 exit 0
