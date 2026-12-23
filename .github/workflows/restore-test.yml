@@ -212,6 +212,9 @@ jobs:
       - name: اختبار الاسترجاع من الفورم (نجاح)
         run: |
           set -e
+          exec > >(tee -a /tmp/step20.log) 2>&1
+          trap 'echo "### فشل — آخر الأوامر:" >> "$GITHUB_STEP_SUMMARY"; tail -n 80 /tmp/step20.log >> "$GITHUB_STEP_SUMMARY"' ERR
+          set -x
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           getv() { # $1=docname $2=field
@@ -235,10 +238,16 @@ jobs:
           echo "COUNT_BEFORE_RESTORE=$BEFORE"
           test "$BEFORE" = "2" || { echo "المفروض كان فيه صنفين قبل الاسترجاع، لقيت $BEFORE"; exit 1; }
           ARGS=$(jq -nc '["/private/files/test-db-database.sql.gz","/private/files/test-public-files.tar","/private/files/test-private-files.tar"]')
+          set +e
           OUT=$(bench --site $SITE execute \
             restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
-            --args "$ARGS")
+            --args "$ARGS" 2>&1)
+          RC=$?
+          set -e
+          echo "start_restore rc=$RC"
           echo "OUT=$OUT"
+          echo "start_restore rc=$RC OUT=$OUT" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$RC" -ne 0 ]; then echo "✖ start_restore فشل"; exit 1; fi
           DOC=$(printf '%s' "$OUT" | grep -oE 'DR-[0-9]{8}-[0-9]{6}' | head -1)
           echo "DOC=$DOC"
           test -n "$DOC" || { echo "مقدرتش أعمل طلب الاسترجاع"; exit 1; }
@@ -268,6 +277,9 @@ jobs:
       - name: اختبار الفشل (ملف تالف)
         run: |
           set -e
+          exec > >(tee -a /tmp/step21.log) 2>&1
+          trap 'echo "### فشل — آخر الأوامر:" >> "$GITHUB_STEP_SUMMARY"; tail -n 80 /tmp/step21.log >> "$GITHUB_STEP_SUMMARY"' ERR
+          set -x
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           getv() { # $1=docname $2=field
@@ -276,10 +288,16 @@ jobs:
             | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s[:1]==chr(34) else s)'
           }
           printf 'this is not a valid sql dump\n' | gzip > sites/$SITE/private/files/bad-database.sql.gz
+          set +e
           OUT=$(bench --site $SITE execute \
             restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
-            --args '["/private/files/bad-database.sql.gz"]')
+            --args '["/private/files/bad-database.sql.gz"]' 2>&1)
+          RC=$?
+          set -e
+          echo "start_restore rc=$RC"
           echo "OUT=$OUT"
+          echo "start_restore rc=$RC OUT=$OUT" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$RC" -ne 0 ]; then echo "✖ start_restore فشل (الفشل المتوقع هنا مش هنا)"; exit 1; fi
           DOC2=$(printf '%s' "$OUT" | grep -oE 'DR-[0-9]{8}-[0-9]{6}' | head -1)
           echo "DOC2=$DOC2"
           test -n "$DOC2" || { echo "مقدرتش أعمل طلب الاسترجاع التاني"; exit 1; }
