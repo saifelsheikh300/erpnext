@@ -93,7 +93,7 @@ Ubuntu Server 24.04 نفسه يقترح 3 جيجا رام أو أكثر، وال
 
 ده **Ubuntu Server**، مش Ubuntu Desktop. ما تختارش ملفًا فيه كلمة `desktop`.
 
-## ٤. نزّل ملف المثبّت من الريبو الخاص وانقله للـVM
+## ٤. نزّل ملف المثبّت من الريبو الخاص (على ويندوز)
 
 **اضغط على اللينك ده وهو نازل على طول لأنك داخل بحسابك:**
 
@@ -107,6 +107,10 @@ https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/in
 7d13626198c8c34b3bd8c3cfaa4d3b63561ad5fdad034baaf41ca7bcdb4071d9
 ```
 
+> **الريبو خاص (private).** اللينك فوق **مش هينزّل حاجة** لو إنت مش مسجّل دخول على GitHub. من غير تسجيل دخول، GitHub بيرجّع صفحة **404 — Not Found**، وده مش عطل في اللينك. لازم تكون مسجّل بالحساب `saifelsheikh300` (أو حساب عنده صلاحية قراءة على الريبو)، **ومن متصفح ويندوز**.
+>
+> **متجرّبش `curl` أو `wget` من جوه الأوبونتو** — الـVM مش مسجّل دخول على GitHub، فاللينك هيرجع **404** برضه. التنزيل من متصفح ويندوز بس، وبعدها الملف بيتنقل للـVM (الطريقة في ٧-٤).
+
 **خطة بديلة** لو اللينك مش شغال عندك: افتح [صفحة الـRelease](https://github.com/saifelsheikh300/erpnext/releases/tag/installer-latest) ونزّل الملف من قسم **Assets**، أو نزّله من صفحة الريبو. ولو المتصفح فتح الملف كنص بدل ما ينزّله، اضغط **Ctrl+S** واحفظه بنفس الاسم.
 
 الملف بينزل افتراضيًا في:
@@ -115,25 +119,9 @@ https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/in
 C:\Users\<اسم-اليوزر-في-ويندوز>\Downloads
 ```
 
-بعد ما ينزل، اعمل مجلد اسمه:
-
-```text
-C:\Users\<اسم-اليوزر-في-ويندوز>\ERPNext-Transfer
-```
-
-وانقل الملف جواه (أو انسخه على فلاشة USB).
-
 **بدّل `<اسم-اليوزر-في-ويندوز>` باسم حساب ويندوز بتاعك.**
 
-بعد كده في VirtualBox (بعد إنشاء الجهاز وقبل تثبيت Ubuntu أو بعد إطفائه): **Settings → Shared Folders**، وأضف نفس المجلد:
-
-```text
-C:\Users\<اسم-اليوزر-في-ويندوز>\ERPNext-Transfer
-```
-
-باسم `erpnext-share`، واختار **Auto-mount** و**Make Permanent**.
-
-لو ظهرت رسالة إن VirtualBox Guest Additions مش متوافقة، استخدم ISO المطابق لنسخة المضيف 6.1.50 من [مجلد Oracle الرسمي](https://download.virtualbox.org/virtualbox/6.1.50/).
+> **مهم:** الملف ده **كل حاجة**. التخصيصات كلها متحزّمة جوّه السكريبت نفسه، فبعد ما الملف يوصل للـVM **مش محتاج GitHub ولا إنترنت للريبو خالص** — التنزيل من ويندوز هو الخطوة الوحيدة اللي محتاجة تسجيل دخول.
 
 ## ٥. أنشئ الجهاز الافتراضي واضبط الشبكة
 
@@ -340,6 +328,8 @@ C:\Users\<اسم-اليوزر-في-ويندوز>\ERPNext-Transfer
 
 4. **OK**.
 
+**مهم:** دي **قاعدة تانية** جانب قاعدة `8000` اللي عملتها في القسم ٥ — مش بديل عنها. سيب الاتنين: `8000 → 8000` للموقع، و`2222 → 22` للـSSH.
+
 **ملاحظة أمنية:** سيب **Host IP = `127.0.0.1`** مش فاضية. لو سيبتها فاضية، البورت 2222 هيتفتح على الشبكة كلها وأي حد على نفس الواي فاي يقدر يحاول يدخل على الـVM. بـ`127.0.0.1` البورت متاح لجهازك بس.
 
 ### ٧-٢. تثبيت خدمة SSH
@@ -353,7 +343,31 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now ssh
 ```
 
-`virtualbox-guest-utils` لازم في السطر ده، لأنه هو اللي بيخلي أمر الربط (`vboxsf`) في ٧-٤ يشتغل.
+`virtualbox-guest-utils` بتجيب أدوات الضيف، لكن **مش مضمون** إنها كفاية لوحدها. اتأكد بعد التثبيت إن موديول المشاركة موجود فعلًا:
+
+```bash
+lsmod | grep vbox
+modinfo vboxsf >/dev/null && echo "vboxsf ok"
+```
+
+- لو طلع `vboxsf ok`، تمام — كمّل.
+- لو `modinfo` قال `Module vboxsf not found`، يبقى محتاج Guest Additions الحقيقية: من قائمة نافذة الـVM اختار **Devices → Insert Guest Additions CD image**، وبعدها:
+
+```bash
+sudo mkdir -p /media/cdrom && sudo mount /dev/cdrom /media/cdrom
+sudo apt install -y build-essential linux-headers-$(uname -r)
+sudo /media/cdrom/VBoxLinuxAdditions.run
+sudo reboot
+```
+
+- ولو `apt` قال **`Unable to locate package virtualbox-guest-utils`**، يبقى مستودع `multiverse` مش مفعّل:
+
+```bash
+sudo add-apt-repository multiverse && sudo apt update
+sudo apt install -y virtualbox-guest-utils
+```
+
+> **مش محتاج أي حاجة من ده لو هنقل الملف بـ`pscp` زي ٧-٤.** ده كله للمجلد المشترك الاحتياطي (٧-٢-ب).
 
 **خطوة `daemon-reload` مش زيادة.** من غيرها `sudo systemctl enable --now ssh` بيرجع الخطأ `Unit file ssh.service does not exist` ويفضل واقف عندها. لو شفت الخطأ ده، نفّذ `sudo systemctl daemon-reload` وبعدها `sudo systemctl enable --now ssh` تاني.
 
@@ -364,6 +378,35 @@ systemctl is-active ssh
 ```
 
 المفروض يطبع `active`.
+
+### ٧-٢-ب. المجلد المشترك (احتياطي — لو `pscp` مش شغال)
+
+**ده مش الطريقة الأساسية.** جرّب ٧-٤ الأول. لو `pscp` رفض أو الشبكة مش متاحة، استخدم الطريقة دي.
+
+1. على ويندوز اعمل مجلد:
+
+```text
+C:\Users\<اسم-اليوزر-في-ويندوز>\ERPNext-Transfer
+```
+
+وانقل فيه ملف `install-bench-ubuntu.sh` اللي نزّلته (أو انسخه على فلاشة USB).
+
+2. في VirtualBox (والجهاز **مقفول**): **Settings → Shared Folders** → أيقونة **+** → **Folder Path** = المجلد اللي فوق، و**Folder Name** = `erpnext-share` بالحرف، وعلّم **Auto-mount** و**Make Permanent**.
+
+3. شغّل الجهاز، وفي PuTTY نفّذ:
+
+```bash
+sudo mkdir -p /mnt/share && sudo mount -t vboxsf erpnext-share /mnt/share
+sudo cp /mnt/share/install-bench-ubuntu.sh ~/ && sudo chown "$USER:$USER" ~/install-bench-ubuntu.sh
+bash ~/install-bench-ubuntu.sh
+```
+
+**ليه النسخ للهوم؟** لأن مجلدات المشاركة ملك `root` ومجموعة `vboxsf` بصلاحية 0770، والمستخدم العادي مش عضو فيها — فلو شغّلت الملف من `/mnt/share` على طول هيطلع **`Permission denied`**.
+**ومتشغّلوش بـ`sudo bash`** — المثبّت بيرفض يشتغل بـroot ويطبع: «متشغّلش السكربت بـ sudo أو كـ root».
+
+**بدّل `<اسم-اليوزر-في-ويندوز>` باسم حساب ويندوز بتاعك.**
+
+لو `mount` رجع `No such file or directory` أو `Host rejected mount with error -2`، شوف العطل ١١. ولو رجع `unknown filesystem type 'vboxsf'`، يبقى موديول المشاركة مش متثبت — راجع ٧-٢.
 
 ### ٧-٣. PuTTY والاتصال
 
@@ -401,23 +444,36 @@ https://the.earth.li/~sgtatham/putty/latest/w32/putty.exe
 
 **ولما تخلص شغل أو تعيد تشغيل الجهاز:** اقفل من الأمر `sudo poweroff` (أو `sudo reboot` لإعادة التشغيل) مش من علامة **X** بتاعة نافذة VirtualBox.
 
-### ٧-٤. أول أمر بعد ما تدخل من PuTTY
+### ٧-٤. انقل الملف للـVM وشغّل المثبّت
 
-**أ) اتأكد إن المثبّت في مكانه.** الملف لازم يكون في المجلد ده على ويندوز (نزّله من اللينك اللي في القسم ٤، واستبدل أي نسخة قديمة بنفس الاسم):
+**أ) نزّل `pscp` على ويندوز.** أداة نقل ملفات من نفس مطوّر PuTTY — ملف واحد، مش محتاج تثبيت:
 
-```text
-C:\Users\<اسم-اليوزر-في-ويندوز>\ERPNext-Transfer
+https://the.earth.li/~sgtatham/putty/latest/w64/pscp.exe
+
+حطّه في `C:\Program Files\PuTTY\` (أو أي مكان ثابت تعرفه).
+
+**ب) على ويندوز: Start → اكتب `cmd` → Enter**، ونفّذ السطر ده (بدّل الأسماء اللي بين `< >`):
+
+```bat
+"C:\Program Files\PuTTY\pscp.exe" -P 2222 "C:\Users\<اسم-اليوزر-في-ويندوز>\Downloads\install-bench-ubuntu.sh" <اسم-اليوزر-في-أوبونتو>@127.0.0.1:/home/<اسم-اليوزر-في-أوبونتو>/
 ```
 
-**بدّل `<اسم-اليوزر-في-ويندوز>` باسم اليوزر بتاعك في ويندوز.**
+- أول مرة هيسأل عن مفتاح الجهاز (host key) → اكتب **`y`** و**Enter**.
+- بعدها هيسألك باسورد أوبونتو — مش هيظهر أثناء الكتابة → اكتبه و**Enter**.
+- **علامة النجاح:** سطر فيه نسبة مئوية و`100%`.
 
-**ب) الأمر الوحيد اللي تكتبه في PuTTY:**
+**ج) ارجع لـPuTTY ونفّذ:**
 
 ```bash
-sudo mount -t vboxsf erpnext-share /mnt && bash /mnt/install-bench-ubuntu.sh
+ls -l ~/install-bench-ubuntu.sh
+bash ~/install-bench-ubuntu.sh
 ```
 
-السطر ده بيربط مجلد `ERPNext-Transfer` جوه أوبونتو، وبعدها يشغّل المثبّت على طول. مش محتاج تنسخ الملف ولا تكتب أمر تاني.
+السطر الأول لازم يوريك الملف وحجمه حوالي **570 كيلوبايت**. لو قال `No such file`، يبقى الـ`pscp` ما نفعش — استخدم الاحتياطي تحت.
+
+**ليه `pscp` هي الطريقة الأساسية:** مابتحتاجش Guest Additions ولا مجلد مشترك ولا صلاحيات، وبتستخدم نفس بورت SSH اللي فتحته في ٧-١ (2222).
+
+**لو `pscp` مش شغال** (نادر): استخدم المجلد المشترك — الطريقة كاملة في **٧-٢-ب**.
 
 ## ٧-ب. سوّاب 4 جيجا swap (المثبّت بيعمله لوحده)
 
@@ -447,7 +503,7 @@ sudo mount -t vboxsf erpnext-share /mnt && bash /mnt/install-bench-ubuntu.sh
 sudo reboot
 ```
 
-2. بعد رجوع Ubuntu، استنى **3 دقائق** عشان الخدمات تلحق تبدأ.
+2. بعد رجوع Ubuntu، استنى **3 دقائق** عشان الخدمات تلحق تبدأ. ولو الصفحة لسه مش بتفتح، استنى **دقيقتين كمان** واعمل تحديث قبل ما تحسبها عطل — على جهاز 4 جيجا الخدمات بتاخد وقت أطول.
 3. على ويندوز افتح **Chrome** واكتب في شريط العنوان:
 
 ```text
@@ -510,7 +566,7 @@ sh.Run """C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"" startvm ""ERPNext"
 - `False` معناه **مش بيستنى** الـVM يخلص تشغيل، فويندوز بيكمّل إقلاعه عادي.
 - الأمر بياخد **أول جهاز** في قائمة VirtualBox. لو عندك أكتر من جهاز، غيّر الاسم في الملف بإيدك بعد ما تشوف سطر `VM:`.
 
-4. **اختبار فوري:** دوبل كليك على `ERPNext.vbs` اللي في مجلد Startup. مفيش حاجة هتظهر — ده الطبيعي. افتح **VirtualBox** من قائمة ابدأ، ولو لقيت الجهاز شغال (Running) يبقى تمام. والموقع هيفتح من لينك Tailscale بتاعك. **لو الجهاز مش شغال ومفيش أي رسالة، شوف العطل ١٨.**
+4. **اختبار فوري:** دوبل كليك على `ERPNext.vbs` اللي في مجلد Startup. مفيش حاجة هتظهر — ده الطبيعي. افتح **VirtualBox** من قائمة ابدأ، ولو لقيت الجهاز شغال (Running) يبقى تمام. وبعد شوية الموقع يفتح من `http://localhost:8000` على ويندوز — أو من لينك Tailscale لو كنت سجّلت الدخول (٧-٤/١٤-ب). **لو الجهاز مش شغال ومفيش أي رسالة، شوف العطل ١٨.**
 
 5. امسح من الديسكتوب أي `ERPNext.bat` أو `ERPNext.bat.txt` لو موجودين.
 
@@ -527,6 +583,8 @@ sh.Run """C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"" startvm ""ERPNext"
 ```
 
 سمّيه `ERPNext` وخلص. خد بالك: كروم هيفتح على طول مع ويندوز، والـVM لسه بيقلع، فاستنى **3 دقايق** واعمل تحديث للصفحة لو ظهرت رسالة إن الموقع مش متاح.
+
+**آخر نسخة كروم بتشتغل على ويندوز ٧ هي 109** (جوجل وقفت الدعم بعدها)، فمتحدّثش كروم أكتر من كده ومتتوقعش تحديثات أمان جديدة. لو حابب متصفح لسه بياخد تحديثات أمان على ويندوز ٧، استخدم **Firefox ESR 115**.
 
 ## ١١. الأداء على جهاز 4 جيجا
 
@@ -560,6 +618,14 @@ sh.Run """C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"" startvm ""ERPNext"
 ## ١٢. فحص الأعطال باستخدام doctor.sh
 
 **الفحص بيعمل تلقائي في آخر التثبيت، ولو حبيت تشغله تاني في أي وقت: `bash ~/doctor.sh`.**
+
+`~/doctor.sh` ملف صغير (wrapper) المثبّت بيعمله، ووظيفته إنه بينادي على السكريبت الأصلي:
+
+```text
+~/src/erpnext-main/customizations/doctor.sh
+```
+
+يعني الاتنين بيشتغلوا، وأي خيارات بتكتبها على `~/doctor.sh` بتوصل للفحص الأصلي زي ما هي.
 
 الفحص التلقائي في آخر التثبيت بيشتغل في **وضع القراءة فقط** — بيقرأ ويطبع بس، من غير ما يغيّر أي حاجة. أما `bash ~/doctor.sh` فبيفحص **ويصلّح** لوحده.
 
@@ -601,11 +667,26 @@ bash ~/src/erpnext-main/customizations/doctor.sh --no-repair
 
 ## ١٤-ب. فتح الموقع من الموبايل (Tailscale)
 
-**المثبت بيعمل ده أوتوماتيك — مش محتاج تعمل حاجة.** في آخر التثبيت:
+**المثبت بيثبّت Tailscale ويظبط الـbinding لوحده، بس مش بيسجّل الدخول بحسابك — الخطوة دي بتعملها إنت مرة واحدة.**
+
+اللي المثبت بيعمله فعلًا:
 
 - بيخلّي الـweb يسمع على **`0.0.0.0:8000`** بدل `127.0.0.1` (بيعدّل سطر `web` في `Procfile` وياخد نسخة في `Procfile.bak` ويعيد تشغيل الخدمة).
-- بيفعّل **Tailscale Serve** (وصول **خاص** بحساب Tailscale، مش على الإنترنت) على بورت 8000.
-- بيطبع اللينك في الآخر، وبيكتب كل الروابط في ملف:
+- بيثبّت **Tailscale** وبينادي `tailscale up`.
+- **مش بيستنى تسجيل الدخول:** على جهاز نضيف، `tailscale up` بيطبع **لينك** شكله `https://login.tailscale.com/...`، والمثبت بيكمّل شغله على طول من غير ما يوقف. يعني **مش هيطلع لينك موبايل في آخر التثبيت** لحد ما تسجّل الدخول.
+
+### الخطوة اللي عليك (مرة واحدة)
+
+1. وانت متابع التثبيت، لما يطلع سطر فيه `https://login.tailscale.com/...`، **انسخه وافتحه في متصفح ويندوز** وسجّل الدخول بحساب Google.
+2. بعد ما التثبيت يخلص، نفّذ:
+
+```bash
+sudo bash ~/src/erpnext-main/customizations/setup-remote.sh 8000
+```
+
+(أو `bash ~/doctor.sh --repair`.) السكريبت ده آمن إنه يتشغّل أكتر من مرة: لو كل حاجة شغالة مش بيعمل حاجة.
+
+3. بعدها اللينك بيتكتب في ملف:
 
 ```text
 ~/erpnext-links.txt
@@ -794,7 +875,7 @@ Host rejected mount with error -2
 **الحل:** في الدليل ده اسم المشاركة `erpnext-share` والمجلد على ويندوز `ERPNext-Transfer`. لو سمّيت المشاركة باسم تاني (مثلًا `ERPNext-Transfer`)، الأمر يبقى:
 
 ```bash
-sudo mount -t vboxsf ERPNext-Transfer /mnt
+sudo mkdir -p /mnt/share && sudo mount -t vboxsf ERPNext-Transfer /mnt/share
 ```
 
 اعرف الاسم الحقيقي للمشاركة من:
