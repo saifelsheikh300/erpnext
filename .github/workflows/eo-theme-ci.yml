@@ -174,6 +174,26 @@ jobs:
               page.fill("#login_password", "admin")
               page.click("button[type=submit]")
               page.wait_for_timeout(6000)
+              # لو ظهر السيتاب ويزارد بنخلّصه بالضغط على التالي/إنهاء لحد ما يدخل الديسك
+              for _ in range(8):
+                  if "/setup-wizard" not in page.url:
+                      break
+                  try:
+                      if page.locator("input[data-fieldname=company_name]").count():
+                          page.fill("input[data-fieldname=company_name]", "EO Test")
+                      if page.locator("input[data-fieldname=company_abbreviation]").count():
+                          page.fill("input[data-fieldname=company_abbreviation]", "EOT")
+                  except Exception:
+                      pass
+                  try:
+                      btn = page.locator("button.btn-primary:visible").last
+                      if not btn.count():
+                          break
+                      btn.click()
+                  except Exception:
+                      break
+                  page.wait_for_timeout(3500)
+              print("URL بعد الويزارد:", page.url)
 
               for label, value, shot in [
                   ("default", "افتراضي", "shots/dark-default.png"),
