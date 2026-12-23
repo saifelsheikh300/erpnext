@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# restore-backup.sh — يرجّع نسخة احتياطية على جهاز جديد (أو على نفس الجهاز).
+# restore-backup.sh: يرجّع نسخة احتياطية على جهاز جديد (أو على نفس الجهاز).
 #
 # الاستخدام:
 #   curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/restore-backup.sh | bash
@@ -117,8 +117,8 @@ printf '\n== استرجاع نسخة احتياطية ==\n'
 printf 'مجلد bench: %s\n' "$BENCH_DIR"
 printf 'الملف: %s\n' "$DB_FILE"
 printf 'الموقع: %s\n' "$SITE"
-if [ -n "$FILES_TAR" ]; then ok "مرفقات عامة: $(basename "$FILES_TAR")"; else warn "مفيش ملف مرفقات عامة (files.tar) — هكمّل بالداتابيز بس، يعني الصور والمرفقات القديمة مش هترجع."; fi
-if [ -n "$PRIV_TAR" ]; then ok "مرفقات خاصة: $(basename "$PRIV_TAR")"; else warn "مفيش ملف مرفقات خاصة (private-files.tar) — هكمّل من غيره."; fi
+if [ -n "$FILES_TAR" ]; then ok "مرفقات عامة: $(basename "$FILES_TAR")"; else warn "مفيش ملف مرفقات عامة (files.tar)، هكمّل بالداتابيز بس، يعني الصور والمرفقات القديمة مش هترجع."; fi
+if [ -n "$PRIV_TAR" ]; then ok "مرفقات خاصة: $(basename "$PRIV_TAR")"; else warn "مفيش ملف مرفقات خاصة (private-files.tar)، هكمّل من غيره."; fi
 printf '\n'
 
 # ------------------------------------------------------------------ الموقع موجود؟
@@ -149,7 +149,7 @@ fi
 ok "الداتابيز اترجعت"
 
 printf '\nبشتغل migrate...\n'
-bench --site "$SITE" migrate </dev/null || warn "migrate رجع بخطأ — الموقع ممكن يشتغل برضه، بس راجع اللوج."
+bench --site "$SITE" migrate </dev/null || warn "migrate رجع بخطأ، الموقع ممكن يشتغل برضه، بس راجع اللوج."
 
 bench --site "$SITE" clear-cache </dev/null || warn "clear-cache رجع بخطأ."
 
@@ -157,7 +157,7 @@ printf '\nبعيد تشغيل الخدمات...\n'
 if ! bench restart </dev/null 2>/dev/null; then
   sudo systemctl restart erpnext-redis erpnext erpnext-worker erpnext-scheduler 2>/dev/null \
     || sudo systemctl restart erpnext 2>/dev/null \
-    || warn "مقدرتش أعيد تشغيل الخدمة — شغّل: sudo systemctl restart erpnext"
+    || warn "مقدرتش أعيد تشغيل الخدمة، شغّل: sudo systemctl restart erpnext"
 fi
 ok "الخدمات اتعملها إعادة تشغيل"
 
