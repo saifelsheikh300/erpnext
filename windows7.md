@@ -173,20 +173,28 @@ sudo tailscale funnel --bg off
 **Win** → اكتب `PowerShell` → كليك يمين → **Run as administrator** → الصق ده مرة واحدة:
 
 ```powershell
-$sp = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
-Remove-Item "$sp\*" -Force -Recurse -ErrorAction SilentlyContinue
+$vbs = "$env:USERPROFILE\ERPNext.vbs"
 $vb = @("C:\Program Files\Oracle\VirtualBox\VBoxManage.exe","C:\Program Files (x86)\Oracle\VirtualBox\VBoxManage.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($vb) {
   $name = ((& $vb list vms) | Select-Object -First 1) -replace '^"([^"]+)".*$','$1'
   $l1 = 'Set sh = CreateObject("WScript.Shell")'
   $l2 = 'sh.Run """' + $vb + '"" startvm ""' + $name + '"" --type headless", 0, False'
-  Set-Content -Path "$sp\ERPNext.vbs" -Value @($l1,$l2) -Encoding ASCII
+  Set-Content -Path $vbs -Value @($l1,$l2) -Encoding ASCII
+  Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'ERPNext' -Value ('wscript.exe "' + $vbs + '"')
   Write-Host "VM: $name"
-  Write-Host "OK -> $sp\ERPNext.vbs"
+  Write-Host "File exists: $(Test-Path $vbs)"
+  Write-Host "Registry: $((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').ERPNext)"
 } else { Write-Host "VBoxManage not found" }
 ```
 
-لازم يظهر سطر **`VM:`** وبعده اسم الجهاز، وبعده سطر **`OK`** بالمسار.
+الملف بيتكتب في **مجلد المستخدم** (`C:\Users\<اسم-اليوزر-في-ويندوز>\ERPNext.vbs`) والتشغيل التلقائي بيتسجّل في **الريجستري**، مش في مجلد Startup.
+
+لازم تشوف **٣ سطور**:
+1. **`VM:`** وبعده اسم الجهاز
+2. **`File exists: True`**
+3. **`Registry:`** وبعده `wscript.exe "C:\Users\...\ERPNext.vbs"`
+
+لو `File exists: False` أو سطر الريجستري فاضي، يبقى البلوك ما اشتغلش — شوف العطل **١٩**.
 
 الجهاز بياخد **١٠ لـ١٢ دقيقة** لحد ما يبقى جاهز بعد تشغيل ويندوز، فاستنى قبل ما تفتح الموقع.
 
@@ -445,6 +453,19 @@ bench --site site1.local clear-cache
 **المشكلة:** الملف بيشتغل مخفي، فلو الأمر فشل مش هتظهر أي رسالة — الجهاز ببساطة مش بيقوم.
 **السبب الغالب:** الاسم اللي في `ERPNext.vbs` مش مطابق لاسم الجهاز في VirtualBox (مثلًا الملف فيه `ERPNext` والجهاز اسمه `erpnext` أو العكس، أو فيه أكتر من جهاز والأمر خد واحد تاني).
 **الحل:** شغّل `"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" list vms` واقرا الاسم بالظبط، وبعدين افتح `ERPNext.vbs` بـNotepad وعدّل الاسم بين علامتي التنصيص اللي بعد `startvm`. أو أعِد **خطوة ١٣** من الأول، لأنها بتقرا الاسم لوحدها.
+
+### ١٩) مجلد Startup رفض الملف بـAccess denied
+
+**الرسالة اللي ظهرت:**
+
+```text
+Set-Content : Access to the path '...\Start Menu\Programs\Startup\ERPNext.vbs' is denied.
+```
+
+**المشكلة:** مجلد Startup محمي على ويندوز ٧ (وأحيانًا محمي بسياسة من برنامج الحماية)، فكتابة ملف فيه بتفشل — وأسوأ حاجة إن السطر اللي بعده ممكن يطبع `OK` ويخلّيك تفتكر إن كل حاجة تمام.
+**الحل:** متكتبش في مجلد Startup خالص. استخدم الطريقة اللي في **خطوة ١٣**: الملف في `C:\Users\<اسم-اليوزر-في-ويندوز>\ERPNext.vbs` والتشغيل التلقائي مفتاح في الريجستري (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
+**للتأكد:** `Test-Path "$env:USERPROFILE\ERPNext.vbs"` لازم يرجع `True`، و`(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').ERPNext` لازم يرجّع مسار الملف.
+**ولو عايز تلغي التشغيل التلقائي:** `Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'ERPNext'`.
 
 ---
 

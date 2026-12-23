@@ -7818,41 +7818,62 @@ stop_stale_bench_redis() {
 if ! stop_stale_bench_redis; then
   exit 1
 fi
+# الخدمة بتشغّل bench serve مباشرة (مش bench start)، عشان bench start بيلف في حلقة:
+# بيموت كل ثواني وRestart=always بيعيده، فالموقع بيبقى بيرد وبيقع. وكمان بنفصل
+# الـworker والـscheduler في وحدتين مستقلتين بدل ما يكونوا جوه Procfile.
 UNIT_FILE="/etc/systemd/system/erpnext.service"
+WORKER_UNIT="/etc/systemd/system/erpnext-worker.service"
+SCHED_UNIT="/etc/systemd/system/erpnext-scheduler.service"
 NODE_BIN="$(dirname "$(command -v node)")"
-if [ -f "$UNIT_FILE" ] && grep -q "$BENCH_DIR" "$UNIT_FILE"; then
-  ok "ملف الخدمة موجود بالفعل"
-else
-  sudo tee "$UNIT_FILE" >/dev/null <<UNIT_END
+BENCH_PATH="$NODE_BIN:$BENCH_BIN:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+# bench بيعتمد على redis على 11000 (queue) و13000 (cache). من غير bench start مفيش حاجة
+# بتشغّلهم، فبنشغّلهم قبل الخدمة (daemonize عشان يفضلوا شغالين بين الـrestarts).
+REDIS_BOOT='/bin/bash -lc "redis-cli -p 11000 ping >/dev/null 2>&1 || redis-server --port 11000 --daemonize yes; redis-cli -p 13000 ping >/dev/null 2>&1 || redis-server --port 13000 --daemonize yes"'
+
+write_unit() { # $1=file $2=description $3=extra After= $4=command $5=RestartSec
+  sudo tee "$1" >/dev/null <<UNIT_END
 [Unit]
-Description=ERPNext bench
-After=network.target mariadb.service redis-server.service
+Description=$2
+After=network.target mariadb.service redis-server.service $3
 
 [Service]
 Type=simple
 User=$USER
 Environment=HOME=$HOME
-Environment=PATH=$NODE_BIN:$BENCH_BIN:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=PATH=$BENCH_PATH
 WorkingDirectory=$BENCH_DIR
-ExecStart=/bin/bash -lc "bench start"
+ExecStartPre=$REDIS_BOOT
+ExecStart=/bin/bash -lc "exec $4"
 Restart=always
-RestartSec=5
+RestartSec=$5
 
 [Install]
 WantedBy=multi-user.target
 UNIT_END
-  ok "ملف الخدمة اتكتب في $UNIT_FILE"
+}
+
+if [ -f "$UNIT_FILE" ] && grep -q "$BENCH_DIR" "$UNIT_FILE" && ! grep -q 'bench start' "$UNIT_FILE"; then
+  ok "ملف خدمة الويب موجود بالفعل (bench serve)"
+else
+  write_unit "$UNIT_FILE" "ERPNext web (bench serve)" "" "bench serve --host 0.0.0.0 --port 8000" 5
+  ok "خدمة الويب اتكتبت: bench serve على 0.0.0.0:8000 (بدل bench start)"
 fi
+write_unit "$WORKER_UNIT" "ERPNext worker (bench worker)" "erpnext.service" "bench worker --queue short,default,long" 10
+ok "خدمة الـworker اتكتبت"
+write_unit "$SCHED_UNIT" "ERPNext scheduler (bench schedule)" "erpnext.service" "bench schedule" 10
+ok "خدمة الـscheduler اتكتبت"
 
 sudo systemctl daemon-reload
 SERVICE_START_TIME="$(date --iso-8601=seconds)"
-sudo systemctl enable --now erpnext
+sudo systemctl enable --now erpnext erpnext-worker erpnext-scheduler
 sleep 30
 if sudo systemctl is-active --quiet erpnext; then
-  ok "الخدمة active بعد 30 ثانية"
+  ok "خدمة الويب active بعد 30 ثانية"
 else
-  warn "الخدمة مش active بعد 30 ثانية. السبب المحتمل: Redis قديم على 11000 أو 13000، أو خطأ في MariaDB/bench؛ هكمل فحص الموقع وأعرض اللوج لو لسه فيه مشكلة."
+  warn "خدمة الويب مش active بعد 30 ثانية. السبب المحتمل: Redis قديم على 11000 أو 13000، أو خطأ في MariaDB/bench؛ هكمل فحص الموقع وأعرض اللوج لو لسه فيه مشكلة."
 fi
+if sudo systemctl is-active --quiet erpnext-worker; then ok "خدمة الـworker شغالة"; else warn "خدمة الـworker مش شغالة: sudo journalctl -u erpnext-worker -n 30 --no-pager"; fi
+if sudo systemctl is-active --quiet erpnext-scheduler; then ok "خدمة الـscheduler شغالة"; else warn "خدمة الـscheduler مش شغالة: sudo journalctl -u erpnext-scheduler -n 30 --no-pager"; fi
 
 # ------------------------------------------------------- الوصول من بره: binding
 # gunicorn بيرجع 127.0.0.1 افتراضيًا. بنخليه 0.0.0.0 عشان Tailscale (Serve أو Funnel)
