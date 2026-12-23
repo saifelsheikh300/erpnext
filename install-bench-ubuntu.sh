@@ -6927,6 +6927,51 @@ sudo -v
 ( while true; do sleep 60; sudo -n true 2>/dev/null || exit; done ) >/dev/null 2>&1 &
 SUDO_KEEPALIVE=$!
 
+# ------------------------------------------------------- swap أوتوماتيك
+# على الأجهزة اللي رامها أقل من 4 جيجا، البناء بيموت بـ OOM. فبنعمل swap 4 جيجا
+# هنا مرة واحدة، والسكربت بيكمّل عادي من غير ما المستخدم يكتب أي أمر.
+ensure_swap_4g() {
+  local active mem_kb swapfile
+  active=$(awk 'NR>1 && NF {c++} END {print c+0}' /proc/swaps 2>/dev/null || echo 0)
+  if [ "${active:-0}" -gt 0 ]; then
+    echo "swap موجود بالفعل"
+    return 0
+  fi
+  mem_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)
+  if [ "${mem_kb:-0}" -ge 4194304 ]; then
+    echo "الرام 4 جيجا أو أكتر، مش محتاج swap"
+    return 0
+  fi
+  swapfile=/swapfile
+  echo "الرام أقل من 4 جيجا، بنعمل swap 4 جيجا..."
+  if sudo test -f "$swapfile"; then
+    sudo swapoff "$swapfile" >/dev/null 2>&1 || true
+    sudo rm -f "$swapfile" >/dev/null 2>&1 || true
+  fi
+  if ! sudo fallocate -l 4G "$swapfile" >/dev/null 2>&1; then
+    sudo rm -f "$swapfile" >/dev/null 2>&1 || true
+    if ! sudo dd if=/dev/zero of="$swapfile" bs=1M count=4096 status=none 2>/dev/null; then
+      warn "معرفتش أخصص 4 جيجا لـswap. كمّل وشوف قسم OOM في الدليل لو البناء وقع."
+      return 0
+    fi
+  fi
+  sudo chmod 600 "$swapfile" || true
+  if ! sudo mkswap "$swapfile" >/dev/null 2>&1; then
+    warn "mkswap فشل، مفيش swap. كمّل وشوف قسم OOM في الدليل."
+    return 0
+  fi
+  if ! sudo swapon "$swapfile" >/dev/null 2>&1; then
+    warn "swapon فشل، مفيش swap. كمّل وشوف قسم OOM في الدليل."
+    return 0
+  fi
+  if ! grep -qE "^[[:space:]]*$swapfile[[:space:]]" /etc/fstab 2>/dev/null; then
+    echo "$swapfile none swap sw 0 0" | sudo tee -a /etc/fstab >/dev/null
+  fi
+  echo "اتعمل swap 4 جيجا"
+  return 0
+}
+ensure_swap_4g
+
 # ------------------------------------------------------- 1) الحزم
 STAGE="1/$TOTAL  حزم النظام (زي المحطة 3 في README)"
 say "1/$TOTAL  حزم النظام"
