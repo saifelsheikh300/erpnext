@@ -51,7 +51,7 @@ jobs:
           echo "بركّب الحزم"
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
             mariadb-server mariadb-client redis-server python3-dev python3-pip \
-            python3-venv python3.12-venv libmariadb-dev libmysqlclient-dev git curl pkg-config libffi-dev build-essential
+            python3-venv libmariadb-dev git curl pkg-config libffi-dev build-essential
 
       - name: ٣) تشغيل mariadb
         run: |
