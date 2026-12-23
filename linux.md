@@ -164,4 +164,12 @@ bash ~/install-bench-ubuntu.sh
 
 لو وقف تاني في نفس المرحلة، الخطوات اليدوية كلها في [manual.md](manual.md)، بنفس ترقيم المراحل، وشغالة على لينكس زي ما هي.
 
+**الموقع كان شغال ووقف بعد ريستارت، أو الخدمات (`erpnext` / `erpnext-worker` / `erpnext-scheduler`) مش قايمة، أو redis على `11000`/`13000` مش شغال** — أمر واحد بيصلّح الخدمات من غير إعادة تثبيت:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+```
+
+بيكتب الخدمات التلاتة تاني بنفس نسخة المثبّت الجديد (وكل واحدة بتشغّل redis قبل ما تقوم)، ويعمل `daemon-reload` و`enable --now`، ويطبع حالة كل خدمة وآخر ٢٠ سطر لوج لأي واحدة واقفة. آمن لو اتشغل أكتر من مرة، ومش بيلمس الداتابيز.
+
 **إزاي تعرف إن المحطة دي نجحت:** صفحة الدخول بتفتح على `http://localhost:8000`، و`cd ~/frappe/frappe-bench && bench --site site1.local list-apps` بيرجع `frappe` و`erpnext` و`easyorders_bridge`.

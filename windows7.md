@@ -467,6 +467,17 @@ Set-Content : Access to the path '...\Start Menu\Programs\Startup\ERPNext.vbs' i
 **للتأكد:** `Test-Path "$env:USERPROFILE\ERPNext.vbs"` لازم يرجع `True`، و`(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').ERPNext` لازم يرجّع مسار الملف.
 **ولو عايز تلغي التشغيل التلقائي:** `Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'ERPNext'`.
 
+### ٢٠) الريدس بيموت بعد إعادة التشغيل والموقع بيقف
+
+**المشكلة:** بعد ما تعمل ريستارت للجهاز، الموقع ما بيفتحش (أو بيفتح صفحة خطأ) والـworker والـscheduler واقفين. السبب إن redis اللي على المنفذ `11000` (الطابور) و`13000` (الكاش) مش بيقوم لوحده بعد البوت، و`bench` من غيره مش شغال.
+**الحل** — أمر واحد في كونسول الأوبونتو بيصلّح كل حاجة من غير إعادة تثبيت:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+```
+
+الأمر بيكتب الخدمات التلاتة (`erpnext` + `erpnext-worker` + `erpnext-scheduler`) بنفس نسخة المثبّت الجديد، وكل واحدة فيهم بتشغّل redis على `11000` و`13000` قبل ما تقوم — فالمشكلة مش بترجع تاني بعد الريستارت. وبعدها بيطبع حالة كل خدمة، ولو حاجة واقفة بيوريك آخر ٢٠ سطر لوج منها. مش بيعيد تثبيت ومش بيلمس الداتابيز، وينفع تشغله أكتر من مرة.
+
 ---
 
 ## مراجع وملاحظات
