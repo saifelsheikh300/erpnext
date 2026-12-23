@@ -105,6 +105,7 @@ jobs:
           bench --site "$SITE" set-config language ar
           bench --site "$SITE" execute frappe.db.set_value --args '["System Settings", "System Settings", "language", "ar"]'
           bench --site "$SITE" execute frappe.db.commit
+          bench set-config -g default_site "$SITE"
           nohup bench serve --port 8000 > /tmp/serve.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS -o /dev/null -H "Host: $SITE" http://127.0.0.1:8000/api/method/frappe.auth.get_logged_user; then break; fi
@@ -159,8 +160,7 @@ jobs:
 
           with sync_playwright() as p:
               browser = p.chromium.launch()
-              ctx = browser.new_context(viewport={"width": 1440, "height": 900},
-                                        extra_http_headers={"Host": SITE})
+              ctx = browser.new_context(viewport={"width": 1440, "height": 900})
               page = ctx.new_page()
               page.goto(BASE + "/login", wait_until="domcontentloaded")
               page.fill("#login_email", "Administrator")
