@@ -546,17 +546,52 @@ check_assets() {
 }
 
 # ---------------------------------------------------------------- 8) إكمال الإعداد
+# ملاحظة مهمة: لو desktop:home_page فاضل "setup-wizard"، Frappe ما بيبنِيش الشريط العلوي خالص
+# (desk.js: make_nav_bar() بتعمل الـToolbar بس لو frappe.boot.home_page !== "setup-wizard").
+# النتيجة: الموقع شغال بس من غير شريط علوي (مفيش بحث ولا جرس ولا أفاتار). الفحص هنا بيكشفها ويصلّحها.
 check_setup_complete() {
-  say "8) إكمال الإعداد (setup_complete)"
-  local val="" pending=""
+  say "8) إكمال الإعداد (setup_complete) والشريط العلوي"
+  local val="" pending="" home_page=""
   val="$(bench --site "$SITE" execute frappe.db.get_single_value --args "['System Settings','setup_complete']" 2>/dev/null | tr -d '[:space:]' || true)"
   pending="$(bench --site "$SITE" execute frappe.db.get_all --kwargs "{'doctype':'Installed Application','fields':['app_name'],'filters':{'is_setup_complete':0},'limit_page_length':0}" 2>/dev/null || true)"
-  if [ "$val" = "1" ] && ! printf '%s' "$pending" | grep -q "'app_name'"; then
-    ok "الإعداد مكتمل (setup_complete=1 وكل التطبيقات is_setup_complete=1)"
+  home_page="$(bench --site "$SITE" execute frappe.db.get_default --args "['desktop:home_page']" 2>/dev/null | tr -d '[:space:]"' || true)"
+
+  # ١) الصفحة الرئيسية: السبب المباشر لغياب الشريط العلوي
+  if [ "$home_page" = "setup-wizard" ]; then
+    warn "الصفحة الرئيسية لسه setup-wizard — وده بيخلي Frappe ما يبنِيش الشريط العلوي خالص."
+    if [ "$REPAIR" = 1 ] && bench --site "$SITE" execute frappe.db.set_default \
+         --kwargs "{'key':'desktop:home_page','value':'workspace'}" >/dev/null 2>&1; then
+      bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
+      fixed "الصفحة الرئيسية اتظبطت على workspace — اعمل تحديث للمتصفح بـCtrl+Shift+R"
+      home_page="workspace"
+    fi
+  fi
+
+  if [ "$val" = "1" ] && ! printf '%s' "$pending" | grep -q "'app_name'" && [ "$home_page" != "setup-wizard" ]; then
+    ok "الإعداد مكتمل (setup_complete=1 وكل التطبيقات is_setup_complete=1) والصفحة الرئيسية $home_page"
     record "إكمال الإعداد (setup_complete)" ok
     return 0
   fi
-  record "إكمال الإعداد (setup_complete)" fail "لسه فيه شاشة الإعداد الأولى (Company/Currency) — افتح http://localhost:8000 وكمّلها، أو نفّذ: bench --site $SITE execute frappe.db.set_value --args \"['Installed Application','frappe','is_setup_complete',1]\""
+  if [ "$REPAIR" = 1 ]; then
+    local app
+    for app in frappe erpnext; do
+      bench --site "$SITE" execute frappe.db.set_value \
+        --kwargs "{'doctype':'Installed Application','name':'$app','fieldname':'is_setup_complete','value':1}" >/dev/null 2>&1 || true
+    done
+    bench --site "$SITE" execute frappe.db.set_single_value \
+      --kwargs "{'doctype':'System Settings','fieldname':'setup_complete','value':1}" >/dev/null 2>&1 || true
+    bench --site "$SITE" execute frappe.db.set_default \
+      --kwargs "{'key':'desktop:home_page','value':'workspace'}" >/dev/null 2>&1 || true
+    bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
+    val="$(bench --site "$SITE" execute frappe.db.get_single_value --args "['System Settings','setup_complete']" 2>/dev/null | tr -d '[:space:]' || true)"
+    home_page="$(bench --site "$SITE" execute frappe.db.get_default --args "['desktop:home_page']" 2>/dev/null | tr -d '[:space:]"' || true)"
+    if [ "$val" = "1" ] && [ "$home_page" != "setup-wizard" ]; then
+      fixed "الإعداد اتعلّم كمكتمل والصفحة الرئيسية بقت $home_page — اعمل تحديث للمتصفح بـCtrl+Shift+R"
+      record "إكمال الإعداد (setup_complete)" fixed
+      return 0
+    fi
+  fi
+  record "إكمال الإعداد (setup_complete)" fail "لسه فيه شاشة الإعداد الأولى (Company/Currency) أو الصفحة الرئيسية setup-wizard — كمّل الإعداد من http://localhost:8000، أو نفّذ: bench --site $SITE execute frappe.db.set_default --kwargs \"{'key':'desktop:home_page','value':'workspace'}\" && bench --site $SITE execute frappe.db.set_single_value --kwargs \"{'doctype':'System Settings','fieldname':'setup_complete','value':1}\" && bench --site $SITE clear-cache"
   return 1
 }
 
