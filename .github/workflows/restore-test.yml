@@ -217,15 +217,36 @@ jobs:
           set -x
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
-          getv() { # $1=docname $2=field — بنقرا من frappe نفسه عشان النص العربي يطلع خام
-            env/bin/python - "$1" "$2" <<'PY' 2>/dev/null | tail -1
+          cat > /tmp/getv.py <<'PY'
           import sys
+
           import frappe
-          frappe.init(site="site1.local", sites_path="sites")
-          frappe.connect()
-          v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
-          print("" if v is None else v)
+
+
+          def main():
+              frappe.init(site="site1.local", sites_path="sites")
+              frappe.connect()
+              v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
+              out = "" if v is None else str(v)
+              sys.stdout.buffer.write(b"@@V@@" + out.encode("utf-8"))
+              sys.stdout.buffer.flush()
+
+
+          try:
+              main()
+          except Exception:
+              import traceback
+
+              traceback.print_exc()
+              sys.stdout.buffer.write(b"@@V@@")
+              sys.stdout.buffer.flush()
           PY
+          getv() { # $1=docname $2=field
+            local o
+            o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
+            o=${o##*@@V@@}
+            if [ -z "$o" ]; then tail -n 5 /tmp/getv.err >&2; fi
+            printf '%s' "$o"
           }
           start() { # $1=json args -> يطبع اسم الطلب
             local out rc
@@ -262,9 +283,11 @@ jobs:
           DOC=$(start '["/private/files/not-gzip-database.sql.gz"]')
           echo "DOC=$DOC"
           case "$DOC" in DR-*) ;; *) echo "✖ مفيش اسم طلب صالح: $DOC" >&2; exit 1;; esac
-          echo "=== probe get_value ===" >> "$GITHUB_STEP_SUMMARY"
-          bench --site $SITE execute frappe.db.get_value \
-            --args "[\"Database Restore\",\"$DOC\",\"status\"]" 2>&1 | tail -n 25 >> "$GITHUB_STEP_SUMMARY" || true
+          echo "=== probe getv ===" >> "$GITHUB_STEP_SUMMARY"
+          env/bin/python /tmp/getv.py "$DOC" status >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "=== probe getv stderr ===" >> "$GITHUB_STEP_SUMMARY"
+          tail -n 8 /tmp/getv.err >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
           ST=$(wait_status "$DOC")
           REASON=$(getv "$DOC" reason || true)
           echo "ST=$ST REASON=$REASON" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -283,15 +306,36 @@ jobs:
           set -x
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
-          getv() { # $1=docname $2=field — بنقرا من frappe نفسه عشان النص العربي يطلع خام
-            env/bin/python - "$1" "$2" <<'PY' 2>/dev/null | tail -1
+          cat > /tmp/getv.py <<'PY'
           import sys
+
           import frappe
-          frappe.init(site="site1.local", sites_path="sites")
-          frappe.connect()
-          v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
-          print("" if v is None else v)
+
+
+          def main():
+              frappe.init(site="site1.local", sites_path="sites")
+              frappe.connect()
+              v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
+              out = "" if v is None else str(v)
+              sys.stdout.buffer.write(b"@@V@@" + out.encode("utf-8"))
+              sys.stdout.buffer.flush()
+
+
+          try:
+              main()
+          except Exception:
+              import traceback
+
+              traceback.print_exc()
+              sys.stdout.buffer.write(b"@@V@@")
+              sys.stdout.buffer.flush()
           PY
+          getv() { # $1=docname $2=field
+            local o
+            o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
+            o=${o##*@@V@@}
+            if [ -z "$o" ]; then tail -n 5 /tmp/getv.err >&2; fi
+            printf '%s' "$o"
           }
           start() { # $1=json args -> يطبع اسم الطلب
             local out rc
@@ -345,15 +389,36 @@ jobs:
           set -x
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
-          getv() { # $1=docname $2=field — بنقرا من frappe نفسه عشان النص العربي يطلع خام
-            env/bin/python - "$1" "$2" <<'PY' 2>/dev/null | tail -1
+          cat > /tmp/getv.py <<'PY'
           import sys
+
           import frappe
-          frappe.init(site="site1.local", sites_path="sites")
-          frappe.connect()
-          v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
-          print("" if v is None else v)
+
+
+          def main():
+              frappe.init(site="site1.local", sites_path="sites")
+              frappe.connect()
+              v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
+              out = "" if v is None else str(v)
+              sys.stdout.buffer.write(b"@@V@@" + out.encode("utf-8"))
+              sys.stdout.buffer.flush()
+
+
+          try:
+              main()
+          except Exception:
+              import traceback
+
+              traceback.print_exc()
+              sys.stdout.buffer.write(b"@@V@@")
+              sys.stdout.buffer.flush()
           PY
+          getv() { # $1=docname $2=field
+            local o
+            o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
+            o=${o##*@@V@@}
+            if [ -z "$o" ]; then tail -n 5 /tmp/getv.err >&2; fi
+            printf '%s' "$o"
           }
           start() { # $1=json args -> يطبع اسم الطلب
             local out rc
@@ -410,15 +475,36 @@ jobs:
           set -x
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
-          getv() { # $1=docname $2=field — بنقرا من frappe نفسه عشان النص العربي يطلع خام
-            env/bin/python - "$1" "$2" <<'PY' 2>/dev/null | tail -1
+          cat > /tmp/getv.py <<'PY'
           import sys
+
           import frappe
-          frappe.init(site="site1.local", sites_path="sites")
-          frappe.connect()
-          v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
-          print("" if v is None else v)
+
+
+          def main():
+              frappe.init(site="site1.local", sites_path="sites")
+              frappe.connect()
+              v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
+              out = "" if v is None else str(v)
+              sys.stdout.buffer.write(b"@@V@@" + out.encode("utf-8"))
+              sys.stdout.buffer.flush()
+
+
+          try:
+              main()
+          except Exception:
+              import traceback
+
+              traceback.print_exc()
+              sys.stdout.buffer.write(b"@@V@@")
+              sys.stdout.buffer.flush()
           PY
+          getv() { # $1=docname $2=field
+            local o
+            o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
+            o=${o##*@@V@@}
+            if [ -z "$o" ]; then tail -n 5 /tmp/getv.err >&2; fi
+            printf '%s' "$o"
           }
           start() { # $1=json args -> يطبع اسم الطلب
             local out rc
