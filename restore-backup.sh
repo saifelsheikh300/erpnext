@@ -6,9 +6,9 @@
 #   أو لو الملفات في مجلد معيّن:
 #   curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/restore-backup.sh | bash -s -- /path/to/backups
 #
-# بيدوّر على أحدث ملف `*-database.sql.gz` في: المجلد اللي انت باصي له، أو ~/backups، أو
-# sites جوه الـbench، أو المجلد الحالي. وبياخد معاه ملفات المرفقات لو موجودة.
-# بيعمل نسخة احتياطية من الوضع الحالي قبل ما يرجّع، وبيقدر يتشغّل أكتر من مرة.
+# بيدوّر على ملف `*-database.sql.gz` في المسار اللي تمرّره، أو في ~/backups بس.
+# بيعمل نسخة احتياطية من الوضع الحالي قبل ما يرجّع، ومش بيسأل أي سؤال لو النسخة واحدة.
+# آمن لو اتشغل أكتر من مرة.
 
 set -uo pipefail
 
@@ -29,6 +29,11 @@ fi
 RUN_HOME="$(getent passwd "$RUN_USER" | cut -d: -f6)"
 [ -n "${RUN_HOME:-}" ] || RUN_HOME="$HOME"
 
+# ------------------------------------------------------------------ bench موجود؟
+if ! command -v bench >/dev/null 2>&1; then
+  die "bench مش موجود. اتأكد إنك جوه $RUN_HOME/frappe/frappe-bench أو إن التثبيت كامل."
+fi
+
 # ------------------------------------------------------------------ bench dir
 BENCH_DIR="$RUN_HOME/frappe/frappe-bench"
 if [ ! -d "$BENCH_DIR/apps" ]; then
@@ -40,24 +45,41 @@ if [ ! -d "$BENCH_DIR/apps" ]; then
   done
   unset _cand
 fi
-[ -d "$BENCH_DIR/sites" ] || die "مش لاقي مجلد bench. دوّرت في: $RUN_HOME/frappe/frappe-bench و /frappe/frappe-bench و /home/*/frappe/frappe-bench. لو الـbench في مكان تاني، قولّي المسار."
+[ -d "$BENCH_DIR/sites" ] || die "مش لاقي مجلد bench. دوّرت في: $RUN_HOME/frappe/frappe-bench و /frappe/frappe-bench و /home/*/frappe/frappe-bench."
 
 # ------------------------------------------------------------------ مكان النسخة
-SEARCH_DIRS=()
-[ -n "${1:-}" ] && SEARCH_DIRS+=("$1")
-SEARCH_DIRS+=("$RUN_HOME/backups" "$BENCH_DIR/sites" "$PWD")
+SEARCH_DIR="${1:-$RUN_HOME/backups}"
+[ -d "$SEARCH_DIR" ] || die "المجلد مش موجود: $SEARCH_DIR. اعمل: mkdir -p $RUN_HOME/backups وحط ملفات النسخة جواه."
 
-DB_FILE=""
-for d in "${SEARCH_DIRS[@]}"; do
-  [ -d "$d" ] || continue
-  _found="$(find "$d" -maxdepth 4 -type f -name '*-database.sql.gz' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-)"
-  if [ -n "$_found" ]; then
-    DB_FILE="$_found"
-    break
+mapfile -t CANDS < <(find "$SEARCH_DIR" -maxdepth 1 -type f -name '*-database.sql.gz' -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-)
+
+if [ "${#CANDS[@]}" -eq 0 ]; then
+  die "مفيش أي ملف نسخة احتياطية (*-database.sql.gz) في $SEARCH_DIR. حط الملفات جواه وشغّلني تاني."
+fi
+
+if [ "${#CANDS[@]}" -gt 1 ]; then
+  printf '\nفيه أكتر من نسخة في %s:\n' "$SEARCH_DIR"
+  i=1
+  for f in "${CANDS[@]}"; do
+    printf '  %s) %s\n' "$i" "$(basename "$f")"
+    i=$((i+1))
+  done
+  CHOICE=""
+  if [ -r /dev/tty ]; then
+    printf '\nاكتب رقم النسخة اللي عايزها: '
+    read -r CHOICE </dev/tty 2>/dev/null || CHOICE=""
   fi
-done
-unset _found
-[ -n "$DB_FILE" ] || die "مش لاقي أي ملف نسخة احتياطية (*-database.sql.gz). حط الملفات في مجلد اسمه backups في home بتاعك: $RUN_HOME/backups"
+  if [ -z "$CHOICE" ]; then
+    die "فيه أكتر من نسخة ومفيش ترمينال أختار منه. سيب نسخة واحدة في المجلد، أو مرّر مسارها: bash -s -- <مسار-النسخة>"
+  fi
+  case "$CHOICE" in
+    ''|*[!0-9]*) die "الاختيار مش رقم. شغّلني تاني واكتب رقم من القايمة." ;;
+  esac
+  [ "$CHOICE" -ge 1 ] && [ "$CHOICE" -le "${#CANDS[@]}" ] || die "الرقم بره القايمة. شغّلني تاني واختار من ١ لـ${#CANDS[@]}."
+  DB_FILE="${CANDS[$((CHOICE-1))]}"
+else
+  DB_FILE="${CANDS[0]}"
+fi
 
 BACKUP_DIR="$(cd "$(dirname "$DB_FILE")" && pwd)"
 BASE="$(basename "$DB_FILE")"
@@ -80,7 +102,6 @@ else
 fi
 [ -n "$SITE_RAW" ] || die "مش عارف أطلع اسم الموقع من اسم الملف: $BASE"
 
-# اسم الموقع جوه الأوامر بنقطة (site1.local)، وفي اسم الملف بشرطة سفلية (site1_local)
 SITE=""
 for cand in "$SITE_RAW" "$(printf '%s' "$SITE_RAW" | tr '_' '.')"; do
   if [ -f "$BENCH_DIR/sites/$cand/site_config.json" ]; then
@@ -119,22 +140,28 @@ printf 'الملف: %s\n' "$DB_FILE"
 printf 'الموقع: %s\n' "$SITE"
 if [ -n "$FILES_TAR" ]; then ok "مرفقات عامة: $(basename "$FILES_TAR")"; else warn "مفيش ملف مرفقات عامة (files.tar)، هكمّل بالداتابيز بس، يعني الصور والمرفقات القديمة مش هترجع."; fi
 if [ -n "$PRIV_TAR" ]; then ok "مرفقات خاصة: $(basename "$PRIV_TAR")"; else warn "مفيش ملف مرفقات خاصة (private-files.tar)، هكمّل من غيره."; fi
-printf '\n'
+
+# ------------------------------------------------------------------ الملف سليم؟
+printf '\nبتأكد إن ملف الداتابيز مش تالف...\n'
+if ! gzip -t "$DB_FILE" 2>/dev/null; then
+  die "ملف الداتابيز تالف (gzip -t فشل): $DB_FILE. متلمسش أي حاجة، هات نسخة سليمة."
+fi
+ok "الملف سليم"
 
 # ------------------------------------------------------------------ الموقع موجود؟
 if [ ! -f "$BENCH_DIR/sites/$SITE/site_config.json" ]; then
-  die "الموقع $SITE مش موجود على الجهاز ده. اعمل الأول: cd $BENCH_DIR && bench new-site $SITE  وبعدها شغّلني تاني."
+  die "الموقع $SITE مش موجود على الجهاز ده. اعمل الأول: cd $BENCH_DIR && bench new-site $SITE وبعدها شغّلني تاني."
 fi
 
 cd "$BENCH_DIR" || die "مش قادر أدخل مجلد bench: $BENCH_DIR"
 
 # ------------------------------------------------------------------ احتياطي من الاحتياطي
-printf 'بعمل نسخة من الوضع الحالي قبل الاسترجاع...\n'
+printf '\nبعمل نسخة من الوضع الحالي قبل الاسترجاع...\n'
 if bench --site "$SITE" backup --with-files </dev/null; then
   SAFETY="$(find "$BENCH_DIR/sites/$SITE/private/backups" -maxdepth 1 -type f -name '*-database.sql.gz' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-)"
   ok "النسخة الأمان اتعملت: ${SAFETY:-غير معروف}"
 else
-  warn "مقدرتش أعمل نسخة أمان من الوضع الحالي؛ هكمّل على مسؤوليتك."
+  warn "مقدرتش أعمل نسخة أمان من الوضع الحالي، هكمّل على مسؤوليتك."
 fi
 
 # ------------------------------------------------------------------ الاسترجاع
@@ -142,9 +169,12 @@ RESTORE_ARGS=(--site "$SITE" restore "$DB_FILE" --force)
 [ -n "$FILES_TAR" ] && RESTORE_ARGS+=(--with-public-files "$FILES_TAR")
 [ -n "$PRIV_TAR" ] && RESTORE_ARGS+=(--with-private-files "$PRIV_TAR")
 
-printf '\nبرجّع الداتابيز...\n'
+printf '\nالأمر اللي هيتنفّذ:\n  bench %s\n\n' "${RESTORE_ARGS[*]}"
 if ! bench "${RESTORE_ARGS[@]}" </dev/null; then
-  die "الاسترجاع فشل. اتأكد إن الملف مش تالف (جرّب: gzip -t \"$DB_FILE\") وإن MariaDB شغالة (sudo systemctl status mariadb)."
+  printf '\nالاسترجاع فشل. دي رسالة bench كاملة فوق زي ما هي.\n' >&2
+  printf 'اتأكد إن الملف سليم (gzip -t)، وإن MariaDB شغالة: sudo systemctl status mariadb --no-pager\n' >&2
+  printf 'ولو bench رفض فلاج، ابعت الرسالة اللي فوق زي ما هي.\n' >&2
+  exit 1
 fi
 ok "الداتابيز اترجعت"
 
@@ -172,9 +202,19 @@ printf '\n== الملخص ==\n'
 printf 'الموقع: %s\n' "$SITE"
 printf 'الأصناف (Item): %s\n' "${ITEMS:-مش معروف}"
 printf 'العملاء (Customer): %s\n' "${CUSTOMERS:-مش معروف}"
-for unit in erpnext-redis erpnext erpnext-worker erpnext-scheduler; do
-  if systemctl is-active --quiet "$unit" 2>/dev/null; then ok "$unit شغالة"; else warn "$unit مش شغالة"; fi
-done
+
+# بنفحص الوحدات الموجودة فعلًا بس
+UNITS="$(systemctl list-unit-files 'erpnext*.service' --no-legend 2>/dev/null | awk '{print $1}')"
+if [ -z "$UNITS" ]; then
+  warn "مفيش أي وحدة erpnext على الجهاز (systemctl list-unit-files رجع فاضي)."
+else
+  for unit in $UNITS; do
+    if systemctl is-active --quiet "$unit" 2>/dev/null; then ok "$unit شغالة"; else warn "$unit مش شغالة"; fi
+  done
+  if printf '%s\n' "$UNITS" | grep -qx 'erpnext.service' && [ "$(printf '%s\n' "$UNITS" | wc -l)" -eq 1 ]; then
+    printf 'الخدمة الأساسية شغالة.\n'
+  fi
+fi
 
 if [ -z "${ITEMS:-}${CUSTOMERS:-}" ]; then
   warn "مش قادر أقرا عدد السجلات. اتأكد بنفسك من الموقع: http://localhost:8000"
