@@ -70,7 +70,7 @@
    "label": "EasyOrders API Key (read)"
   },
   {
-   "description": "اتركه فاضي للموقع الرسمي. للاختبار: http://127.0.0.1:8080",
+   "description": "اكتب الدومين بس (api.easy-orders.net) أو الرابط كامل. التطبيق بيضيف /api/v1/external-apps لوحده لو مش موجودة. اتركه فاضي للموقع الرسمي.",
    "fieldname": "eo_api_base",
    "fieldtype": "Data",
    "label": "API Base URL (testing)"

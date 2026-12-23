@@ -1,7 +1,11 @@
+import re
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint
+
+from eo_bridge.utils import normalize_api_base
 
 
 class EOBridgeSettings(Document):
@@ -19,6 +23,20 @@ class EOBridgeSettings(Document):
 					_("EO Bridge Settings: المخزن {0} تابع لشركة {1} مش {2}").format(
 						self.warehouse, warehouse_company, self.company
 					)
+				)
+
+		if self.eo_api_base:
+			raw = self.eo_api_base.strip()
+			if any(ch.isspace() for ch in raw):
+				frappe.throw(_("EO Bridge Settings: رابط الـAPI مينفعش يكون فيه مسافات"))
+			if "://" in raw and not re.match(r"^https?://", raw, re.I):
+				frappe.throw(_("EO Bridge Settings: الرابط لازم يبدأ بـ http:// أو https://"))
+			resolved = normalize_api_base(raw)
+			if resolved != raw.rstrip("/"):
+				frappe.msgprint(
+					_("هيتم استخدام المسار الكامل: {0}").format(resolved),
+					indicator="blue",
+					alert=True,
 				)
 
 		if self.sync_hour is not None and not (0 <= cint(self.sync_hour) <= 23):
