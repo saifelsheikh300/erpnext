@@ -217,19 +217,15 @@ jobs:
           set -x
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
-          getv() { # $1=docname $2=field
-            local out
-            out=$(bench --site $SITE execute frappe.db.get_value \
-              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>&1 | tail -1)
-            out=$(printf '%s' "$out" | sed "s/^[[:space:]]*['\"]*//; s/['\"]*[[:space:]]*$//")
-            case "$out" in
-              None|*Error*|*Traceback*|*Exception*|*error*)
-                out=$(bench --site $SITE mariadb \
-                  -e "select \`$2\` from \`tabDatabase Restore\` where name='$1';" 2>/dev/null \
-                  | sed -n '3p' | sed 's/|//g; s/^ *//; s/ *$//')
-                ;;
-            esac
-            printf '%s' "$out"
+          getv() { # $1=docname $2=field — بنقرا من frappe نفسه عشان النص العربي يطلع خام
+            env/bin/python - "$1" "$2" <<'PY' 2>/dev/null | tail -1
+          import sys
+          import frappe
+          frappe.init(site="site1.local", sites_path="sites")
+          frappe.connect()
+          v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
+          print("" if v is None else v)
+          PY
           }
           start() { # $1=json args -> يطبع اسم الطلب
             local out rc
@@ -287,19 +283,15 @@ jobs:
           set -x
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
-          getv() { # $1=docname $2=field
-            local out
-            out=$(bench --site $SITE execute frappe.db.get_value \
-              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>&1 | tail -1)
-            out=$(printf '%s' "$out" | sed "s/^[[:space:]]*['\"]*//; s/['\"]*[[:space:]]*$//")
-            case "$out" in
-              None|*Error*|*Traceback*|*Exception*|*error*)
-                out=$(bench --site $SITE mariadb \
-                  -e "select \`$2\` from \`tabDatabase Restore\` where name='$1';" 2>/dev/null \
-                  | sed -n '3p' | sed 's/|//g; s/^ *//; s/ *$//')
-                ;;
-            esac
-            printf '%s' "$out"
+          getv() { # $1=docname $2=field — بنقرا من frappe نفسه عشان النص العربي يطلع خام
+            env/bin/python - "$1" "$2" <<'PY' 2>/dev/null | tail -1
+          import sys
+          import frappe
+          frappe.init(site="site1.local", sites_path="sites")
+          frappe.connect()
+          v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
+          print("" if v is None else v)
+          PY
           }
           start() { # $1=json args -> يطبع اسم الطلب
             local out rc
@@ -353,19 +345,15 @@ jobs:
           set -x
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
-          getv() { # $1=docname $2=field
-            local out
-            out=$(bench --site $SITE execute frappe.db.get_value \
-              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>&1 | tail -1)
-            out=$(printf '%s' "$out" | sed "s/^[[:space:]]*['\"]*//; s/['\"]*[[:space:]]*$//")
-            case "$out" in
-              None|*Error*|*Traceback*|*Exception*|*error*)
-                out=$(bench --site $SITE mariadb \
-                  -e "select \`$2\` from \`tabDatabase Restore\` where name='$1';" 2>/dev/null \
-                  | sed -n '3p' | sed 's/|//g; s/^ *//; s/ *$//')
-                ;;
-            esac
-            printf '%s' "$out"
+          getv() { # $1=docname $2=field — بنقرا من frappe نفسه عشان النص العربي يطلع خام
+            env/bin/python - "$1" "$2" <<'PY' 2>/dev/null | tail -1
+          import sys
+          import frappe
+          frappe.init(site="site1.local", sites_path="sites")
+          frappe.connect()
+          v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
+          print("" if v is None else v)
+          PY
           }
           start() { # $1=json args -> يطبع اسم الطلب
             local out rc
@@ -422,19 +410,15 @@ jobs:
           set -x
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
-          getv() { # $1=docname $2=field
-            local out
-            out=$(bench --site $SITE execute frappe.db.get_value \
-              --args "[\"Database Restore\",\"$1\",\"$2\"]" 2>&1 | tail -1)
-            out=$(printf '%s' "$out" | sed "s/^[[:space:]]*['\"]*//; s/['\"]*[[:space:]]*$//")
-            case "$out" in
-              None|*Error*|*Traceback*|*Exception*|*error*)
-                out=$(bench --site $SITE mariadb \
-                  -e "select \`$2\` from \`tabDatabase Restore\` where name='$1';" 2>/dev/null \
-                  | sed -n '3p' | sed 's/|//g; s/^ *//; s/ *$//')
-                ;;
-            esac
-            printf '%s' "$out"
+          getv() { # $1=docname $2=field — بنقرا من frappe نفسه عشان النص العربي يطلع خام
+            env/bin/python - "$1" "$2" <<'PY' 2>/dev/null | tail -1
+          import sys
+          import frappe
+          frappe.init(site="site1.local", sites_path="sites")
+          frappe.connect()
+          v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
+          print("" if v is None else v)
+          PY
           }
           start() { # $1=json args -> يطبع اسم الطلب
             local out rc
