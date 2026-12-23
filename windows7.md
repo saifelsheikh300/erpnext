@@ -329,19 +329,26 @@ sudo apt update
 sudo apt install -y virtualbox-guest-utils
 ```
 
-اعمل نقطة تركيب للمجلد:
+اربط مجلد ويندوز داخل Ubuntu (أمر قصير، بيتكتب في الكونسول من غير تعب):
 
 ```bash
-sudo mkdir -p /mnt/hostshare
-```
-
-اربط مجلد ويندوز داخل Ubuntu:
-
-```bash
-sudo mount -t vboxsf -o uid=$(id -u),gid=$(id -g) erpnext-share /mnt/hostshare
+sudo mount -t vboxsf erpnext-share /mnt
 ```
 
 انسخ ملف المثبّت إلى مجلد المستخدم:
+
+```bash
+cp /mnt/install-bench-ubuntu.sh ~/install-bench-ubuntu.sh
+```
+
+**بديل** لو الأمر القصير ما نفعش أو محتاج مسار وصلاحيات مختلفة: اعمل نقطة تركيب باسم `/mnt/hostshare` واضبط مالك الملفات على مستخدمك:
+
+```bash
+sudo mkdir -p /mnt/hostshare
+sudo mount -t vboxsf -o uid=$(id -u),gid=$(id -g) erpnext-share /mnt/hostshare
+```
+
+وساعتها انسخ من المسار التاني:
 
 ```bash
 cp /mnt/hostshare/install-bench-ubuntu.sh ~/install-bench-ubuntu.sh
@@ -377,7 +384,12 @@ swapon --show
 
 ## ٧-ج. الوصول من ويندوز بـSSH (عشان تلصق الأوامر)
 
-**ليه:** كونسول أوبونتو جوه نافذة VirtualBox **مفيهوش لصق خالص**، و**Shared Clipboard مش بيشتغل** من غير واجهة رسومية — وإحنا مثبتين Ubuntu Server من غير واجهة. فبدل ما تكتب كل أمر بإيدك، بتفتح SSH من ويندوز وتلصق عادي.
+**ليه:** كونسول أوبونتو جوه نافذة VirtualBox **مفيهوش لصق**، و**Shared Clipboard مش بيشتغل** من غير واجهة رسومية — وإحنا مثبتين Ubuntu Server من غير واجهة. فبتفتح SSH من ويندوز وتلصق عادي.
+
+**وخد بالك من حاجتين قبل ما تبدأ:**
+
+- **أوبونتو Server مفيهاش ماوس ولا واجهة رسومية.** الشاشة كلها نص أسود بتكتب فيه بالأوامر، وده طبيعي ومش عطل.
+- **الجهاز لازم يفضل شغال في VirtualBox** طول ما إنت بتشتغل عليه. متقفلوش من علامة **X** — ده بيساويه زي ما تكون فصلت الكهرباء، وممكن يبوّظ الملفات. ولما تيجي تقفل، اكتب الأمر ده من PuTTY: `sudo poweroff`.
 
 ### ١) افتح بورت SSH في VirtualBox
 
@@ -398,18 +410,31 @@ swapon --show
 
 ### ٢) شغّل خدمة SSH جوه أوبونتو
 
-اكتب الأمرين دول في كونسول VirtualBox (آخر مرة هتكتب بإيدك):
+اكتب الأوامر دي في كونسول VirtualBox (آخر مرة هتكتب بإيدك):
 
 ```bash
-sudo apt install -y openssh-server && sudo systemctl enable --now ssh
+sudo apt install -y openssh-server
+sudo systemctl daemon-reload
+sudo systemctl enable --now ssh
 ```
 
-لو `openssh-server` مركّب أصلًا (لأنك علّمت عليه في الشاشة ١٠)، الأمر مش هيعمل حاجة ضارة — بيتأكد بس إن الخدمة شغالة.
+**خطوة `daemon-reload` مش زيادة.** من غيرها `sudo systemctl enable --now ssh` بيرجع الخطأ `Unit file ssh.service does not exist` ويفضل واقف عندها. لو شفت الخطأ ده، نفّذ `sudo systemctl daemon-reload` وبعدها `sudo systemctl enable --now ssh` تاني.
+
+اتأكد إن الخدمة شغالة:
+
+```bash
+systemctl is-active ssh
+```
+
+المفروض يطبع `active`.
 
 ### ٣) نزّل PuTTY على ويندوز
 
-- [تنزيل PuTTY — صفحة الموقع الرسمي](https://www.putty.org/)
-- [ملف PuTTY مباشر لويندوز 64-bit](https://the.earth.li/~sgtatham/putty/latest/w64/putty.exe) (مش محتاج تثبيت، بيشتغل بالضغط عليه)
+اللينك المباشر ده بينزّل الملف على طول (مش محتاج تثبيت، بيشتغل بالضغط عليه):
+
+https://the.earth.li/~sgtatham/putty/latest/w64/putty.exe
+
+ولو اللينك المباشر مش شغال عندك: صفحة الموقع الرسمي https://www.putty.org/ وفيها لينك نسخة 64-bit.
 
 ### ٤) اتصل
 
@@ -431,6 +456,8 @@ sudo apt install -y openssh-server && sudo systemctl enable --now ssh
 
 من هنا ورايح: كل الأوامر في الدليل ده تنسخها من المتصفح وتلصقها في PuTTY.
 
+**ولما تخلص شغل أو تعيد تشغيل الجهاز:** اقفل من الأمر `sudo poweroff` (أو `sudo reboot` لإعادة التشغيل) مش من علامة **X** بتاعة نافذة VirtualBox.
+
 ### ملاحظة أمنية
 
 سيب **Host IP = `127.0.0.1`** مش فاضية. لو سيبتها فاضية، البورت 2222 هيتفتح على الشبكة كلها وأي حد على نفس الواي فاي يقدر يحاول يدخل على الـVM. بـ`127.0.0.1` البورت متاح لجهازك بس.
@@ -442,6 +469,8 @@ sudo apt install -y openssh-server && sudo systemctl enable --now ssh
 ```bash
 bash ~/install-bench-ubuntu.sh
 ```
+
+**مش محتاج تعمل swap بإيدك قبل التشغيل.** المثبّت الجديد بيعملها لوحده أول ما يشتغل: بيطبع «اتعمل swap 4 جيجا» أو «swap موجود بالفعل» (التفاصيل في القسم ٧-ب).
 
 وافق على كلمة مرور Ubuntu لما يطلب `sudo`، وسيبه يكمل. ما تقفلش نافذة الطرفية وما تطفّيش الجهاز أثناء التنزيل أو التثبيت. المثبّت ممكن ياخد وقتًا طويلًا، وخصوصًا بناء الواجهة على جهاز 4 جيجا.
 
