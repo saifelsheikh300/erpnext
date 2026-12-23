@@ -183,11 +183,29 @@ frappe.enqueue("eo_bridge.tasks.process_event", queue="long", event_name=ev.name
 
 **الحل الوحيد: الجهاز/السيرفر يبقى شغال 24 ساعة.** مفيش حل تاني في التصميم الحالي، ودي حقيقة لازم تتقال لحد ما يبقى فيه سيرفر دايم.
 
-## 9) حدود معروفة
+## 9) لو الـscheduler مش شغال
+
+المزامنة وإعادة المحاولات بيعتمدوا على مجدول Frappe. لو مش شغال:
+
+- `EO Bridge Settings` بيظهر بخط أحمر: «المزامنة مفعّلة ومفيش تشغيل من فترة».
+- الزرار «زامن دلوقتي» بيفضل شغال (بيعمل enqueue، ومحتاج worker).
+
+التشغيل الصحيح:
+
+```bash
+bench --site <site> enable-scheduler
+bench --site <site> scheduler status          # لازم يبان enabled
+bench start                                    # أو: bench worker + bench schedule
+```
+
+لو السيرفر بيستخدم systemd/supervisor، لازم `bench schedule` و`bench worker` يبقوا services دايمة، مش terminal.
+
+## 10) حدود معروفة
 
 - **مفيش جرد طلبات** في EasyOrders Public API: المطابقة بالـID بس، ومحتاجة `reconcile_enabled`.
 - **مفيش أحداث** لتعديل طلب أو تغيير سعر أو نفاد مخزون.
 - **السيكرت مش توقيع**: هو كل الحماية، والتكرار بيتحل عندنا بمفتاح الحدث.
 - **مفيش customer id**: الهوية برقم الهاتف، والتطبيع إجباري.
 - **مزامنة الكميات محتاجة `products:update`** — المفتاح الحالي قراءة فقط، فلازم يتضاف صلاحية أو مفتاح جديد. لحد ساعتها المحاولة هتفضل ترجع كل 5 دقايق بـ401 (توقفها بـ`sync_enabled`).
+- **التواريخ**: `delivery_date` بيتبعت كـdate صافي (بدون timezone)، لأن MariaDB بيرفض datetime فيه offset في أعمدة Date.
 - الكود **مش متجرب على سايت ERPNext حقيقي** أثناء الكتابة.
