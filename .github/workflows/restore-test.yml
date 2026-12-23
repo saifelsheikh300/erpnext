@@ -218,16 +218,13 @@ jobs:
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           cat > /tmp/getv.py <<'PY'
-          import os
           import sys
 
           import frappe
 
 
           def main():
-              sites = os.path.join(os.getcwd(), "sites")
-              frappe.init(site="site1.local", sites_path=sites,
-                          site_path=os.path.join(sites, "site1.local"))
+              frappe.init(site="site1.local", sites_path="sites")
               frappe.connect()
               v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
               out = "" if v is None else str(v)
@@ -244,7 +241,7 @@ jobs:
               sys.stdout.buffer.write(b"@@V@@")
               sys.stdout.buffer.flush()
           PY
-          mkdir -p "$HOME/frappe/logs"   # frappe.logger بيكتب ../logs/database.log بالنسبة لـcwd
+          mkdir -p "$HOME/frappe/logs" "sites/site1.local/logs"   # frappe.logger بيكتب ../logs و<site>/logs بالنسبة لـcwd
           getv() { # $1=docname $2=field
             local o
             o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
@@ -311,16 +308,13 @@ jobs:
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           cat > /tmp/getv.py <<'PY'
-          import os
           import sys
 
           import frappe
 
 
           def main():
-              sites = os.path.join(os.getcwd(), "sites")
-              frappe.init(site="site1.local", sites_path=sites,
-                          site_path=os.path.join(sites, "site1.local"))
+              frappe.init(site="site1.local", sites_path="sites")
               frappe.connect()
               v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
               out = "" if v is None else str(v)
@@ -337,7 +331,7 @@ jobs:
               sys.stdout.buffer.write(b"@@V@@")
               sys.stdout.buffer.flush()
           PY
-          mkdir -p "$HOME/frappe/logs"   # frappe.logger بيكتب ../logs/database.log بالنسبة لـcwd
+          mkdir -p "$HOME/frappe/logs" "sites/site1.local/logs"   # frappe.logger بيكتب ../logs و<site>/logs بالنسبة لـcwd
           getv() { # $1=docname $2=field
             local o
             o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
@@ -398,16 +392,13 @@ jobs:
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           cat > /tmp/getv.py <<'PY'
-          import os
           import sys
 
           import frappe
 
 
           def main():
-              sites = os.path.join(os.getcwd(), "sites")
-              frappe.init(site="site1.local", sites_path=sites,
-                          site_path=os.path.join(sites, "site1.local"))
+              frappe.init(site="site1.local", sites_path="sites")
               frappe.connect()
               v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
               out = "" if v is None else str(v)
@@ -424,7 +415,7 @@ jobs:
               sys.stdout.buffer.write(b"@@V@@")
               sys.stdout.buffer.flush()
           PY
-          mkdir -p "$HOME/frappe/logs"   # frappe.logger بيكتب ../logs/database.log بالنسبة لـcwd
+          mkdir -p "$HOME/frappe/logs" "sites/site1.local/logs"   # frappe.logger بيكتب ../logs و<site>/logs بالنسبة لـcwd
           getv() { # $1=docname $2=field
             local o
             o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
@@ -488,16 +479,13 @@ jobs:
           cd "$HOME/frappe/frappe-bench"
           SITE=site1.local
           cat > /tmp/getv.py <<'PY'
-          import os
           import sys
 
           import frappe
 
 
           def main():
-              sites = os.path.join(os.getcwd(), "sites")
-              frappe.init(site="site1.local", sites_path=sites,
-                          site_path=os.path.join(sites, "site1.local"))
+              frappe.init(site="site1.local", sites_path="sites")
               frappe.connect()
               v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
               out = "" if v is None else str(v)
@@ -514,7 +502,7 @@ jobs:
               sys.stdout.buffer.write(b"@@V@@")
               sys.stdout.buffer.flush()
           PY
-          mkdir -p "$HOME/frappe/logs"   # frappe.logger بيكتب ../logs/database.log بالنسبة لـcwd
+          mkdir -p "$HOME/frappe/logs" "sites/site1.local/logs"   # frappe.logger بيكتب ../logs و<site>/logs بالنسبة لـcwd
           getv() { # $1=docname $2=field
             local o
             o=$(env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
