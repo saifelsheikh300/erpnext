@@ -473,32 +473,52 @@ http://localhost:8000
 
 **ولو مش عايز الاختصار، مفيش أي مشكلة** — هتفتح كروم بإيدك عادي.
 
-### أ) ملف يشغّل الـVM مع ويندوز (ERPNext.bat)
+### أ) تشغيل الـVM مع ويندوز من غير أي نافذة (ERPNext.vbs)
 
-الاختصار العادي بيشتغل بدري أوي — قبل ما VirtualBox يجهّز نفسه — فمش بيشغّل الـVM. الحل اللي اشتغل فعليًا: ملف `.bat` بيستنى **45 ثانية** الأول وبعدها يشغّل الـVM.
+الاختصار العادي بيشتغل بدري أوي — قبل ما VirtualBox يجهّز نفسه — فمش بيشغّل الـVM. الحل اللي اشتغل: ملف **VBS** صغير في مجلد Startup بيشغّل الـVM في الخلفية، من غير أي نافذة تظهر.
 
-1. في ويندوز اضغط **Win+R** واكتب `shell:startup` ثم Enter.
-2. في المجلد اللي يفتح: كليك يمين → **New → Text Document**.
-3. سمّي الملف `ERPNext.bat` (لو ويندوز ضاف `.txt` لوحده، شيله من الاسم ووافق على التحذير).
-4. افتح الملف بـ**Notepad** (كليك يمين → Open with → Notepad) والصق السطور دي بالظبط:
+**قبل ما تبدأ:** طريقة ملف `.bat` القديمة اتلغت. ويندوز ٧ مخبّي امتدادات الملفات، فالملف كان بيتحفظ `ERPNext.bat.txt` ويفتح في النوت باد بدل ما يشغّل حاجة. لو عندك الملف ده على الديسكتوب، امسحه.
 
-```bat
-@echo off
-timeout /t 45 /nobreak >nul
-start "" "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" startvm "ERPNext" --type headless
+1. اضغط **Win** واكتب `PowerShell`، وبعدين كليك يمين على **Windows PowerShell** → **Run as administrator**.
+2. الصق الأوامر دي مرة واحدة (كليك يمين جوه الكونسول بيلصق):
+
+```powershell
+$sp = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
+Remove-Item "$sp\*" -Force -Recurse -ErrorAction SilentlyContinue
+$vb = @("C:\Program Files\Oracle\VirtualBox\VBoxManage.exe","C:\Program Files (x86)\Oracle\VirtualBox\VBoxManage.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($vb) {
+  $l1 = 'Set sh = CreateObject("WScript.Shell")'
+  $l2 = 'sh.Run """' + $vb + '"" startvm ""ERPNext"" --type headless", 0, False'
+  Set-Content -Path "$sp\ERPNext.vbs" -Value @($l1,$l2) -Encoding ASCII
+  Write-Host "OK -> $sp\ERPNext.vbs"
+  Write-Host $l2
+} else { Write-Host "VBoxManage not found" }
 ```
 
-5. **Save** واقفل Notepad.
+3. لازم تشوف سطرين: `OK -> ...\Startup\ERPNext.vbs` وبعده السطر اللي جوه الملف. لو طلع `VBoxManage not found`، يبقى VirtualBox مش في المسار المعتاد: دوّر على `VBoxManage.exe` وحدّد مساره في السطر بتاع `$vb`.
 
-**بدّل مسار `VBoxManage.exe`** لو VirtualBox متثبت في مكان تاني (دوّر عليه في مجلد تثبيت VirtualBox).
+المحتوى النهائي للملف المفروض يبقى كده بالظبط:
 
-**مهم: امسح الاختصار القديم.** لو كنت عامل اختصار `ERPNext Server` في نفس المجلد قبل كده، **احذفه** (كليك يمين → Delete) قبل ما تعمل ملف `.bat`. لو سِبت الاتنين، هيحاولوا يشغّلوا نفس الـVM مرتين، والتاني هيفشل.
+```vbscript
+Set sh = CreateObject("WScript.Shell")
+sh.Run """C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"" startvm ""ERPNext"" --type headless", 0, False
+```
 
-**ليه الاختصار العادي مش موثوق:** جرّبناه وطلع بيشتغل بدري قبل ما VirtualBox يجهّز نفسه، فالـVM مش بيقوم. ملف `.bat` بيستنى 45 ثانية، وعشان كده هو اللي بيشتغل.
+- الرقم `0` معناه **نافذة مخفية** — مفيش كونسول ولا أي حاجة تظهر.
+- `False` معناه **مش بيستنى** الـVM يخلص تشغيل، فويندوز بيكمّل إقلاعه عادي.
+- الاسم `ERPNext` لازم يبقى **نفس اسم الجهاز بالحرف** زي ما عملته في القسم ٥. لو سمّيته حاجة تانية، غيّره في الملف وفي السطر اللي طلعلك في PowerShell.
+
+4. **اختبار فوري:** دوبل كليك على `ERPNext.vbs` اللي في مجلد Startup. مفيش حاجة هتظهر — ده الطبيعي. افتح **VirtualBox** من قائمة ابدأ، ولو لقيت الجهاز شغال (Running) يبقى تمام. والموقع هيفتح من لينك Tailscale بتاعك.
+
+5. امسح من الديسكتوب أي `ERPNext.bat` أو `ERPNext.bat.txt` لو موجودين.
+
+**مهم:** الأمر في خطوة ٢ بيمسح كل حاجة في مجلد Startup، فلو كنت عامل اختصار `ERPNext Server` أو ملف `.bat` قديم، اتشال لوحده. متعملش اتنين، لأنهم هيحاولوا يشغّلوا نفس الـVM مرتين والتاني هيفشل.
+
+**ليه مش اختصار عادي:** الاختصار بيشتغل قبل ما VirtualBox يجهّز خدماته، فالـVM مش بيقوم. الـVBS بينفّذ أمر التشغيل مباشرة ومن غير نافذة، وده اللي اشتغل فعليًا.
 
 ### ب) اختصار يفتح كروم على الموقع (اختياري)
 
-اعمل اختصار تاني في نفس المجلد (`shell:startup`)، وفي **Type the location of the item** اكتب:
+**اعمل الاختصار ده بعد خطوة ١٠-أ**، لأن أوامرها بتمسح محتوى مجلد Startup. اعمل اختصار في نفس المجلد (`shell:startup`)، وفي **Type the location of the item** اكتب:
 
 ```text
 "C:\Program Files\Google\Chrome\Application\chrome.exe" http://localhost:8000
@@ -837,6 +857,11 @@ bench --site site1.local clear-cache
 
 وبعدها اعمل تحديث للمتصفح بـ`Ctrl+Shift+R`. المثبّت من إصدار ٢٣ ديسمبر بيعمل الخطوة دي لوحده، و`doctor.sh` بيكشف الحالة دي ويصلّحها بـ`--repair`.
 **للتأكد بسرعة:** افتح الموقع، `F12` → `Console`، واكتب `frappe.boot.home_page` — لو طلع `setup-wizard` يبقى ده السبب.
+
+### ١٧) دوبل كليك على ملف التشغيل فتح النوت باد بدل ما يشغّل الجهاز
+
+**المشكلة:** ويندوز ٧ مخبّي امتدادات الملفات، فالملف اتحفظ `ERPNext.bat.txt` (أو `ERPNext.vbs.txt`) وفتح في النوت باد.
+**الحل:** امسح الملف، واعمل الطريقة اللي في ١٠-أ بالأوامر الجاهزة. الأوامر بتكتب الملف من PowerShell، فمفيش امتداد غلط ولا نوت باد.
 
 ## روابط مرجعية
 
