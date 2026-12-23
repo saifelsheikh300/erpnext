@@ -113,6 +113,16 @@ jobs:
           echo "### install-app eo_bridge" >> "$GITHUB_STEP_SUMMARY"
           env/bin/pip install -e apps/eo_bridge 2>&1 | tail -n 6 | tee -a "$GITHUB_STEP_SUMMARY"
           env/bin/python -c "import eo_bridge, eo_bridge.hooks; print('eo_bridge import ok')" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          # install-app بيرفض لو الـapp مش مكتوب في apps.txt
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('sites/apps.txt')
+          apps = [a.strip() for a in p.read_text().splitlines() if a.strip()]
+          if 'eo_bridge' not in apps:
+              apps.append('eo_bridge')
+          p.write_text('\n'.join(apps) + '\n')
+          print('apps.txt ->', apps)
+          PY
           bench --site "$SITE" install-app eo_bridge 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           bench --site "$SITE" migrate 2>&1 | tail -n 20 | tee -a "$GITHUB_STEP_SUMMARY"
           # الحقول المخصصة لازم تكون موجودة بعد التثبيت
