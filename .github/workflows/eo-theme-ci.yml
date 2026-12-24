@@ -120,9 +120,9 @@ jobs:
 
           for name in ("Transit", "Stores"):
               if not frappe.db.exists("Warehouse Type", name):
-                  frappe.get_doc({"doctype": "Warehouse Type", "warehouse_type": name}).insert(
-                      ignore_permissions=True
-                  )
+                  wt = frappe.get_doc({"doctype": "Warehouse Type", "warehouse_type": name})
+                  wt.name = name
+                  wt.insert(set_name=False, ignore_permissions=True)
                   print("created Warehouse Type:", name)
 
           if not frappe.db.exists("Company", "EO Test"):
