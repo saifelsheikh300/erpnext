@@ -1,0 +1,58 @@
+name: h13
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  w:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euxo pipefail
+          echo '77u/IyByZXNldC13aW5kb3dzLnBzMSDigJQg2YrYtNmK2YQg2KPZiiDYqti02LrZitmEINiq2YTZgtin2KbZiiDYudmE2Ykg2YjZitmG2K/ZiNiyINin2KrYudmF2YQg2YTYpdi52K/Yp9ivIEVSUE5leHQgKFdTTCAvIFVidW50dSAvIFZpcnR1YWxCb3gpLgojINio2YrYt9io2Lkg2KfZhNmE2Yog2YfZitiq2K3YsNmBINin2YTYo9mI2YTYjCDZiNio2YrYt9mE2Kgg2KrYo9mD2YrYr9iMINmI2KjZitmF2LPYrSDYo9iz2YXYp9ihINmF2LfYp9io2YLYqSDYqNizLiBpZGVtcG90ZW50LgpbQ21kbGV0QmluZGluZygpXQpwYXJhbShbc3dpdGNoXSRZZXMpCgokRXJyb3JBY3Rpb25QcmVmZXJlbmNlID0gJ0NvbnRpbnVlJwokcGF0dGVybnMgPSBAKCdlcnBuZXh0JywgJ3N0YXJ0LWVycG5leHQnLCAndmlydHVhbGJveCcsICd2Ym94JywgJ3VidW50dScpCgpmdW5jdGlvbiBUZXN0LU1hdGNoKFtzdHJpbmddJG5hbWUpIHsKICAgIGlmIChbc3RyaW5nXTo6SXNOdWxsT3JXaGl0ZVNwYWNlKCRuYW1lKSkgeyByZXR1cm4gJGZhbHNlIH0KICAgIGZvcmVhY2ggKCRwIGluICRwYXR0ZXJucykgeyBpZiAoJG5hbWUuVG9Mb3dlcigpLkNvbnRhaW5zKCRwKSkgeyByZXR1cm4gJHRydWUgfSB9CiAgICByZXR1cm4gJGZhbHNlCn0KCldyaXRlLUhvc3QgImBuPT0+INin2YTZhdmE2K7YtTog2K/ZhyDYp9mE2YTZiiDZh9mK2KrYrdiw2YEiIC1Gb3JlZ3JvdW5kQ29sb3IgQ3lhbgokcGxhbiA9IE5ldy1PYmplY3QgU3lzdGVtLkNvbGxlY3Rpb25zLkFycmF5TGlzdAoKIyAxKSDZhdis2YTYr9in2KogU3RhcnR1cCAo2KfZhNmF2LPYqtiu2K/ZhSDYp9mE2K3Yp9mE2YogKyDZg9mEINin2YTZhdiz2KrYrtiv2YXZitmGKQokc3RhcnR1cERpcnMgPSBAKAogICAgW0Vudmlyb25tZW50XTo6R2V0Rm9sZGVyUGF0aCgnU3RhcnR1cCcpLAogICAgKEpvaW4tUGF0aCAkZW52OlByb2dyYW1EYXRhICdNaWNyb3NvZnRcV2luZG93c1xTdGFydCBNZW51XFByb2dyYW1zXFN0YXJ0dXAnKQopIHwgV2hlcmUtT2JqZWN0IHsgJF8gLWFuZCAoVGVzdC1QYXRoICRfKSB9IHwgU2VsZWN0LU9iamVjdCAtVW5pcXVlCgpmb3JlYWNoICgkZGlyIGluICRzdGFydHVwRGlycykgewogICAgR2V0LUNoaWxkSXRlbSAtTGl0ZXJhbFBhdGggJGRpciAtRmlsZSAtRXJyb3JBY3Rpb24gU2lsZW50bHlDb250aW51ZSB8IEZvckVhY2gtT2JqZWN0IHsKICAgICAgICBpZiAoVGVzdC1NYXRjaCAkXy5OYW1lKSB7CiAgICAgICAgICAgIFt2b2lkXSRwbGFuLkFkZChbcHNjdXN0b21vYmplY3RdQHsgS2luZCA9ICdTdGFydHVwJzsgUGF0aCA9ICRfLkZ1bGxOYW1lOyBOYW1lID0gJG51bGw7IEtleSA9ICRudWxsIH0pCiAgICAgICAgfQogICAgfQp9CgojIDIpINmF2YfYp9mFINmF2KzYr9mI2YTYqSAoU2NoZWR1bGVkIFRhc2tzKQpmb3JlYWNoICgkdCBpbiAoR2V0LVNjaGVkdWxlZFRhc2sgLUVycm9yQWN0aW9uIFNpbGVudGx5Q29udGludWUpKSB7CiAgICAkaGl0ID0gVGVzdC1NYXRjaCAkdC5UYXNrTmFtZQogICAgaWYgKC1ub3QgJGhpdCkgewogICAgICAgIGZvcmVhY2ggKCRhIGluIEAoJHQuQWN0aW9ucykpIHsKICAgICAgICAgICAgaWYgKFRlc3QtTWF0Y2ggKFtzdHJpbmddJGEuRXhlY3V0ZSkgLW9yIFRlc3QtTWF0Y2ggKFtzdHJpbmddJGEuQXJndW1lbnRzKSkgeyAkaGl0ID0gJHRydWUgfQogICAgICAgIH0KICAgIH0KICAgIGlmICgkaGl0KSB7IFt2b2lkXSRwbGFuLkFkZChbcHNjdXN0b21vYmplY3RdQHsgS2luZCA9ICdTY2hlZHVsZWRUYXNrJzsgUGF0aCA9ICR0LlRhc2tOYW1lOyBOYW1lID0gJG51bGw7IEtleSA9ICRudWxsIH0pIH0KfQoKIyAzKSDZhdmB2KfYqtmK2K0gUnVuINmB2Yog2KfZhNix2YrYrNiz2KrYsdmKCiRydW5LZXlzID0gQCgKICAgICdIS0NVOlxTb2Z0d2FyZVxNaWNyb3NvZnRcV2luZG93c1xDdXJyZW50VmVyc2lvblxSdW4nLAogICAgJ0hLTE06XFNvZnR3YXJlXE1pY3Jvc29mdFxXaW5kb3dzXEN1cnJlbnRWZXJzaW9uXFJ1bicKKQpmb3JlYWNoICgkayBpbiAkcnVuS2V5cykgewogICAgaWYgKFRlc3QtUGF0aCAkaykgewogICAgICAgICRwcm9wcyA9IChHZXQtSXRlbVByb3BlcnR5IC1QYXRoICRrIC1FcnJvckFjdGlvbiBTaWxlbnRseUNvbnRpbnVlKS5QU09iamVjdC5Qcm9wZXJ0aWVzIHwKICAgICAgICAgICAgV2hlcmUtT2JqZWN0IHsgJF8uTmFtZSAtbm90bGlrZSAnUFMqJyB9CiAgICAgICAgZm9yZWFjaCAoJHAgaW4gJHByb3BzKSB7CiAgICAgICAgICAgIGlmICgoVGVzdC1NYXRjaCAkcC5OYW1lKSAtb3IgKFRlc3QtTWF0Y2ggKFtzdHJpbmddJHAuVmFsdWUpKSkgewogICAgICAgICAgICAgICAgW3ZvaWRdJHBsYW4uQWRkKFtwc2N1c3RvbW9iamVjdF1AeyBLaW5kID0gJ1J1bktleSc7IFBhdGggPSAiJGsgOjogJCgkcC5OYW1lKSI7IE5hbWUgPSAkcC5OYW1lOyBLZXkgPSAkayB9KQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQp9CgppZiAoJHBsYW4uQ291bnQgLWVxIDApIHsKICAgIFdyaXRlLUhvc3QgIiAg2YXZgdmK2LQg2K3Yp9is2Kkg2YbZhdiz2K3Zh9inIOKAlCDZiNmK2YbYr9mI2LIg2YbYttmK2YEg2K7ZhNin2LUuIgogICAgaWYgKEdldC1TZXJ2aWNlIFZCb3hBdXRvc3RhcnQgLUVycm9yQWN0aW9uIFNpbGVudGx5Q29udGludWUpIHsKICAgICAgICBXcml0ZS1Ib3N0ICIgIOKEuSDZhdmE2KfYrdi42Kk6INiu2K/ZhdipIFZCb3hBdXRvc3RhcnQg2YXZiNis2YjYr9ipICjZhdi0INmF2YYg2LnZhtiv2YbYpykuINmE2Ygg2KjYqti02LrZkdmEIFZNINiq2YTZgtin2KbZitmL2Kc6IFN0b3AtU2VydmljZSBWQm94QXV0b3N0YXJ0OyBTZXQtU2VydmljZSBWQm94QXV0b3N0YXJ0IC1TdGFydHVwVHlwZSBEaXNhYmxlZCIKICAgIH0KICAgIGV4aXQgMAp9Cgpmb3JlYWNoICgkaXRlbSBpbiAkcGxhbikgeyBXcml0ZS1Ib3N0ICgiICAtIHswfTogezF9IiAtZiAkaXRlbS5LaW5kLCAkaXRlbS5QYXRoKSB9CgppZiAoLW5vdCAkWWVzKSB7CiAgICAkYW5zID0gUmVhZC1Ib3N0ICJgbtmF2KrYo9mD2K/YnyDYp9mD2KrYqCB5ZXMg2YTZhNmF2KrYp9io2LnYqSIKICAgIGlmICgkYW5zIC1uZSAneWVzJykgeyBXcml0ZS1Ib3N0ICLYp9iq2YTYutmJIOKAlCDZhdmB2YrYtCDYrdin2KzYqSDYp9iq2LrZitix2KouIjsgZXhpdCAwIH0KfQoKV3JpdGUtSG9zdCAiYG49PT4g2KjZhdiz2K0iIC1Gb3JlZ3JvdW5kQ29sb3IgQ3lhbgpmb3JlYWNoICgkaXRlbSBpbiAkcGxhbikgewogICAgdHJ5IHsKICAgICAgICBzd2l0Y2ggKCRpdGVtLktpbmQpIHsKICAgICAgICAgICAgJ1N0YXJ0dXAnIHsKICAgICAgICAgICAgICAgIFJlbW92ZS1JdGVtIC1MaXRlcmFsUGF0aCAkaXRlbS5QYXRoIC1Gb3JjZSAtRXJyb3JBY3Rpb24gU3RvcAogICAgICAgICAgICAgICAgV3JpdGUtSG9zdCAiICDinJQg2KfYqti02KfZhCDZhdmE2YEgU3RhcnR1cDogJCgkaXRlbS5QYXRoKSIKICAgICAgICAgICAgfQogICAgICAgICAgICAnU2NoZWR1bGVkVGFzaycgewogICAgICAgICAgICAgICAgVW5yZWdpc3Rlci1TY2hlZHVsZWRUYXNrIC1UYXNrTmFtZSAkaXRlbS5QYXRoIC1Db25maXJtOiRmYWxzZSAtRXJyb3JBY3Rpb24gU3RvcAogICAgICAgICAgICAgICAgV3JpdGUtSG9zdCAiICDinJQg2KfYqti02KfZhNiqINin2YTZhdmH2YXYqSDYp9mE2YXYrNiv2YjZhNipOiAkKCRpdGVtLlBhdGgpIgogICAgICAgICAgICB9CiAgICAgICAgICAgICdSdW5LZXknIHsKICAgICAgICAgICAgICAgIFJlbW92ZS1JdGVtUHJvcGVydHkgLVBhdGggJGl0ZW0uS2V5IC1OYW1lICRpdGVtLk5hbWUgLUZvcmNlIC1FcnJvckFjdGlvbiBTdG9wCiAgICAgICAgICAgICAgICBXcml0ZS1Ib3N0ICIgIOKclCDYp9iq2LTYp9mEINmF2YYgUnVuOiAkKCRpdGVtLlBhdGgpIgogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQogICAgY2F0Y2ggeyBXcml0ZS1Ib3N0ICIgIOKaoCDZhdmC2K/Ysdiq2LQg2KPZhdiz2K0gJCgkaXRlbS5QYXRoKTogJCgkXy5FeGNlcHRpb24uTWVzc2FnZSkiIH0KfQoKaWYgKEdldC1TZXJ2aWNlIFZCb3hBdXRvc3RhcnQgLUVycm9yQWN0aW9uIFNpbGVudGx5Q29udGludWUpIHsKICAgIFdyaXRlLUhvc3QgImBuICDihLkg2K7Yr9mF2KkgVkJveEF1dG9zdGFydCDZhdmI2KzZiNiv2KkuINmE2Ygg2YXYtCDYudin2YrYsiDYo9mKIFZNINmK2YLZiNmFINmE2YjYrdiv2Yc6IgogICAgV3JpdGUtSG9zdCAiICAgICBTdG9wLVNlcnZpY2UgVkJveEF1dG9zdGFydCAtRXJyb3JBY3Rpb24gU2lsZW50bHlDb250aW51ZTsgU2V0LVNlcnZpY2UgVkJveEF1dG9zdGFydCAtU3RhcnR1cFR5cGUgRGlzYWJsZWQiCn0KCldyaXRlLUhvc3QgImBuICDYp9iq2YXYs9itLiDYtNi62ZHZhCDYp9mE2YXYq9io2Kog2YXZhiDYp9mE2KPZiNmELiIgLUZvcmVncm91bmRDb2xvciBHcmVlbgo=' | base64 -d > reset-windows.ps1
+          echo 'IyMjINiq2LTYutmK2YQg2KrZhNmC2KfYptmKINi52YTZiSDZiNmK2YbYr9mI2LIgKFdTTCAvIFZpcnR1YWxCb3gpCgrYp9mE2YXYq9io2Kog2LnZhNmJIFdTTCDYqNmK2LnZhdmEINmF2YTZgSBgc3RhcnQtZXJwbmV4dC1vbi1sb2dvbi52YnNgINmB2Yog2YXYrNmE2K8gU3RhcnR1cCDYqNiq2KfYuSDZiNmK2YbYr9mI2LLYjCDZiNiv2Ycg2KfZhNmE2Yog2KjZitiu2YTZiiBXU0wgKNmI2KjYp9mE2KrYp9mE2Yog2K7Yr9mF2KkgRVJQTmV4dCkg2KrZgtmI2YUg2YTZiNit2K/Zh9inINij2YjZhCDZhdinINin2YTYrNmH2KfYsiDZitmB2KrYrS4g2KjYp9i02YrZhNmHINmI2YXYudin2Ycg2KPZiiBTY2hlZHVsZWQgVGFzayDYo9mIIFJ1biBrZXkg2KPZiCDYp9iu2KrYtdin2LEgVmlydHVhbEJveDoKCmBgYHBvd2Vyc2hlbGwKcG93ZXJzaGVsbCAtRXhlY3V0aW9uUG9saWN5IEJ5cGFzcyAtRmlsZSByZXNldC13aW5kb3dzLnBzMQpgYGAKCtio2YrYt9io2Lkg2YPZhCDYp9mE2YTZiiDZh9mK2KrYrdiw2YEg2KfZhNij2YjZhCDZiNmK2LPYo9mE2YMg2KrYo9mD2YrYryAoYC1ZZXNgINmE2YTYqtiu2LfZiinYjCDZiNio2YrYtNiq2LrZhCDYudmE2Ykg2KPYs9mF2KfYoSDZhdi32KfYqNmC2Kkg2KjYsyAoZXJwbmV4dCAvIHVidW50dSAvIHZpcnR1YWxib3ggLyB2Ym94KSDigJQg2YXZgdmK2LQg2YXYs9itINi52LTZiNin2KbZii4K' | base64 -d > /tmp/docs2.md
+          python3 - <<'PY'
+          import io
+          s=io.open('reset-windows.ps1',encoding='utf-8-sig').read()
+          assert 'Unregister-ScheduledTask' in s
+          print('ps1 ok', len(s))
+          p='reset-erpnext.sh'
+          t=io.open(p,encoding='utf-8').read()
+          if 'تشغيل تلقائي من ويندوز' not in t:
+              block='''# ---------------------------------------------------------------- 6) ويندوز (Startup)
+          say "6) تشغيل تلقائي من ويندوز (ملف Startup)"
+          WIN_REMOVED=0
+          for d in /mnt/c/Users/*/AppData/Roaming/Microsoft/Windows/Start?Menu/Programs/Startup; do
+            [ -d "$d" ] || continue
+            for f in "$d"/start-erpnext*.vbs "$d"/*erpnext* "$d"/*ERPNext*; do
+              [ -e "$f" ] || continue
+              rm -f "$f" && ok "اتشال من Startup: $f" && WIN_REMOVED=1
+            done
+          done
+          if [ "$WIN_REMOVED" = 0 ]; then info "مفيش ملف Startup بتاعنا (أو مش WSL)."; fi
+          info "لو فيه Scheduled Task أو اختصار VirtualBox: من PowerShell: powershell -ExecutionPolicy Bypass -File reset-windows.ps1"
+
+          '''
+              i=t.index('say "خلصنا"')
+              t=t[:i]+block+t[i:]
+              io.open(p,'w',encoding='utf-8').write(t)
+              print('reset-erpnext.sh patched')
+          else:
+              print('reset-erpnext.sh already patched')
+          docs=io.open('/tmp/docs2.md',encoding='utf-8').read()
+          for f in ('README.md','windows.md'):
+              s2=io.open(f,encoding='utf-8').read()
+              if 'reset-windows.ps1' in s2:
+                  print('skip', f); continue
+              io.open(f,'a',encoding='utf-8').write('\n'+docs)
+              print('appended', f)
+          PY
+          bash -n reset-erpnext.sh
+          grep -c 'reset-windows.ps1' README.md windows.md reset-erpnext.sh
+          git config user.name saifelsheikh300
+          git config user.email saifelsheikh300@users.noreply.github.com
+          rm -f .github/workflows/h13.yml
+          git add -A
+          git commit -m "feat: reset-windows.ps1 + خطوة Startup في reset-erpnext.sh + توثيق"
+          git push
