@@ -8073,20 +8073,37 @@ STAGE="14-B/$TOTAL  setup state and top bar"
 say "14-B/$TOTAL  setup state and top bar"
 cd "$BENCH_DIR"
 enforce_setup_state() {
-  bench --site "$SITE" execute frappe.db.set_default \
-    --kwargs "{'key':'desktop:home_page','value':'workspace'}" >/dev/null 2>&1 || true
-  bench --site "$SITE" execute frappe.db.set_single_value \
-    --kwargs "{'doctype':'System Settings','fieldname':'setup_complete','value':1}" >/dev/null 2>&1 || true
-  local a
-  for a in $(bench --site "$SITE" list-apps 2>/dev/null | awk '{print $1}'); do
-    bench --site "$SITE" execute frappe.db.set_value \
-      --kwargs "{'doctype':'Installed Application','name':'$a','fieldname':'is_setup_complete','value':1}" >/dev/null 2>&1 || true
-  done
-  bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
+  # set_default / set_single_value عبر `bench execute` بترجع من غير commit،
+  # والتغيير بيترمي مع خروج العملية — عشان كده بنكتب القيم ونعمل commit في نفس العملية.
+  SETUP_SITE="$SITE" env/bin/python - <<'PYSETUP' || return 1
+import os, frappe
+frappe.init(site=os.environ["SETUP_SITE"], sites_path="sites")
+frappe.connect()
+frappe.set_user("Administrator")
+frappe.db.set_default("desktop:home_page", "workspace")
+frappe.db.set_single_value("System Settings", "setup_complete", 1)
+for row in frappe.get_all("Installed Application", fields=["name"]):
+    frappe.db.set_value("Installed Application", row["name"], "is_setup_complete", 1, update_modified=False)
+frappe.db.commit()
+print("home_page=", frappe.db.get_default("desktop:home_page"))
+print("setup_complete=", frappe.db.get_single_value("System Settings", "setup_complete"))
+PYSETUP
 }
 read_setup_state() {
-  HP="$(bench --site "$SITE" execute frappe.db.get_default --args "['desktop:home_page']" 2>/dev/null | tr -d '[:space:]"' || true)"
-  SC="$(bench --site "$SITE" execute frappe.db.get_single_value --args "['System Settings','setup_complete']" 2>/dev/null | tr -d '[:space:]"' || true)"
+  HP="$(SETUP_SITE="$SITE" env/bin/python - <<'PYSETUP' 2>/dev/null | tr -d '[:space:]'
+import os, frappe
+frappe.init(site=os.environ["SETUP_SITE"], sites_path="sites")
+frappe.connect()
+print(frappe.db.get_default("desktop:home_page") or "")
+PYSETUP
+)"
+  SC="$(SETUP_SITE="$SITE" env/bin/python - <<'PYSETUP' 2>/dev/null | tr -d '[:space:]'
+import os, frappe
+frappe.init(site=os.environ["SETUP_SITE"], sites_path="sites")
+frappe.connect()
+print(frappe.db.get_single_value("System Settings", "setup_complete") or "")
+PYSETUP
+)"
 }
 HP=""; SC=""
 enforce_setup_state
