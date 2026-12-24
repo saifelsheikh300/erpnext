@@ -154,3 +154,13 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/reset-
 - للتنفيذ بدون سؤال: `bash /tmp/reset.sh --yes`.
 - آمن: مسارات محددة بس (مفيش globs واسعة)، ولو مفيش حاجة يمسحها بيقول «مفيش حاجة» ويكمل.
 - بياخد نسخة `.bak` من `~/.profile` و `/etc/wsl.conf` قبل أي تعديل.
+
+### تشغيل تلقائي على ويندوز (WSL / VirtualBox)
+
+المثبت على WSL بيعمل ملف `start-erpnext-on-logon.vbs` في مجلد Startup بتاع ويندوز، وده اللي بيخلي WSL (وبالتالي خدمة ERPNext) تقوم لوحدها أول ما الجهاز يفتح. باشيله ومعاه أي Scheduled Task أو Run key أو اختصار VirtualBox:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File reset-windows.ps1
+```
+
+بيطبع كل اللي هيتحذف الأول ويسألك تأكيد (`-Yes` للتخطي)، وبيشتغل على أسماء مطابقة بس (erpnext / ubuntu / virtualbox / vbox) — مفيش مسح عشوائي.

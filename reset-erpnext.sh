@@ -159,6 +159,19 @@ else
 fi
 
 echo
+# ---------------------------------------------------------------- 6) ويندوز (Startup)
+say "6) تشغيل تلقائي من ويندوز (ملف Startup)"
+WIN_REMOVED=0
+for d in /mnt/c/Users/*/AppData/Roaming/Microsoft/Windows/Start?Menu/Programs/Startup; do
+  [ -d "$d" ] || continue
+  for f in "$d"/start-erpnext*.vbs "$d"/*erpnext* "$d"/*ERPNext*; do
+    [ -e "$f" ] || continue
+    rm -f "$f" && ok "اتشال من Startup: $f" && WIN_REMOVED=1
+  done
+done
+if [ "$WIN_REMOVED" = 0 ]; then info "مفيش ملف Startup بتاعنا (أو مش WSL)."; fi
+info "لو فيه Scheduled Task أو اختصار VirtualBox: من PowerShell: powershell -ExecutionPolicy Bypass -File reset-windows.ps1"
+
 say "خلصنا"
 echo "  اتمسح. شغّل المثبت من الأول."
 echo "  ملاحظة: ملف الباسوردات $H/erpnext-passwords.txt لسه موجود — امسحه لو مش عايزه."
