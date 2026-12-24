@@ -43,6 +43,7 @@ ok()    { printf '  ✔ %s\n' "$*"; }
 fixed() { printf '  ⚙ %s\n' "$*"; }
 warn()  { printf '  ⚠ %s\n' "$*"; }
 info()  { printf '  ℹ %s\n' "$*"; }
+skip()  { printf '  ⏭ %s\n' "$*"; }
 
 NAMES=(); STATES=(); ACTIONS=()
 record() { NAMES+=("$1"); STATES+=("$2"); ACTIONS+=("${3:-}"); }
@@ -219,6 +220,11 @@ check_service() {
   fi
 
   local state=ok
+  if ! systemctl list-unit-files 2>/dev/null | grep -q '^erpnext\.service'; then
+    warn "خدمة ERPNext لسه مش متسطّبة — يعني التثبيت لسه ما كملش."
+    record "خدمة ERPNext" fail "التثبيت لسه ما كملش — شغّل المثبت تاني وهو هيكمّل من المحطة اللي وقف عندها."
+    return 1
+  fi
 
   if systemctl is-enabled --quiet erpnext 2>/dev/null; then
     ok "الخدمة enabled (بتقوم مع الجهاز)"
@@ -323,10 +329,14 @@ check_deps() {
     local busy
     busy="$(ss -ltnp 2>/dev/null | grep -E ':(11000|13000)[[:space:]]' || true)"
     if [ -n "$busy" ]; then
-      warn "المنافذ 11000/13000 مشغولة (ده بيخنق ERPNext):"
-      printf '%s\n' "$busy" | sed 's/^/    /'
-      bad=1
-      notes="$notes المنافذ 11000/13000 مشغولة — شوف الأمر اللي فوق."
+      if printf '%s\n' "$busy" | grep -q "frappe-bench"; then
+        ok "redis بتاع bench شغال على 11000/13000 (طبيعي، مش مشكلة)"
+      else
+        warn "المنافذ 11000/13000 مشغولة بحاجة تانية (ده بيخنق ERPNext):"
+        printf '%s\n' "$busy" | sed 's/^/    /'
+        bad=1
+        notes="$notes المنافذ 11000/13000 مشغولة — شوف الأمر اللي فوق."
+      fi
     fi
   fi
 
