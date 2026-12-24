@@ -1,0 +1,23 @@
+name: h36
+on:
+  push:
+    paths:
+      - '.github/workflows/h36.yml'
+permissions:
+  contents: write
+jobs:
+  p:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          git config user.name saif-bot
+          git config user.email saifelsheikh300@users.noreply.github.com
+          echo 'TkVXX0ZOID0gJycnZW5mb3JjZV9zZXR1cF9zdGF0ZSgpIHsKICAjIGBiZW5jaCBleGVjdXRlYCDYqNmK2YbZgdmR2LAg2KfZhNi52YXZhNmK2Kkg2YjZitiu2LHYrCDZhdmGINi62YrYsSBjb21taXQg2YHYp9mE2KrYutmK2YrYsSDYqNmK2KrYsdmF2YrYjAogICMg2YhmcmFwcGUuaW5pdCDYp9mE2YrYr9mI2Yog2KjZitmB2LTZhCDZgdmKINin2YTZgGxvZ2dlci4g2KfZhNit2YQ6INio2YbZg9iq2Kgg2LPZg9ix2KjYqiDZiNmG2LTYutmR2YTZhyDYudio2LEKICAjIGBiZW5jaCBjb25zb2xlYCDYp9mE2YTZiiDYqNmK2LnZhdmEIGluaXQvY29ubmVjdCDYtdit2Iwg2YjYqNmG2LnZhdmEIGNvbW1pdCDYrNmI2Ycg2YbZgdizINin2YTYudmF2YTZitipLgogIGNhdCA+IC90bXAvZXJwbmV4dC1zZXR1cC1zdGF0ZS5weSA8PCdQWVNFVFVQJwppbXBvcnQgZnJhcHBlCmZyYXBwZS5kYi5zZXRfZGVmYXVsdCgiZGVza3RvcDpob21lX3BhZ2UiLCAid29ya3NwYWNlIikKZnJhcHBlLmRiLnNldF9zaW5nbGVfdmFsdWUoIlN5c3RlbSBTZXR0aW5ncyIsICJzZXR1cF9jb21wbGV0ZSIsIDEpCmZvciBfYSBpbiBmcmFwcGUuZ2V0X2FsbCgiSW5zdGFsbGVkIEFwcGxpY2F0aW9uIiwgcGx1Y2s9Im5hbWUiKToKICAgIGZyYXBwZS5kYi5zZXRfdmFsdWUoIkluc3RhbGxlZCBBcHBsaWNhdGlvbiIsIF9hLCAiaXNfc2V0dXBfY29tcGxldGUiLCAxLCB1cGRhdGVfbW9kaWZpZWQ9RmFsc2UpCmZyYXBwZS5kYi5jb21taXQoKQpwcmludCgiU0VUVVBfU1RBVEUgaG9tZV9wYWdlPSIgKyBzdHIoZnJhcHBlLmRiLmdldF9kZWZhdWx0KCJkZXNrdG9wOmhvbWVfcGFnZSIpKSkKcHJpbnQoIlNFVFVQX1NUQVRFIHNldHVwX2NvbXBsZXRlPSIgKyBzdHIoZnJhcHBlLmRiLmdldF9zaW5nbGVfdmFsdWUoIlN5c3RlbSBTZXR0aW5ncyIsICJzZXR1cF9jb21wbGV0ZSIpKSkKUFlTRVRVUAogIHByaW50ZiAnZXhlYyhvcGVuKCIvdG1wL2VycG5leHQtc2V0dXAtc3RhdGUucHkiKS5yZWFkKCkpXFxuJyB8IGJlbmNoIC0tc2l0ZSAiJFNJVEUiIGNvbnNvbGUgMj4mMSB8IGdyZXAgLUUgIlNFVFVQX1NUQVRFfEVycm9yfFRyYWNlYmFjayIgfCBoZWFkIC02CiAgcmV0dXJuIDAKfQonJycKCmZvciBmIGluIFsiaW5zdGFsbC1iZW5jaC11YnVudHUuc2giLCAiaW5zdGFsbC1lcnBuZXh0LXdzbC5zaCJdOgogICAgcyA9IG9wZW4oZiwgZW5jb2Rpbmc9InV0Zi04IikucmVhZCgpCiAgICBpZiAiZXJwbmV4dC1zZXR1cC1zdGF0ZS5weSIgaW4gczoKICAgICAgICBwcmludCgiQUxSRUFEWSIsIGYpOyBjb250aW51ZQogICAgc3RhcnQgPSBzLmluZGV4KCJlbmZvcmNlX3NldHVwX3N0YXRlKCkgeyIpCiAgICBlbmQgPSBzLmluZGV4KCJyZWFkX3NldHVwX3N0YXRlKCkgeyIsIHN0YXJ0KQogICAgcyA9IHNbOnN0YXJ0XSArIE5FV19GTiArIHNbZW5kOl0KICAgIG9wZW4oZiwgInciLCBlbmNvZGluZz0idXRmLTgiKS53cml0ZShzKQogICAgcHJpbnQoIlBBVENIRUQiLCBmKQpwcmludCgiRE9ORSIpCg==' | base64 -d > /tmp/patch3.py
+          python3 /tmp/patch3.py
+          bash -n install-bench-ubuntu.sh && echo "SYNTAX ubuntu OK"
+          bash -n install-erpnext-wsl.sh && echo "SYNTAX wsl OK"
+          git add -A
+          git commit -m "v15 installer: set setup state through bench console with a real commit"
+          git push origin HEAD:main
