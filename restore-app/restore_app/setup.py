@@ -28,7 +28,7 @@ def load_workspace():
     ws.module = "Restore App"
     ws.public = 1
     ws.is_hidden = 0
-    ws.parent_page = ""
+    ws.parent_page = "Tools"
     ws.sequence_id = 1.0
     ws.icon = "backup"
     content = data["content"]
@@ -50,7 +50,7 @@ def load_workspace():
         frappe.throw("الـworkspace «%s» ناقص: لازم كارتين ولينكين (backups و restore_backups). الصفوف: %s" % (LABEL, rows))
 
     pos = frappe.db.get_value("Workspace", ws.name, ["parent_page", "is_hidden"], as_dict=True)
-    if (pos.parent_page or "") or pos.is_hidden:
-        frappe.throw("الـworkspace «%s» لازم يبان في السايدبار: parent_page فاضي و is_hidden = 0 (دلوقتي: %s)" % (LABEL, pos))
+    if (pos.parent_page or "") != "Tools" or pos.is_hidden:
+        frappe.throw("الـworkspace «%s» لازم يبان في السايدبار: parent_page = Tools و is_hidden = 0 (دلوقتي: %s)" % (LABEL, pos))
 
     return ws.name
