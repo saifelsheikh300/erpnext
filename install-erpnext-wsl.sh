@@ -8073,20 +8073,22 @@ STAGE="14-B/$TOTAL  setup state and top bar"
 say "14-B/$TOTAL  setup state and top bar"
 cd "$BENCH_DIR"
 enforce_setup_state() {
-  # `bench execute` بينفّذ العملية ويخرج من غير commit فالتغيير بيترمي،
-  # وfrappe.init اليدوي بيفشل في الـlogger. الحل: بنكتب سكربت ونشغّله عبر
-  # `bench console` اللي بيعمل init/connect صح، وبنعمل commit جوه نفس العملية.
-  cat > /tmp/erpnext-setup-state.py <<'PYSETUP'
+  # `bench execute` بينفّذ العملية ويخرج من غير commit فالتغيير بيترمي، و`bench console`
+  # مع stdin مش بينفّذ. الحل: سكربت على PYTHONPATH وبنشغّله بـbench execute (اللي بيعمل
+  # init/connect صح)، والسكربت بيعمل commit ويطبع القيم.
+  cat > /tmp/erpnext_setup_state.py <<'PYSETUP'
 import frappe
-frappe.db.set_default("desktop:home_page", "workspace")
-frappe.db.set_single_value("System Settings", "setup_complete", 1)
-for _a in frappe.get_all("Installed Application", pluck="name"):
-    frappe.db.set_value("Installed Application", _a, "is_setup_complete", 1, update_modified=False)
-frappe.db.commit()
-print("SETUP_STATE home_page=" + str(frappe.db.get_default("desktop:home_page")))
-print("SETUP_STATE setup_complete=" + str(frappe.db.get_single_value("System Settings", "setup_complete")))
+
+def run():
+    frappe.db.set_default("desktop:home_page", "workspace")
+    frappe.db.set_single_value("System Settings", "setup_complete", 1)
+    for _a in frappe.get_all("Installed Application", pluck="name"):
+        frappe.db.set_value("Installed Application", _a, "is_setup_complete", 1, update_modified=False)
+    frappe.db.commit()
+    print("SETUP_STATE home_page=" + str(frappe.db.get_default("desktop:home_page")))
+    print("SETUP_STATE setup_complete=" + str(frappe.db.get_single_value("System Settings", "setup_complete")))
 PYSETUP
-  printf 'exec(open("/tmp/erpnext-setup-state.py").read())\n' | bench --site "$SITE" console 2>&1 | grep -E "SETUP_STATE|Error|Traceback" | head -6
+  PYTHONPATH=/tmp bench --site "$SITE" execute erpnext_setup_state.run 2>&1 | grep -E "SETUP_STATE|Error|Traceback" | head -6
   return 0
 }
 read_setup_state() {
