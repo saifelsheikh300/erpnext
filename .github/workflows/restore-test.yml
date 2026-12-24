@@ -270,6 +270,58 @@ jobs:
           PY
           cd sites && ../env/bin/python /tmp/verify_app.py
 
+      - name: "اختبار ٦: فشل الإرسال للخلفية ما يسيبش السجل معلّق"
+        run: |
+          set -e
+          cd "$HOME/frappe/frappe-bench"
+          mkdir -p logs sites/site1.local/logs
+          cat > /tmp/check_enqueue.py <<'PY'
+          import sys
+
+          import frappe
+
+          frappe.init(site="site1.local", sites_path=".")
+          frappe.connect()
+          frappe.set_user("Administrator")
+
+          from restore_app.restore_app.doctype.database_restore import database_restore as dr
+
+          doc = frappe.get_doc(
+              {"doctype": "Database Restore", "database_file": "/private/files/does-not-matter.sql.gz"}
+          )
+          doc.insert(ignore_permissions=True)
+          frappe.db.commit()
+
+          def boom(*a, **k):
+              raise RuntimeError("worker down")
+
+
+          original = frappe.enqueue
+          frappe.enqueue = boom
+          threw = False
+          try:
+              dr.enqueue_restore(doc.name)
+          except Exception as exc:
+              threw = True
+              print("THREW:", str(exc)[:200])
+          finally:
+              frappe.enqueue = original
+
+          row = frappe.db.get_value("Database Restore", doc.name, ["status", "reason"], as_dict=True)
+          print("STATUS:", row.status)
+          print("REASON:", (row.reason or "")[:200])
+          problems = []
+          if not threw:
+              problems.append("enqueue_restore ما رماش استثناء")
+          if row.status != "فشل":
+              problems.append("الحالة %s مش فشل" % row.status)
+          if "تعذر إرسال الطلب" not in (row.reason or ""):
+              problems.append("السبب مش واضح")
+          print("ENQUEUE_CHECK:", "OK" if not problems else problems)
+          sys.exit(1 if problems else 0)
+          PY
+          cd sites && ../env/bin/python /tmp/check_enqueue.py
+
       - name: شغّل السايت واعمل نسخة للاختبار
         run: |
           set -e
