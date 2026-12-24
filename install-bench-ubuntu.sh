@@ -8097,6 +8097,15 @@ print_final_summary() {
     echo
   fi
 
+# ------------------------------------------------------- 17) التشغيل التلقائي
+if [ "${SKIP_AUTOSTART:-0}" != "1" ]; then
+  if curl -fsSL "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/main/enable-autostart.sh" -o /tmp/enable-autostart.sh 2>/dev/null; then
+    bash /tmp/enable-autostart.sh || warn "التشغيل التلقائي ما اكتملش؛ شغّله بإيدك: bash enable-autostart.sh"
+  else
+    warn "مش قادر أنزّل enable-autostart.sh؛ شغّله بإيدك بعد التثبيت."
+  fi
+fi
+
 STAGE="16/$TOTAL  الملخص"
 if [ "$DOCTOR_OK" = "1" ]; then
   say "16/$TOTAL  خلص التثبيت بنجاح"
