@@ -7708,15 +7708,20 @@ else
       warn "مقدرتش أنزّل النسخة المثبتة من hrms؛ هكمل على فرع version-15."
     fi
   fi
+  echo "DIAG_HRMS pwd=$(pwd) dir=$([ -d apps/hrms/hrms/hooks.py ] && echo yes || echo no) git=$([ -d apps/hrms/.git ] && echo yes || echo no)"
   if [ -d apps/hrms/hrms/hooks.py ]; then
     uv pip install -e apps/hrms --python env/bin/python >/dev/null 2>&1 || true
     addapp hrms
-    bench --site "$SITE" install-app --force hrms || warn "install-app hrms رجّع خطأ"
+    bench --site "$SITE" install-app --force hrms 2>&1 | tail -n 30 || warn "install-app hrms رجّع خطأ"
+  else
+    warn "DIAG: مسار hrms مش موجود"
+    ls -1 apps 2>&1 || true
   fi
 fi
 HR_OK=1
 for _dt in "Employee" "Payroll Entry" "Salary Slip"; do
-  _got="$(bench --site "$SITE" execute frappe.db.exists --args "[\"DocType\", \"$_dt\"]" 2>/dev/null || true)"
+  _got="$(bench --site "$SITE" execute frappe.db.exists --args "[\"DocType\", \"$_dt\"]" 2>&1 || true)"
+  echo "DIAG_DT $_dt -> [$_got]"
   printf '%s' "$_got" | grep -q "$_dt" || HR_OK=0
 done
 # ملخص hrms في صفحة الرن (لو شغالين في GitHub Actions)
@@ -7725,6 +7730,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     echo "## HR (hrms)"
     echo '```'
     echo "HR_OK=$HR_OK"
+    echo "DIAG_APPS:"; bench --site "$SITE" list-apps 2>&1 | tr '\n' ' '; echo
     bench --site "$SITE" list-apps 2>/dev/null | grep -qx hrms && echo "hrms: installed" || echo "hrms: missing"
     echo '```'
   } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
