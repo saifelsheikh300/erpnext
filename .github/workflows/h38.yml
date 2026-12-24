@@ -1,0 +1,14 @@
+name: h38
+on:
+  push:
+    paths:
+      - '.github/workflows/h38.yml'
+permissions:
+  contents: write
+jobs:
+  f:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/functional-check.sh
