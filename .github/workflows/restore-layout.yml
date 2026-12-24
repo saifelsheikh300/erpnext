@@ -1,0 +1,31 @@
+name: restore-layout
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  layout:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: module folder inside package + remove legacy page
+        run: |
+          set -euxo pipefail
+          cd restore-app/restore_app
+          mkdir -p restore_app
+          git mv doctype restore_app/doctype
+          git mv page restore_app/page
+          : > restore_app/__init__.py
+          git rm -r -q restore_app/page/backups
+          echo "--- after"; find . | sort
+          git config user.name saifelsheikh300
+          git config user.email saifelsheikh300@users.noreply.github.com
+          cd "$GITHUB_WORKSPACE"
+          git rm -q .github/workflows/restore-layout.yml
+          git add -A
+          git commit -m "fix(restore_app): الموديول restore_app جوه الحزمة (الشكل اللي frappe بيدوّره) + شيل صفحة backups القديمة"
+          git push
