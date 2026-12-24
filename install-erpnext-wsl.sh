@@ -7278,7 +7278,7 @@ say "4/$TOTAL  MariaDB"
 if mariadb -u root -p"$DBPASS" -e "SELECT 1" >/dev/null 2>&1; then
   ok "الدخول بـ root شغال بالباسورد المحفوظ"
 elif sudo mariadb -e "SELECT 1" >/dev/null 2>&1; then
-  sudo mariadb -e "DELETE FROM mysql.user WHERE User=''; ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('$DBPASS'); FLUSH PRIVILEGES;"
+  sudo mariadb -e "DELETE FROM mysql.user WHERE User=''; ALTER USER 'root'@'localhost' IDENTIFIED BY '$DBPASS'; FLUSH PRIVILEGES;"
   if mariadb -u root -p"$DBPASS" -e "SELECT 1" >/dev/null 2>&1; then
     ok "باسورد root اتظبط"
   else
@@ -7314,7 +7314,7 @@ else
   sudo mysqld_safe --skip-grant-tables --skip-networking >/dev/null 2>&1 &
   RECOVERY_MYSQL_PID=$!
   sleep 6
-  sudo mariadb -e "FLUSH PRIVILEGES; ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('$DBPASS');" || {
+  sudo mariadb -e "FLUSH PRIVILEGES; ALTER USER 'root'@'localhost' IDENTIFIED BY '$DBPASS';" || {
     sudo pkill mysqld_safe || true
     sudo pkill mariadbd || true
     sudo pkill mysqld || true
@@ -7540,6 +7540,14 @@ else
   warn "مقدرتش أضبط server_script_enabled في common_site_config؛ Server Scripts مش هتشتغل"
 fi
 
+# الاسترجاع من داخل ERPNext (تطبيق restore_app) محتاج باسورد root في
+# common_site_config، وإلا bench restore هيقف يسأل عليه والاسترجاع هيفشل.
+if bench set-config -g root_password "$DBPASS" >/dev/null 2>&1; then
+  ok "root_password في common_site_config (محتاجه لاسترجاع النسخ)"
+else
+  warn "مقدرتش أضبط root_password في common_site_config؛ الاسترجاع هيفشل"
+fi
+
 # ------------------------------------------------------- 10) erpnext
 STAGE="10/$TOTAL  تركيب erpnext (زي المحطة 10 في README)"
 say "10/$TOTAL  erpnext"
@@ -7583,28 +7591,32 @@ ensure_bench_redis
 if installed erpnext; then ok "erpnext مركّب على $SITE"; else bench --site "$SITE" install-app erpnext; ok "erpnext اتركب"; fi
 
 # ------------------------------------------------------- 11) التطبيق + الأنيميشن
-STAGE="11/$TOTAL  easyorders_bridge وأنيميشن القائمة (زي المحطة 11 في README)"
-say "11/$TOTAL  easyorders_bridge"
+STAGE="11/$TOTAL  eo_bridge (ربط إيزي أوردرز) (زي المحطة 11 في README)"
+say "11/$TOTAL  eo_bridge"
 
-APP_SRC="$SRC/$REPO_NAME-main/customizations/apps/easyorders_bridge"
+APP_SRC="$SRC/$REPO_NAME-main/eo_bridge"
 if [ ! -d "$APP_SRC" ]; then
   echo "مش لاقي التطبيق في $APP_SRC. اتأكد إن الـZIP اتفك صح."
   exit 1
 fi
 
-if [ ! -f "apps/easyorders_bridge/easyorders_bridge/hooks.py" ]; then
-  rm -rf apps/easyorders_bridge
-  cp -r "$APP_SRC" apps/easyorders_bridge
-  ok "ملفات التطبيق اتحطت في apps/easyorders_bridge"
+if [ ! -f "apps/eo_bridge/eo_bridge/hooks.py" ]; then
+  rm -rf apps/eo_bridge
+  cp -r "$APP_SRC" apps/eo_bridge
+  ok "ملفات التطبيق اتحطت في apps/eo_bridge"
 else
-  ok "التطبيق موجود في apps/easyorders_bridge"
+  ok "التطبيق موجود في apps/eo_bridge"
 fi
 
-uv pip install -e apps/easyorders_bridge --python env/bin/python >/dev/null
+uv pip install -e apps/eo_bridge --python env/bin/python >/dev/null
 ok "مكاتب التطبيق اتثبتت"
-addapp easyorders_bridge
+addapp eo_bridge
 ensure_bench_redis
-if installed easyorders_bridge; then ok "easyorders_bridge مركّب"; else bench --site "$SITE" install-app --force easyorders_bridge; ok "easyorders_bridge اتركب"; fi
+if installed eo_bridge; then ok "eo_bridge مركّب"; else bench --site "$SITE" install-app --force eo_bridge; ok "eo_bridge اتركب"; fi
+# easyorders_bridge القديم: ملفاته تفضل في الريبو، بس مش بيتركب.
+if installed easyorders_bridge; then
+  warn "easyorders_bridge القديم مركّب على السايت ده؛ الأفضل تشيله: bench --site $SITE uninstall-app easyorders_bridge --yes"
+fi
 
 # ------------------------------------------------------- 11ب) accounting_extras
 # تطبيق الشيكات وتوزيع الأرباح. بيتنسخ من الريبو نفسه، وكل خطوة بتتأكد الأول
@@ -8038,8 +8050,8 @@ echo
 echo "  التطبيقات المركّبة:"
 bench --site "$SITE" list-apps || true
 echo
-echo "  فحص easyorders_bridge:"
-bench --site "$SITE" execute easyorders_bridge.api.check_install || warn "الفحص مرجّعش بيانات، شوف README المحطة 11"
+echo "  فحص eo_bridge:"
+bench --site "$SITE" execute frappe.db.exists --args '["DocType", "EO Order Link"]' || warn "فحص eo_bridge مرجّعش بيانات"
 
 echo
 echo "  فحص التكويد التلقائي:"
