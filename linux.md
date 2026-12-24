@@ -180,6 +180,24 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/res
 
 الخطوات كلها في [restore.md](restore.md).
 
+## ### خلّي الخدمات تقوم لوحدها (التشغيل التلقائي)
+
+الأوامر دي جوه أوبونتو بتخلّي السيرفر يقوم لوحده مع كل تشغيل، من غير ما تفتح أوبونتو ولا تكتب أي حاجة:
+
+```bash
+sudo systemctl enable erpnext erpnext-worker erpnext-scheduler erpnext-redis
+sudo systemctl start  erpnext erpnext-worker erpnext-scheduler erpnext-redis
+systemctl is-active   erpnext erpnext-worker erpnext-scheduler erpnext-redis
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8000
+```
+
+- **الأول (`enable`)** بيفعّل التشغيل التلقائي — الخدمات هتقوم لوحدها مع كل تشغيل للجهاز.
+- **التاني (`start`)** بيشغّلهم دلوقتي من غير ما تعيد تشغيل الجهاز.
+- **التالت (`is-active`)** لازم يطلّع `active` **أربع مرات**.
+- **الرابع (`curl`)** لازم يطلّع `200`.
+
+لو الرقم مش `200`، شوف العطل **١٤** (الفحص الذاتي).
+
 ## أعطال شائعة على لينكس
 
 **البيئة هنا:** لينكس (أوبونتو على الجهاز نفسه). نفس الأعطال بتحصل على ويندوز ٧ مع VirtualBox وويندوز ١٠/١١ مع WSL، وكلها موجودة بالتفصيل في [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

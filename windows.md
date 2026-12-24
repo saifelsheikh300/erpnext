@@ -347,6 +347,8 @@ sudo systemctl start  erpnext erpnext-worker erpnext-scheduler erpnext-redis
 
 **ده اللي بيخلي السيرفر يقوم لوحده مع كل تشغيل** — من غير ما تفتح أوبونتو ولا تكتب أي أمر.
 
+> **مرة واحدة بس:** بعد تفعيل `systemd`، من PowerShell: `wsl --shutdown` وبعدها افتح Ubuntu تاني — من غيرها systemd مش هيقرا الإعداد الجديد.
+
 **التحقق بأمر واحد:** [`check-autostart.sh`](check-autostart.sh)
 
 ```bash
