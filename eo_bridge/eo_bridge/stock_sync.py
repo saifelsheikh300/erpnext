@@ -16,7 +16,7 @@ import time
 
 import frappe
 import requests
-from frappe.utils import add_to_date, cint, flt, now_datetime
+from frappe.utils import add_to_date, cint, flt, get_datetime, now_datetime
 
 from eo_bridge.utils import api_base, get_settings
 
@@ -90,7 +90,7 @@ def health():
 	now = now_datetime()
 
 	expected_minutes = 24 * 60 if (settings.sync_mode or "daily") == "daily" else (cint(settings.sync_interval_minutes) or 15)
-	last = settings.last_sync_at
+	last = get_datetime(settings.last_sync_at) if settings.last_sync_at else None
 	age = int((now - last).total_seconds() // 60) if last else None
 
 	return {
