@@ -41,3 +41,35 @@ if [ "$(id -u)" != "0" ]; then
   warn "محتاج صلاحيات root — هيطلب منك باسورد sudo مرة واحدة"
   exec sudo bash "$0" --bench-dir "$BENCH_DIR"
 fi
+
+OWNER_HOME="$(printf '%s' "$BENCH_DIR" | sed -n 's#^\(/home/[^/]*\)/.*#\1#p')"
+[ -n "${OWNER_HOME:-}" ] || OWNER_HOME="$HOME"
+OWNER_USER="$(basename "$OWNER_HOME")"
+
+SYSTEMD=0
+if command -v systemctl >/dev/null 2>&1 && [ "$(ps -p 1 -o comm= 2>/dev/null)" = "systemd" ]; then SYSTEMD=1; fi
+
+if [ "$SYSTEMD" = 1 ]; then
+  ok "systemd شغال"
+  for u in mariadb erpnext-redis erpnext erpnext-worker erpnext-scheduler; do
+    if systemctl list-unit-files --no-legend "$u.service" 2>/dev/null | grep -q .; then
+      if systemctl enable "$u" >/dev/null 2>&1; then ok "$u مفعّل"; else warn "مقدرتش أفعّل $u"; fi
+    else
+      warn "الوحدة $u مش موجودة (شغّل المثبت الأول)"
+    fi
+  done
+else
+  warn "systemd مش شغال — هستخدم البديل في ~/.profile"
+fi
+
+CONF=/etc/wsl.conf
+if [ -n "${WSL_DISTRO_NAME:-}" ] || [ -d /run/WSL ] || [ -f "$CONF" ]; then
+  if grep -qs '^[[:space:]]*systemd[[:space:]]*=[[:space:]]*true' "$CONF" 2>/dev/null; then
+    ok "systemd=true موجود في /etc/wsl.conf"
+  else
+    printf '\n[boot]\nsystemd=true\n' >> "$CONF" 2>/dev/null \
+      && { ok "اتضاف systemd=true في /etc/wsl.conf"; WSL_CONF_CHANGED=1; } \
+      || warn "مقدرتش أكتب $CONF"
+  fi
+fi
+
