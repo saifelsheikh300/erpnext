@@ -163,6 +163,8 @@ def _validate_inputs(db_file, pub_file, priv_file):
             continue
         code, out = _run(["tar", "-tzf", path], os.path.dirname(path) or ".", check=False)
         if code != 0:
+            code, out = _run(["tar", "-tf", path], os.path.dirname(path) or ".", check=False)
+        if code != 0:
             msg = " ".join((out or "").split())[:300]
             return "%s مش tarball سليم: %s" % (label, msg or "tar رجع خطأ")
     return None
