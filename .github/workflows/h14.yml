@@ -1,0 +1,18 @@
+name: h14
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  w:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euxo pipefail
+          git config user.name saifelsheikh300
+          git config user.email saifelsheikh300@users.noreply.github.com
+          rm -f ".github/workflows/demo-tunnel (2).yml" ".github/workflows/demo-tunnel (3).yml" .github/workflows/h14.yml
+          git add -A
+          git commit -m "chore: شيل نسخ demo-tunnel المكررة"
+          git push
