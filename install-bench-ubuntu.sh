@@ -7722,8 +7722,20 @@ done
 if [ "$HR_OK" = "1" ]; then
   ok "الموارد البشرية والرواتب موجودين: Employee + Payroll Entry + Salary Slip"
 else
-  warn "الموارد البشرية أو الرواتب ناقصة. ERPNext نفسه شغال عادي."
-  warn "للتثبيت اليدوي: bench get-app --branch version-15 https://github.com/frappe/hrms && bench --site $SITE install-app hrms && bench --site $SITE migrate"
+  echo
+  echo "  ============================================================"
+  echo "   ERPNext اتثبت وشغال — بس الموارد البشرية والرواتب ناقصة"
+  echo "  ============================================================"
+  echo "  عشان تثبتهم:"
+  echo "    cd $BENCH_DIR"
+  echo "    bench get-app --branch version-15 https://github.com/frappe/hrms"
+  echo "    bench --site $SITE install-app hrms"
+  echo "    bench --site $SITE migrate"
+  echo
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then
+    echo "HRMS_CHECK=FAILED"
+    exit 1
+  fi
 fi
 
 # ملخص hrms في صفحة الرن (لو شغالين في GitHub Actions)
