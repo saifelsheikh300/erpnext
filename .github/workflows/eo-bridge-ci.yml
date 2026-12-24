@@ -365,6 +365,7 @@ jobs:
                   auto_cancel_refund=0,
                   shipping_item="EO-SHIP",
                   delivery_lead_days=2,
+                  eo_api_key="test-key",
               )
 
               # 1) endpoint: bad json
@@ -438,6 +439,12 @@ jobs:
               # 9) status event before the order exists
               status, body = call_webhook(status_payload("ep-early", "pending", "paid"), "SEC-STATUS")
               check("9a early status accepted (202)", status == 202, f"{status} {body}")
+              if status != 202:
+                  for row in frappe.db.sql(
+                      "select method, left(error, 1500) as error from `tabError Log` order by creation desc limit 3",
+                      as_dict=True,
+                  ):
+                      print("STORE ERROR:", row.get("method"), row.get("error"))
               early = last_event()
               early = process(early.name)
               check(
@@ -857,4 +864,4 @@ jobs:
         if: failure()
         working-directory: frappe-bench
         run: |
-          bench --site "$SITE" mariadb -e "select name, method, substr(error,1,800) from \`tabError Log\` order by creation desc limit 5\;" || true
+          bench --site "$SITE" mariadb -e 'select name, method, substr(error,1,800) from \`tabError Log\` order by creation desc limit 5' || true
