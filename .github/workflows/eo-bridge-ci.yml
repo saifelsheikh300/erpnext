@@ -786,8 +786,22 @@ jobs:
               ).insert(ignore_permissions=True)
               print("created Item Group: Products")
 
+          if not frappe.db.exists("Price List", "Standard Selling"):
+              frappe.get_doc(
+                  {
+                      "doctype": "Price List",
+                      "price_list_name": "Standard Selling",
+                      "selling": 1,
+                      "buying": 0,
+                      "enabled": 1,
+                      "currency": "EGP",
+                  }
+              ).insert(ignore_permissions=True)
+              print("created Price List: Standard Selling")
+
           frappe.db.commit()
           print("warehouse types:", frappe.get_all("Warehouse Type", pluck="name"))
+          print("price lists:", frappe.get_all("Price List", pluck="name"))
           print("uoms:", frappe.get_all("UOM", pluck="name"))
           print("item groups:", frappe.get_all("Item Group", pluck="name"))
           PY
