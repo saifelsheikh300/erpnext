@@ -246,6 +246,7 @@ jobs:
               "ملف الصفحة مسجل على restore_backups",
           )
 
+          pkg_path = frappe.get_app_path("restore_app", "restore_app")
           for rel in (
               "doctype/__init__.py",
               "doctype/database_restore/__init__.py",
@@ -253,7 +254,7 @@ jobs:
               "page/restore_backups/__init__.py",
           ):
               need(
-                  os.path.exists(os.path.join(frappe.get_app_path("restore_app"), rel)),
+                  os.path.exists(os.path.join(pkg_path, rel)),
                   "ملف %s موجود في التطبيق" % rel,
               )
 
