@@ -1,0 +1,47 @@
+name: h59
+on:
+  push:
+    paths:
+      - '.github/workflows/h59.yml'
+permissions:
+  contents: write
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: install
+        run: |
+          set -x
+          INSTALL_HR=0 bash install-bench-ubuntu.sh > /tmp/install.log 2>&1
+          echo "INSTALL_RC=$?"
+          cd "$HOME/frappe/frappe-bench"
+          bench --site site1.local set-admin-password Demo12345
+          echo "=== APPS ==="
+          bench --site site1.local list-apps 2>&1 | tail -15
+          echo "=== CHECK FIXES ==="
+          bench --site site1.local execute frappe.db.exists --args '["Page","restore_backups"]'
+          bench --site site1.local execute frappe.db.exists --args '["Custom Field","User-custom_theme_variant"]'
+          grep -c sidebar_animation apps/eo_bridge/eo_bridge/hooks.py
+          ls -l apps/eo_bridge/eo_bridge/public/js/sidebar_animation.bundle.js
+          ls -l sites/assets/eo_bridge/dist/js/sidebar_animation.bundle.* 2>/dev/null || echo "no dist bundle"
+      - name: tunnel
+        run: |
+          set -x
+          curl -fsSL -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          nohup /tmp/cloudflared tunnel --url http://localhost:8000 --no-autoupdate > /tmp/tunnel.log 2>&1 &
+          sleep 25
+          URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/tunnel.log | head -1)
+          echo "TUNNEL_URL=$URL"
+          echo "::warning::TUNNEL_URL=$URL admin=Administrator pass=Demo12345"
+          {
+            echo "## demo"
+            echo '```'
+            echo "TUNNEL_URL=$URL"
+            echo "user=Administrator pass=Demo12345"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: keepalive
+        run: sleep 2400
