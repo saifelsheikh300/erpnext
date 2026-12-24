@@ -1,0 +1,48 @@
+name: h20
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  w:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euxo pipefail
+          echo 'IyMjINiu2YTZkdmKINin2YTYrtiv2YXYp9iqINiq2YLZiNmFINmE2YjYrdiv2YfYpyAo2KfZhNiq2LTYutmK2YQg2KfZhNiq2YTZgtin2KbZiikKCtin2YTYo9mI2KfZhdixINiv2Yog2KzZiNmHINij2YjYqNmI2YbYqtmIINio2KrYrtmE2ZHZiiDYp9mE2LPZitix2YHYsSDZitmC2YjZhSDZhNmI2K3Yr9mHINmF2Lkg2YPZhCDYqti02LrZitmE2Iwg2YXZhiDYutmK2LEg2YXYpyDYqtmB2KrYrSDYo9mI2KjZiNmG2KrZiCDZiNmE2Kcg2KrZg9iq2Kgg2KPZiiDYrdin2KzYqToKCmBgYGJhc2gKc3VkbyBzeXN0ZW1jdGwgZW5hYmxlIGVycG5leHQgZXJwbmV4dC13b3JrZXIgZXJwbmV4dC1zY2hlZHVsZXIgZXJwbmV4dC1yZWRpcwpzdWRvIHN5c3RlbWN0bCBzdGFydCAgZXJwbmV4dCBlcnBuZXh0LXdvcmtlciBlcnBuZXh0LXNjaGVkdWxlciBlcnBuZXh0LXJlZGlzCnN5c3RlbWN0bCBpcy1hY3RpdmUgICBlcnBuZXh0IGVycG5leHQtd29ya2VyIGVycG5leHQtc2NoZWR1bGVyIGVycG5leHQtcmVkaXMKY3VybCAtcyAtbyAvZGV2L251bGwgLXcgIiV7aHR0cF9jb2RlfVxuIiBodHRwOi8vbG9jYWxob3N0OjgwMDAKYGBgCgotICoq2KfZhNij2YjZhCAoYGVuYWJsZWApKiog2KjZitmB2LnZkdmEINin2YTYqti02LrZitmEINin2YTYqtmE2YLYp9im2Yog4oCUINin2YTYrtiv2YXYp9iqINmH2KrZgtmI2YUg2YTZiNit2K/Zh9inINmF2Lkg2YPZhCDYqti02LrZitmEINmE2YTYrNmH2KfYsi4KLSAqKtin2YTYqtin2YbZiiAoYHN0YXJ0YCkqKiDYqNmK2LTYutmR2YTZh9mFINiv2YTZiNmC2KrZiiDZhdmGINi62YrYsSDZhdinINiq2LnZitivINiq2LTYutmK2YQg2KfZhNis2YfYp9iyLgotICoq2KfZhNiq2KfZhNiqIChgaXMtYWN0aXZlYCkqKiDZhNin2LLZhSDZiti32YTZkdi5IGBhY3RpdmVgICoq2KPYsdio2Lkg2YXYsdin2KoqKi4KLSAqKtin2YTYsdin2KjYuSAoYGN1cmxgKSoqINmE2KfYstmFINmK2LfZhNmR2LkgYDIwMGAuCgrZhNmIINin2YTYsdmC2YUg2YXYtCBgMjAwYNiMINi02YjZgSDYp9mE2LnYt9mEICoq2aHZpCoqICjYp9mE2YHYrdi1INin2YTYsNin2KrZiikuCgo=' | base64 -d > /tmp/block.md
+          python3 - <<'PY'
+          import io
+          blk=io.open('/tmp/block.md',encoding='utf-8').read()
+          def ins(path, anchor, add, marker, before=True):
+              s=io.open(path,encoding='utf-8').read()
+              if marker in s:
+                  print('SKIP', path, '(already)')
+                  return
+              if anchor not in s:
+                  print('ANCHOR MISSING', path)
+                  return
+              s=s.replace(anchor, (add+anchor) if before else (anchor+add), 1)
+              io.open(path,'w',encoding='utf-8').write(s)
+              lines=io.open(path,encoding='utf-8').read().split(chr(10))
+              for i,l in enumerate(lines):
+                  if marker in l:
+                      print('INSERTED', path, 'line', i+1)
+                      break
+
+          # 1) windows7.md — داخل قسم سيف، قبل سطر ١٠-١٢ دقيقة
+          w7 = '### وجوه أوبونتو — خلّي الخدمات تقوم لوحدها\n\nده الجزء اللي جوه الـVM (أوبونتو). البلوك اللي فوق بيشغّل الـVM، والبلوك ده بيخلّي الخدمات تقوم جواها — الاتنين مع بعض هما اللي بيخلّوا كل حاجة تقوم من غير تدخل.\n\n' + blk
+          ins('windows7.md', 'الجهاز بياخد **١٠ لـ١٢ دقيقة**', w7, 'وجوه أوبونتو — خلّي الخدمات تقوم لوحدها')
+          # 2) windows.md — سطر wsl --shutdown جوّه البلوك الموجود
+          note = '> **مرة واحدة بس:** بعد تفعيل `systemd`، من PowerShell: `wsl --shutdown` وبعدها افتح Ubuntu تاني — من غيرها systemd مش هيقرا الإعداد الجديد.\n\n'
+          ins('windows.md', '**التحقق بأمر واحد:** [`check-autostart.sh`](check-autostart.sh)', note, 'بعد تفعيل `systemd`، من PowerShell: `wsl --shutdown`')
+          # 3) linux.md — قسم مستقل قبل الأعطال الشائعة
+          lsec = '## ' + blk
+          ins('linux.md', '## أعطال شائعة على لينكس', lsec, 'خلّي الخدمات تقوم لوحدها (التشغيل التلقائي)')
+          PY
+          git config user.name saifelsheikh300
+          git config user.email saifelsheikh300@users.noreply.github.com
+          rm -f .github/workflows/h20.yml
+          git add -A
+          git commit -m "docs: بلوك التشغيل التلقائي في windows7.md و windows.md و linux.md" || true
+          git push
