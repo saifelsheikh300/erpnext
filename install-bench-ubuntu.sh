@@ -7719,6 +7719,17 @@ for _dt in "Employee" "Payroll Entry" "Salary Slip"; do
   _got="$(bench --site "$SITE" execute frappe.db.exists --args "[\"DocType\", \"$_dt\"]" 2>/dev/null || true)"
   printf '%s' "$_got" | grep -q "$_dt" || HR_OK=0
 done
+# ملخص hrms في صفحة الرن (لو شغالين في GitHub Actions)
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  {
+    echo "## HR (hrms)"
+    echo '```'
+    echo "HR_OK=$HR_OK"
+    bench --site "$SITE" list-apps 2>/dev/null | grep -qx hrms && echo "hrms: installed" || echo "hrms: missing"
+    echo '```'
+  } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+fi
+
 if [ "$HR_OK" = "1" ]; then
   ok "الموارد البشرية والرواتب موجودين: Employee + Payroll Entry + Salary Slip"
 else
@@ -7738,16 +7749,6 @@ else
   fi
 fi
 
-# ملخص hrms في صفحة الرن (لو شغالين في GitHub Actions)
-if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  {
-    echo "## HR (hrms)"
-    echo '```'
-    echo "HR_OK=$HR_OK"
-    bench --site "$SITE" list-apps 2>/dev/null | grep -qx hrms && echo "hrms: installed" || echo "hrms: missing"
-    echo '```'
-  } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
-fi
 
 CUSTOMIZATIONS_SCRIPT="$SRC/$REPO_NAME-main/customizations/install_customizations.sh"
 if [ -f "$CUSTOMIZATIONS_SCRIPT" ]; then
