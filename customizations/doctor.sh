@@ -135,6 +135,7 @@ print_report() {
     case "${STATES[$i]}" in
       ok)    printf '  ✔ %s\n' "${NAMES[$i]}" ;;
       fixed) printf '  ⚙ %s — اتصلح أوتوماتيك\n' "${NAMES[$i]}" ;;
+      pending) printf '  ℹ %s — لسه (طبيعي)\n' "${NAMES[$i]}" ;;
       fail)  printf '  ✖ %s\n' "${NAMES[$i]}" ;;
     esac
   done
@@ -566,48 +567,53 @@ check_assets() {
 # النتيجة: الموقع شغال بس من غير شريط علوي (مفيش بحث ولا جرس ولا أفاتار). الفحص هنا بيكشفها ويصلّحها.
 check_setup_complete() {
   say "8) إكمال الإعداد (setup_complete) والشريط العلوي"
-  local val="" pending="" home_page=""
-  val="$(bench --site "$SITE" execute frappe.db.get_single_value --args "['System Settings','setup_complete']" 2>/dev/null | tr -d '[:space:]' || true)"
-  pending="$(bench --site "$SITE" execute frappe.db.get_all --kwargs "{'doctype':'Installed Application','fields':['app_name'],'filters':{'is_setup_complete':0},'limit_page_length':0}" 2>/dev/null || true)"
+  local val="" pending="" home_page="" companies=""
+  companies="$(bench --site "$SITE" execute frappe.db.count --args "['Company']" 2>/dev/null | tr -d '[:space:]"' || true)"
+  val="$(bench --site "$SITE" execute frappe.db.get_single_value --args "['System Settings','setup_complete']" 2>/dev/null | tr -d '[:space:]"' || true)"
   home_page="$(bench --site "$SITE" execute frappe.db.get_default --args "['desktop:home_page']" 2>/dev/null | tr -d '[:space:]"' || true)"
+  pending="$(bench --site "$SITE" execute frappe.db.get_all --kwargs "{'doctype':'Installed Application','fields':['app_name'],'filters':{'is_setup_complete':0},'limit_page_length':0}" 2>/dev/null || true)"
 
-  # ١) الصفحة الرئيسية: السبب المباشر لغياب الشريط العلوي
-  if [ "$home_page" = "setup-wizard" ]; then
-    warn "الصفحة الرئيسية لسه setup-wizard — وده بيخلي Frappe ما يبنِيش الشريط العلوي خالص."
-    if [ "$REPAIR" = 1 ] && bench --site "$SITE" execute frappe.db.set_default \
-         --kwargs "{'key':'desktop:home_page','value':'workspace'}" >/dev/null 2>&1; then
-      bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
-      fixed "الصفحة الرئيسية اتظبطت على workspace — اعمل تحديث للمتصفح بـCtrl+Shift+R"
-      home_page="workspace"
-    fi
+  # حالة ١: لسه مفيش Company — شاشة الإعداد الأولى ما اتعملتش. ده طبيعي على تركيب جديد ومش عطل،
+  # والشريط العلوي مش المفروض يظهر قبل ما المستخدم يخلّص الإعداد بنفسه.
+  if [ -z "$companies" ] || [ "$companies" = "0" ]; then
+    info "مفيش Company على الموقع — شاشة الإعداد الأولى لسه ما اتعملتش. ده طبيعي على تركيب جديد."
+    info "الشريط العلوي بيظهر بعد ما تخلّص الإعداد من http://localhost:8000 (أو تنشئ شركة)."
+    record "إكمال الإعداد (setup_complete)" pending "لسه ما اتعملش إعداد أولي (مفيش Company) — طبيعي على تركيب جديد"
+    return 0
   fi
 
-  if [ "$val" = "1" ] && ! printf '%s' "$pending" | grep -q "'app_name'" && [ "$home_page" != "setup-wizard" ]; then
-    ok "الإعداد مكتمل (setup_complete=1 وكل التطبيقات is_setup_complete=1) والصفحة الرئيسية $home_page"
+  # حالة ٢: فيه شركة، بس الصفحة الرئيسية لسه setup-wizard — ده العطل الحقيقي (إعداد اتعمل والشريط عالق).
+  if [ "$home_page" = "setup-wizard" ]; then
+    warn "فيه $companies شركة، بس الصفحة الرئيسية لسه setup-wizard — وده اللي بيمنع الشريط العلوي."
+    if [ "$REPAIR" = 1 ]; then
+      cat > /tmp/erpnext_setup_state.py <<'PYSETUP'
+import frappe
+
+def run():
+    frappe.db.set_default("desktop:home_page", "workspace")
+    frappe.db.commit()
+    print("SETUP_STATE home_page=" + str(frappe.db.get_default("desktop:home_page")))
+PYSETUP
+      PYTHONPATH=/tmp bench --site "$SITE" execute erpnext_setup_state.run 2>&1 | grep -E "SETUP_STATE|Error" | head -3
+      home_page="$(bench --site "$SITE" execute frappe.db.get_default --args "['desktop:home_page']" 2>/dev/null | tr -d '[:space:]"' || true)"
+      if [ "$home_page" = "workspace" ]; then
+        fixed "الصفحة الرئيسية اتظبطت على workspace — اعمل تحديث للمتصفح بـCtrl+Shift+R"
+        record "إكمال الإعداد (setup_complete)" fixed
+        return 0
+      fi
+    fi
+    record "إكمال الإعداد (setup_complete)" fail "الصفحة الرئيسية setup-wizard مع وجود شركة — شغّل: bash ~/doctor.sh (من غير --no-repair)"
+    return 1
+  fi
+
+  if [ "$val" = "1" ] && ! printf '%s' "$pending" | grep -q "'app_name'"; then
+    ok "الإعداد مكتمل (setup_complete=1) والصفحة الرئيسية $home_page"
     record "إكمال الإعداد (setup_complete)" ok
     return 0
   fi
-  if [ "$REPAIR" = 1 ]; then
-    local app
-    for app in frappe erpnext; do
-      bench --site "$SITE" execute frappe.db.set_value \
-        --kwargs "{'doctype':'Installed Application','name':'$app','fieldname':'is_setup_complete','value':1}" >/dev/null 2>&1 || true
-    done
-    bench --site "$SITE" execute frappe.db.set_single_value \
-      --kwargs "{'doctype':'System Settings','fieldname':'setup_complete','value':1}" >/dev/null 2>&1 || true
-    bench --site "$SITE" execute frappe.db.set_default \
-      --kwargs "{'key':'desktop:home_page','value':'workspace'}" >/dev/null 2>&1 || true
-    bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
-    val="$(bench --site "$SITE" execute frappe.db.get_single_value --args "['System Settings','setup_complete']" 2>/dev/null | tr -d '[:space:]' || true)"
-    home_page="$(bench --site "$SITE" execute frappe.db.get_default --args "['desktop:home_page']" 2>/dev/null | tr -d '[:space:]"' || true)"
-    if [ "$val" = "1" ] && [ "$home_page" != "setup-wizard" ]; then
-      fixed "الإعداد اتعلّم كمكتمل والصفحة الرئيسية بقت $home_page — اعمل تحديث للمتصفح بـCtrl+Shift+R"
-      record "إكمال الإعداد (setup_complete)" fixed
-      return 0
-    fi
-  fi
-  record "إكمال الإعداد (setup_complete)" fail "لسه فيه شاشة الإعداد الأولى (Company/Currency) أو الصفحة الرئيسية setup-wizard — كمّل الإعداد من http://localhost:8000، أو نفّذ: bench --site $SITE execute frappe.db.set_default --kwargs \"{'key':'desktop:home_page','value':'workspace'}\" && bench --site $SITE execute frappe.db.set_single_value --kwargs \"{'doctype':'System Settings','fieldname':'setup_complete','value':1}\" && bench --site $SITE clear-cache"
-  return 1
+  info "setup_complete=${val:-غير معروف} وفيه تطبيقات لسه is_setup_complete=0 — الإعداد لسه ناقص."
+  record "إكمال الإعداد (setup_complete)" pending "الإعداد لسه ناقص — كمّله من http://localhost:8000"
+  return 0
 }
 
 # ---------------------------------------------------------------- 9) الوصول من بره
