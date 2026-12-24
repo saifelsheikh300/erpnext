@@ -1,4 +1,4 @@
-frappe.pages["backups"].on_page_load = function (wrapper) {
+frappe.pages["restore_backups_legacy"].on_page_load = function (wrapper) {
     const page = frappe.ui.make_app_page({
         parent: wrapper,
         title: "النسخ الاحتياطية",
