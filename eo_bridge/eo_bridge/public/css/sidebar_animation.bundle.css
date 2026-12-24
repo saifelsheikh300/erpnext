@@ -1,0 +1,35 @@
+/* EasyOrders Bridge - smooth desk sidebar.
+   Frappe hides .layout-side-section with jQuery .toggle() (display:none), which
+   makes it jump. public/js/sidebar_animation.bundle.js swaps that display toggle
+   for the class below so the width can be transitioned in both directions.
+   Desktop only: on small screens Frappe opens the sidebar as an overlay. */
+
+@media (min-width: 992px) {
+	.layout-side-section {
+		transition: flex-basis 200ms ease-out, max-width 200ms ease-out,
+			width 200ms ease-out, padding-right 200ms ease-out,
+			opacity 200ms ease-out, visibility 0s linear;
+	}
+
+	.layout-side-section.eo-sidebar-collapsed {
+		flex: 0 0 0 !important;
+		max-width: 0 !important;
+		width: 0 !important;
+		min-width: 0 !important;
+		padding-right: 0 !important;
+		padding-left: 0 !important;
+		opacity: 0;
+		visibility: hidden;
+		overflow: hidden;
+		transition: flex-basis 200ms ease-out, max-width 200ms ease-out,
+			width 200ms ease-out, padding-right 200ms ease-out,
+			opacity 200ms ease-out, visibility 0s linear 200ms;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.layout-side-section,
+	.layout-side-section.eo-sidebar-collapsed {
+		transition: none !important;
+	}
+}

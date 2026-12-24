@@ -43,6 +43,7 @@ ok()    { printf '  ✔ %s\n' "$*"; }
 fixed() { printf '  ⚙ %s\n' "$*"; }
 warn()  { printf '  ⚠ %s\n' "$*"; }
 info()  { printf '  ℹ %s\n' "$*"; }
+skip()  { printf '  ⏭ %s\n' "$*"; }
 
 NAMES=(); STATES=(); ACTIONS=()
 record() { NAMES+=("$1"); STATES+=("$2"); ACTIONS+=("${3:-}"); }
@@ -219,6 +220,11 @@ check_service() {
   fi
 
   local state=ok
+  if ! systemctl list-unit-files 2>/dev/null | grep -q '^erpnext\.service'; then
+    warn "خدمة ERPNext لسه مش متسطّبة — يعني التثبيت لسه ما كملش."
+    record "خدمة ERPNext" fail "التثبيت لسه ما كملش — شغّل المثبت تاني وهو هيكمّل من المحطة اللي وقف عندها."
+    return 1
+  fi
 
   if systemctl is-enabled --quiet erpnext 2>/dev/null; then
     ok "الخدمة enabled (بتقوم مع الجهاز)"
@@ -323,10 +329,16 @@ check_deps() {
     local busy
     busy="$(ss -ltnp 2>/dev/null | grep -E ':(11000|13000)[[:space:]]' || true)"
     if [ -n "$busy" ]; then
-      warn "المنافذ 11000/13000 مشغولة (ده بيخنق ERPNext):"
-      printf '%s\n' "$busy" | sed 's/^/    /'
-      bad=1
-      notes="$notes المنافذ 11000/13000 مشغولة — شوف الأمر اللي فوق."
+      if systemctl is-active --quiet erpnext-redis 2>/dev/null; then
+        ok "المنافذ 11000/13000 ماسكها erpnext-redis بتاعنا (طبيعي)"
+      elif printf '%s\n' "$busy" | grep -q "frappe-bench"; then
+        ok "المنافذ 11000/13000 ماسكها redis تابع للـbench (طبيعي)"
+      else
+        warn "المنافذ 11000/13000 ماسكها عملية غريبة (مش بتاعتنا):"
+        printf '%s\n' "$busy" | sed 's/^/    /'
+        bad=1
+        notes="$notes المنافذ 11000/13000 ماسكها عملية غريبة — شوف pid/cpu فوق."
+      fi
     fi
   fi
 
@@ -341,7 +353,7 @@ check_deps() {
 # ---------------------------------------------------------------- 4) التطبيقات
 check_apps() {
   say "4) التطبيقات"
-  local expected="erpnext easyorders_bridge accounting_extras shipping_custody eta_compliance"
+  local expected="erpnext eo_bridge accounting_extras shipping_custody eta_compliance"
   local have missing="" a
 
   if ! command -v bench >/dev/null 2>&1 || [ -z "$SITE" ] || [ -z "$BENCH_DIR" ]; then
@@ -368,6 +380,9 @@ check_apps() {
     skip "HR (hrms) مش متثبت — اختياري. لتثبيته: INSTALL_HR=1 bash <المثبت>"
   fi
 
+  if printf '%s\n' "$have" | grep -qx easyorders_bridge; then
+    warn "التطبيق القديم easyorders_bridge لسه مركّب — مش مطلوب: bench --site $SITE uninstall-app easyorders_bridge"
+  fi
   if [ -z "$missing" ]; then
     ok "كل التطبيقات مركّبة: $expected"
     record "التطبيقات" ok
@@ -503,7 +518,7 @@ check_bind() {
     record "البايند على 8000" ok
     return 0
   fi
-  record "البايند على 8000" fail "بيسمع على 127.0.0.1 بس — شغّل: curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/fix-services.sh | bash  (بيكتب الخدمات بسطر bench serve --port 8000 من غير --host)"
+  record "البايند على 8000" fail "بيسمع على 127.0.0.1 بس — عدّل سطر web في $BENCH_DIR/Procfile لـ: web: bench serve --host 0.0.0.0 --port 8000  وبعدها: sudo systemctl restart erpnext"
   return 1
 }
 
@@ -616,6 +631,10 @@ check_remote_access() {
 
 # ---------------------------------------------------------------- التشغيل
 detect_bench
+if [ -n "${BENCH_DIR:-}" ] && [ -d "$BENCH_DIR" ]; then
+  cd "$BENCH_DIR" || true
+fi
+
 say "فحص الجهاز"
 [ -n "$SITE" ] && ok "الموقع: $SITE" || warn "معرفتش أحدد اسم الموقع (استخدم --site)."
 [ -n "$BENCH_DIR" ] && ok "مجلد bench: $BENCH_DIR" || warn "معرفتش أحدد مجلد bench (استخدم --bench)."

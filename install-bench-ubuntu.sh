@@ -7781,9 +7781,9 @@ fi
 ok "plex_theme مسجل في sites/apps.txt"
 
 # أنيميشن القائمة الجانبية: الملفين جايين مع التطبيق من الريبو
-JS_FILE="apps/easyorders_bridge/easyorders_bridge/public/js/sidebar_animation.bundle.js"
-CSS_FILE="apps/easyorders_bridge/easyorders_bridge/public/css/sidebar_animation.bundle.css"
-HOOKS_FILE="apps/easyorders_bridge/easyorders_bridge/hooks.py"
+JS_FILE="apps/eo_bridge/eo_bridge/public/js/sidebar_animation.bundle.js"
+CSS_FILE="apps/eo_bridge/eo_bridge/public/css/sidebar_animation.bundle.css"
+HOOKS_FILE="apps/eo_bridge/eo_bridge/hooks.py"
 if [ -f "$JS_FILE" ] && [ -f "$CSS_FILE" ]; then
   ok "ملفات الأنيميشن موجودة في التطبيق"
   if grep -q 'sidebar_animation.bundle.js' "$HOOKS_FILE" 2>/dev/null; then
