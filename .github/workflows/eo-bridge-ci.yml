@@ -157,7 +157,7 @@ jobs:
                   FAILS.append(name)
 
           def connect():
-              frappe.init(site=SITE, sites_path=SITES, site_path=os.path.join(SITES, SITE))
+              frappe.init(site=SITE, sites_path=SITES)
               frappe.connect()
               frappe.set_user("Administrator")
               # كل المعالجة بتتم بشكل متزامن في الاختبار
