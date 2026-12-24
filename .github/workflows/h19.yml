@@ -1,0 +1,43 @@
+name: h19
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  w:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euxo pipefail
+          echo 'IyMjINin2YTZhdix2K3ZhNipINmh2aMg4oCUINij2YjYp9mF2LEg2KfZhNiq2LTYutmK2YQg2KfZhNiq2YTZgtin2KbZiiAo2KzZiNmHINij2YjYqNmI2YbYqtmIKQoK2KfZhNmF2LHYrdmE2Kkg2aHZoyDZgdmKINin2YTZhdir2KjYqiDZh9mKINin2YTZhNmKINio2KrYrtmE2Yog2KfZhNiz2YrYsdmB2LEg2YrZgtmI2YUg2YTZiNit2K/Zhy4g2KfZhNij2YjYp9mF2LEg2K/ZiiDZh9mKINin2YTZhNmKINio2KrYqtmG2YHYsDoKCmBgYGJhc2gKc3VkbyBzeXN0ZW1jdGwgZW5hYmxlIGVycG5leHQgZXJwbmV4dC13b3JrZXIgZXJwbmV4dC1zY2hlZHVsZXIgZXJwbmV4dC1yZWRpcwpzdWRvIHN5c3RlbWN0bCBzdGFydCAgZXJwbmV4dCBlcnBuZXh0LXdvcmtlciBlcnBuZXh0LXNjaGVkdWxlciBlcnBuZXh0LXJlZGlzCmBgYAoKKirYr9mHINin2YTZhNmKINio2YrYrtmE2Yog2KfZhNiz2YrYsdmB2LEg2YrZgtmI2YUg2YTZiNit2K/ZhyDZhdi5INmD2YQg2KrYtNi62YrZhCoqIOKAlCDZhdmGINi62YrYsSDZhdinINiq2YHYqtitINij2YjYqNmI2YbYqtmIINmI2YTYpyDYqtmD2KrYqCDYo9mKINij2YXYsS4KCioq2KfZhNiq2K3ZgtmCINio2KPZhdixINmI2KfYrdivOioqIFtgY2hlY2stYXV0b3N0YXJ0LnNoYF0oY2hlY2stYXV0b3N0YXJ0LnNoKQoKYGBgYmFzaApiYXNoIH4vY2hlY2stYXV0b3N0YXJ0LnNoCmBgYAoK2KjZitmC2YjZhNmDOiBzeXN0ZW1kINi02LrYp9mE2J8g2YPZhCDYrtiv2YXYqSBgZW5hYmxlZGAg2YhgYWN0aXZlYNifINin2YTZhdmG2YHYsCA4MDAwINio2YrYsdivIDIwMNifINmI2KzZhtioINmD2YQg2KjZhtivINmG2KfZgti1INin2YTYrdmEINio2KrYp9i52YcuCgoqKtmE2YTYpdmE2LrYp9ihOioqIGBzdWRvIHN5c3RlbWN0bCBkaXNhYmxlIGVycG5leHQgZXJwbmV4dC13b3JrZXIgZXJwbmV4dC1zY2hlZHVsZXIgZXJwbmV4dC1yZWRpc2AKCg==' | base64 -d > /tmp/stage13.md
+          echo 'IyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tINiq2KPZg9mK2K8g2KfZhNiq2LTYutmK2YQg2KfZhNiq2YTZgtin2KbZiiAo2KfZhNmF2LHYrdmE2KkgMTMpCnZlcmlmeV9hdXRvc3RhcnQoKSB7CiAgbG9jYWwgc3ZjIGZhaWxzPTAgbWlzc2luZz0iIiBjb2RlIGkKICBlY2hvCiAgZWNobyAiICA9PT0g2KfZhNiq2LTYutmK2YQg2KfZhNiq2YTZgtin2KbZiiAo2KfZhNmF2LHYrdmE2KkgMTMpID09PSIKICBmb3Igc3ZjIGluIGVycG5leHQgZXJwbmV4dC1yZWRpcyBlcnBuZXh0LXdvcmtlciBlcnBuZXh0LXNjaGVkdWxlcjsgZG8KICAgIGlmICEgc3lzdGVtY3RsIGxpc3QtdW5pdC1maWxlcyAyPi9kZXYvbnVsbCB8IGdyZXAgLXEgIl4kc3ZjXC5zZXJ2aWNlIjsgdGhlbgogICAgICBlY2hvICIgIOKcliAkc3ZjOiDYp9mE2YjYrdiv2Kkg2YXYtCDZhdmI2KzZiNiv2Kkg2LnZhNmJINin2YTZhti42KfZhSIKICAgICAgZWNobyAiICAgICAg2KfZhNit2YQ6INi02LrZkdmEINin2YTZhdir2KjYqiDYqtin2YbZiiDigJQg2KfZhNmI2K3Yr9in2Kog2KjYqtiq2YPYqtioINmB2Yog2KfZhNmF2LHYrdmE2KkgMTMuIgogICAgICBtaXNzaW5nPSIkbWlzc2luZyAkc3ZjIgogICAgICBmYWlscz0kKChmYWlscysxKSkKICAgICAgY29udGludWUKICAgIGZpCiAgICBpZiBzdWRvIHN5c3RlbWN0bCBpcy1lbmFibGVkIC0tcXVpZXQgIiRzdmMiIDI+L2Rldi9udWxsOyB0aGVuCiAgICAgIGVjaG8gIiAg4pyUICRzdmM6IGVuYWJsZWQgKNmD2KfZhiDZhdmB2LnZkdmEINiu2YTYp9i1KSIKICAgIGVsaWYgc3VkbyBzeXN0ZW1jdGwgZW5hYmxlICIkc3ZjIiA+L2Rldi9udWxsIDI+JjE7IHRoZW4KICAgICAgZWNobyAiICDinJQgJHN2YzogZW5hYmxlZCAo2KfYqtmB2LnZkdmEINiv2YTZiNmC2KrZiikiCiAgICBlbHNlCiAgICAgIGVjaG8gIiAg4pyWICRzdmM6INmF2YLYr9ix2KrYtCDYo9mB2LnZkdmE2YciCiAgICAgIGVjaG8gIiAgICAgINin2YTYrdmEOiBzdWRvIHN5c3RlbWN0bCBlbmFibGUgJHN2YyIKICAgICAgZmFpbHM9JCgoZmFpbHMrMSkpCiAgICAgIGNvbnRpbnVlCiAgICBmaQogICAgaWYgc3VkbyBzeXN0ZW1jdGwgaXMtYWN0aXZlIC0tcXVpZXQgIiRzdmMiIDI+L2Rldi9udWxsOyB0aGVuCiAgICAgIGVjaG8gIiAg4pyUICRzdmM6IGFjdGl2ZSIKICAgIGVsaWYgc3VkbyBzeXN0ZW1jdGwgc3RhcnQgIiRzdmMiID4vZGV2L251bGwgMj4mMTsgdGhlbgogICAgICBzbGVlcCAzCiAgICAgIGlmIHN1ZG8gc3lzdGVtY3RsIGlzLWFjdGl2ZSAtLXF1aWV0ICIkc3ZjIiAyPi9kZXYvbnVsbDsgdGhlbgogICAgICAgIGVjaG8gIiAg4pyUICRzdmM6IGFjdGl2ZSAo2KfYqti02LrZkdmEINiv2YTZiNmC2KrZiikiCiAgICAgIGVsc2UKICAgICAgICBlY2hvICIgIOKcliAkc3ZjOiDZhdi0INmC2KfYr9ixINmK2YLZiNmFINio2LnYryBzdGFydCIKICAgICAgICBlY2hvICIgICAgICDYp9mE2K3ZhDogc3VkbyBqb3VybmFsY3RsIC11ICRzdmMgLW4gMzAgLS1uby1wYWdlciIKICAgICAgICBmYWlscz0kKChmYWlscysxKSkKICAgICAgZmkKICAgIGVsc2UKICAgICAgZWNobyAiICDinJYgJHN2Yzogc3lzdGVtY3RsIHN0YXJ0INix2KzZkdi5INiu2LfYoyIKICAgICAgZWNobyAiICAgICAg2KfZhNit2YQ6IHN1ZG8gam91cm5hbGN0bCAtdSAkc3ZjIC1uIDMwIC0tbm8tcGFnZXIiCiAgICAgIGZhaWxzPSQoKGZhaWxzKzEpKQogICAgZmkKICBkb25lCiAgZm9yIGkgaW4gJChzZXEgMSAxMik7IGRvCiAgICBjb2RlPSQoY3VybCAtcyAtbyAvZGV2L251bGwgLXcgJyV7aHR0cF9jb2RlfScgLS1tYXgtdGltZSAxMCBodHRwOi8vbG9jYWxob3N0OjgwMDAgMj4vZGV2L251bGwgfHwgZWNobyAwMDApCiAgICBbICIkY29kZSIgPSAiMjAwIiBdICYmIGJyZWFrCiAgICBzbGVlcCA1CiAgZG9uZQogIGlmIFsgIiRjb2RlIiA9ICIyMDAiIF07IHRoZW4KICAgIGVjaG8gIiAg4pyUINin2YTZhdmG2YHYsCA4MDAwINio2YrYsdivIDIwMCIKICBlbHNlCiAgICBlY2hvICIgIOKcliDYp9mE2YXZhtmB2LAgODAwMCDYqNmK2LHYryAkY29kZSIKICAgIGVjaG8gIiAgICAgINin2YTYrdmEOiBiYXNoIH4vZG9jdG9yLnNoIgogICAgZmFpbHM9JCgoZmFpbHMrMSkpCiAgZmkKICBlY2hvCiAgaWYgWyAiJGZhaWxzIiA9IDAgXTsgdGhlbgogICAgb2sgItin2YTYqti02LrZitmEINin2YTYqtmE2YLYp9im2Yog2YXZgdi52ZHZhCDigJQg2KfZhNiu2K/Zhdin2Kog2YfYqtmC2YjZhSDZhNmI2K3Yr9mH2Kcg2YXYuSDZg9mEINiq2LTYutmK2YQiCiAgICByZXR1cm4gMAogIGZpCiAgWyAtbiAiJG1pc3NpbmciIF0gJiYgd2FybiAi2K7Yr9mF2KfYqiDZhtin2YLYtdipOiRtaXNzaW5nIOKAlCDYp9mE2KrYq9io2YrYqiDZhNiz2Ycg2YXYpyDZg9mF2YTYtNibINi02LrZkdmEINin2YTZhdir2KjYqiDYqtin2YbZiiDZiNmH2Ygg2YfZitmD2YXZkdmEINmF2YYg2KfZhNmF2LHYrdmE2KkgMTMuIgogIHdhcm4gItmB2YrZhyAkZmFpbHMg2KjZhtivINmF2K3Yqtin2Kwg2KXYtdmE2KfYrSDZgdmKINin2YTYqti02LrZitmEINin2YTYqtmE2YLYp9im2YogKNin2YTYqtmB2KfYtdmK2YQg2YHZiNmCKS4g2KfZhNiz2KfZitiqINmG2YHYs9mHINi02LrYp9mELiIKICByZXR1cm4gMQp9CnZlcmlmeV9hdXRvc3RhcnQgfHwgdHJ1ZQoK' | base64 -d > /tmp/block13.sh
+          echo 'aW1wb3J0IGlvLCBvcywgc3lzCkJMSyA9IGlvLm9wZW4oIi90bXAvYmxvY2sxMy5zaCIsIGVuY29kaW5nPSJ1dGYtOCIpLnJlYWQoKQpBTkNIT1IgPSAiIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tINin2YTZiNi12YjZhCDZhdmGINio2LHZhzogYmluZGluZyIKZmFpbHMgPSBbXQpmb3IgZiBpbiAoImluc3RhbGwtYmVuY2gtdWJ1bnR1LnNoIiwgImluc3RhbGwtZXJwbmV4dC13c2wuc2giKToKICAgIGlmIG5vdCBvcy5wYXRoLmV4aXN0cyhmKToKICAgICAgICBwcmludCgibWlzc2luZyIsIGYpOyBmYWlscy5hcHBlbmQoZik7IGNvbnRpbnVlCiAgICBzID0gaW8ub3BlbihmLCBlbmNvZGluZz0idXRmLTgiKS5yZWFkKCkKICAgIGlmICJ2ZXJpZnlfYXV0b3N0YXJ0IiBpbiBzOgogICAgICAgIHByaW50KCJhbHJlYWR5IHBhdGNoZWQiLCBmKTsgY29udGludWUKICAgIGlmIEFOQ0hPUiBub3QgaW4gczoKICAgICAgICBwcmludCgiQU5DSE9SIE1JU1NJTkciLCBmKTsgZmFpbHMuYXBwZW5kKGYpOyBjb250aW51ZQogICAgcyA9IHMucmVwbGFjZShBTkNIT1IsIEJMSyArIEFOQ0hPUiwgMSkKICAgIGlvLm9wZW4oZiwgInciLCBlbmNvZGluZz0idXRmLTgiKS53cml0ZShzKQogICAgcHJpbnQoInBhdGNoZWQgc3RhZ2UxMzoiLCBmKQpwcmludCgiRkFJTFM6IiwgZmFpbHMpCnN5cy5leGl0KDEgaWYgZmFpbHMgZWxzZSAwKQo=' | base64 -d > /tmp/patch18.py
+          python3 - <<'PY'
+          import io
+          s=io.open('windows.md',encoding='utf-8').read()
+          add=io.open('/tmp/stage13.md',encoding='utf-8').read()
+          anchor='## التشغيل التلقائي بعد ريستارت الجهاز'
+          if 'المرحلة ١٣ — أوامر التشغيل التلقائي' in s:
+              print('windows.md already has stage13 block')
+          elif anchor in s:
+              s=s.replace(anchor, anchor+'\n\n'+add, 1)
+              io.open('windows.md','w',encoding='utf-8').write(s)
+              print('windows.md patched')
+          else:
+              raise SystemExit('ANCHOR MISSING windows.md')
+          PY
+          python3 /tmp/patch18.py || echo 'PATCH18_FAILED'
+          bash -n install-bench-ubuntu.sh && bash -n install-erpnext-wsl.sh
+          grep -n 'المرحلة ١٣ — أوامر التشغيل التلقائي' windows.md | head -2
+          grep -c 'verify_autostart' install-bench-ubuntu.sh install-erpnext-wsl.sh
+          git config user.name saifelsheikh300
+          git config user.email saifelsheikh300@users.noreply.github.com
+          rm -f .github/workflows/h19.yml
+          git add -A
+          git commit -m "docs(windows): المرحلة 13 - أوامر التشغيل التلقائي + لينك check-autostart" || true
+          git push
+      - name: update release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload installer-latest install-bench-ubuntu.sh install-erpnext-wsl.sh --clobber
