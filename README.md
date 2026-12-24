@@ -204,3 +204,19 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/res
 ```
 
 وعلى ويندوز (لو عايز تشيل التشغيل التلقائي بتاع WSL/VirtualBox): `reset-windows.ps1` من PowerShell.
+
+## التشغيل التلقائي (الجهاز يفتح → ERPNext شغال)
+
+الشرح الكامل في **[docs/autostart.md](docs/autostart.md)**. الأوامر باختصار:
+
+| البيئة | التفعيل | الفحص | الإلغاء |
+|---|---|---|---|
+| **ويندوز 10/11 (WSL)** | جوه أوبونتو: `bash ~/enable-autostart.sh` ثم من PowerShell مرة واحدة `wsl --shutdown` | `bash ~/check-autostart.sh` أو `check-autostart.ps1` | `reset-windows.ps1` |
+| **ويندوز 7 (VirtualBox)** | `powershell -ExecutionPolicy Bypass -File autostart-vbox.ps1 -VMName "ERPNext"` + تفعيل الخدمات جوه الـVM | `check-autostart.ps1` | نفس الأمر مع `-Remove` |
+| **لينكس** | `sudo systemctl enable erpnext erpnext-redis erpnext-worker erpnext-scheduler` | `bash ~/check-autostart.sh` | `sudo systemctl disable ...` |
+
+**لو مش شغال، شغّل الفحص الأول:**
+```bash
+bash ~/check-autostart.sh
+```
+بيقولك بالظبط: systemd شغال؟ ملف Startup موجود؟ كل خدمة enabled/active؟ المنفذ 8000 بيرد؟ — وجنب كل بند ناقص الحل بتاعه. مش محتاج تخمّن.
