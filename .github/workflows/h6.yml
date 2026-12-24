@@ -1,0 +1,25 @@
+name: h6
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  w:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euxo pipefail
+          echo 'aW1wb3J0IGlvCnA9Imluc3RhbGwtYmVuY2gtdWJ1bnR1LnNoIgpzPWlvLm9wZW4ocCxlbmNvZGluZz0idXRmLTgiKS5yZWFkKCkKCm8xID0gIiIiICBpZiBbIC1kIGFwcHMvaHJtcy9ocm1zL2hvb2tzLnB5IF07IHRoZW4KICAgIHV2IHBpcCBpbnN0YWxsIC1lIGFwcHMvaHJtcyAtLXB5dGhvbiBlbnYvYmluL3B5dGhvbiA+L2Rldi9udWxsIDI+JjEgfHwgdHJ1ZQogICAgYWRkYXBwIGhybXMKICAgIGJlbmNoIC0tc2l0ZSAiJFNJVEUiIGluc3RhbGwtYXBwIC0tZm9yY2UgaHJtcyB8fCB3YXJuICJpbnN0YWxsLWFwcCBocm1zINix2KzZkdi5INiu2LfYoyIKICBmaQoiIiIKbjEgPSAiIiIgIGVjaG8gIkRJQUdfSFJNUyBwd2Q9JChwd2QpIGRpcj0kKFsgLWQgYXBwcy9ocm1zL2hybXMvaG9va3MucHkgXSAmJiBlY2hvIHllcyB8fCBlY2hvIG5vKSBnaXQ9JChbIC1kIGFwcHMvaHJtcy8uZ2l0IF0gJiYgZWNobyB5ZXMgfHwgZWNobyBubykiCiAgaWYgWyAtZCBhcHBzL2hybXMvaHJtcy9ob29rcy5weSBdOyB0aGVuCiAgICB1diBwaXAgaW5zdGFsbCAtZSBhcHBzL2hybXMgLS1weXRob24gZW52L2Jpbi9weXRob24gPi9kZXYvbnVsbCAyPiYxIHx8IHRydWUKICAgIGFkZGFwcCBocm1zCiAgICBiZW5jaCAtLXNpdGUgIiRTSVRFIiBpbnN0YWxsLWFwcCAtLWZvcmNlIGhybXMgMj4mMSB8IHRhaWwgLW4gMzAgfHwgd2FybiAiaW5zdGFsbC1hcHAgaHJtcyDYsdis2ZHYuSDYrti32KMiCiAgZWxzZQogICAgd2FybiAiRElBRzog2YXYs9in2LEgaHJtcyDZhdi0INmF2YjYrNmI2K8iCiAgICBscyAtMSBhcHBzIDI+JjEgfHwgdHJ1ZQogIGZpCiIiIgoKbzIgPSAiIiIgIF9nb3Q9IiQoYmVuY2ggLS1zaXRlICIkU0lURSIgZXhlY3V0ZSBmcmFwcGUuZGIuZXhpc3RzIC0tYXJncyAiW1xcIkRvY1R5cGVcXCIsIFxcIiRfZHRcXCJdIiAyPi9kZXYvbnVsbCB8fCB0cnVlKSIKIiIiCm4yID0gIiIiICBfZ290PSIkKGJlbmNoIC0tc2l0ZSAiJFNJVEUiIGV4ZWN1dGUgZnJhcHBlLmRiLmV4aXN0cyAtLWFyZ3MgIltcXCJEb2NUeXBlXFwiLCBcXCIkX2R0XFwiXSIgMj4mMSB8fCB0cnVlKSIKICBlY2hvICJESUFHX0RUICRfZHQgLT4gWyRfZ290XSIKIiIiCgpvMyA9ICIiIiAgICBlY2hvICJIUl9PSz0kSFJfT0siCiIiIgpuMyA9ICIiIiAgICBlY2hvICJIUl9PSz0kSFJfT0siCiAgICBlY2hvICJESUFHX0FQUFM6IjsgYmVuY2ggLS1zaXRlICIkU0lURSIgbGlzdC1hcHBzIDI+JjEgfCB0ciAnXFxuJyAnICc7IGVjaG8KIiIiCgpmb3IgbyxuIGluICgobzEsbjEpLChvMixuMiksKG8zLG4zKSk6CiAgICBhc3NlcnQgbyBpbiBzLCAibWlzc2luZyBtYXJrZXI6ICIgKyBvWzo2MF0KICAgIHMgPSBzLnJlcGxhY2UobyxuLDEpCmlvLm9wZW4ocCwidyIsZW5jb2Rpbmc9InV0Zi04Iikud3JpdGUocykKcHJpbnQoInBhdGNoZWQ3IiwgbGVuKHMpKQo=' | base64 -d > /tmp/p7.py
+          python3 /tmp/p7.py
+          bash -n install-bench-ubuntu.sh
+          grep -c DIAG_ install-bench-ubuntu.sh
+          git config user.name saifelsheikh300
+          git config user.email saifelsheikh300@users.noreply.github.com
+          git add -A
+          git commit -m "chore(installer): تشخيص سبب عدم تثبيت hrms"
+          git push
+      - name: update release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload installer-latest install-bench-ubuntu.sh --clobber
