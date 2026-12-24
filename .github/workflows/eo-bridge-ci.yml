@@ -808,6 +808,12 @@ jobs:
               )
               print("created UOM: Nos")
 
+          if not frappe.db.exists("Role", "Website User"):
+              frappe.get_doc(
+                  {"doctype": "Role", "role_name": "Website User", "desk_access": 0}
+              ).insert(ignore_permissions=True)
+              print("created Role: Website User")
+
           if not frappe.db.exists("Item Group", "All Item Groups"):
               frappe.get_doc(
                   {
