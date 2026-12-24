@@ -662,7 +662,9 @@ jobs:
 
               before_calls = len(calls)
               frappe.db.set_value(
-                  "EO Stock Sync Item", "EO-SKU-2", {"last_pushed_qty": 0, "last_status": "success"}
+                  "EO Stock Sync Item",
+                  "EO-SKU-2",
+                  {"last_pushed_qty": 0, "last_status": "success", "next_retry_at": None},
               )
               frappe.db.set_single_value("EO Bridge Settings", "last_sync_at", None)
               frappe.clear_cache()
