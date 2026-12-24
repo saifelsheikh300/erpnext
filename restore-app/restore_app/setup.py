@@ -7,6 +7,24 @@ def after_install():
     make_workspace()
 
 
+def after_migrate():
+    """المواقع المثبتة قبل إعادة التسمية: بدّل لينك الصفحة من backups لـrestore_backups."""
+    fix_workspace_links()
+
+
+def fix_workspace_links():
+    name = "النسخ الاحتياطية"
+    if not frappe.db.exists("Workspace", name):
+        return
+    ws = frappe.get_doc("Workspace", name)
+    content = ws.content or ""
+    if '"link_to": "backups"' not in content:
+        return
+    ws.content = content.replace('"link_to": "backups"', '"link_to": "restore_backups"')
+    ws.save(ignore_permissions=True)
+    frappe.db.commit()
+
+
 def make_workspace():
     """يعمل صفحة Workspace اسمها «النسخ الاحتياطية» تحت Tools."""
     name = "النسخ الاحتياطية"
@@ -23,7 +41,7 @@ def make_workspace():
         {"id": "card2", "type": "card", "data": {"card_name": "الصفحة",
                                                  "col": 4,
                                                  "links": [{"type": "Link", "link_type": "Page",
-                                                            "link_to": "backups",
+                                                            "link_to": "restore_backups",
                                                             "label": "النسخ الاحتياطية"}]}},
     ], ensure_ascii=False)
     ws = frappe.get_doc({
