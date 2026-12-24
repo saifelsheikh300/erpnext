@@ -7598,7 +7598,18 @@ say "11/$TOTAL  eo_bridge"
 
 APP_SRC="$SRC/$REPO_NAME-main/eo_bridge"
 if [ ! -d "$APP_SRC" ]; then
-  echo "مش لاقي التطبيق في $APP_SRC. اتأكد إن الـZIP اتفك صح."
+  # الـpayload المضمّن فيه customizations/ بس؛ eo_bridge على جذر الريبو،
+  # فبنجيبه من ZIP الريبو لو مش موجود.
+  info "بننزّل الريبو عشان نجيب eo_bridge..."
+  mkdir -p "$ZIPDIR"
+  RZIP="$ZIPDIR/$REPO_NAME-main.zip"
+  if download_zip "https://codeload.github.com/$REPO_OWNER/$REPO_NAME/zip/refs/heads/main" "$RZIP"; then
+    python3 -m zipfile -e "$RZIP" "$SRC" >/dev/null 2>&1 || true
+    ok "ريبو $REPO_NAME اتفك في $SRC"
+  fi
+fi
+if [ ! -d "$APP_SRC" ]; then
+  echo "مش لاقي التطبيق في $APP_SRC. اتأكد إن النت شغال أو حط zip الريبو في $ZIPDIR."
   exit 1
 fi
 
