@@ -33,3 +33,15 @@ def load_workspace():
     ws.save(ignore_permissions=True)
     frappe.db.commit()
     return ws.name
+
+    rows = frappe.get_all("Workspace Link", filters={"parent": ws.name}, fields=["type", "link_to"])
+    cards = [r for r in rows if r["type"] == "Card Break"]
+    links = [r for r in rows if r["type"] == "Link"]
+    targets = [r["link_to"] for r in links]
+    if len(cards) != 2 or len(links) != 2 or "backups" not in targets or "restore_backups" not in targets:
+        frappe.throw(
+            "الـworkspace «%s» مش متسجل صح: لازم كارتين ولينكين (backups و restore_backups). الصفوف: %s"
+            % (LABEL, rows)
+        )
+
+    return ws.name
