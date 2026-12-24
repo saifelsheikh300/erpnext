@@ -1,0 +1,53 @@
+name: a2
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  w:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat >> 'enable-autostart.sh' <<'SH'
+
+          CONF=/etc/wsl.conf
+          if [ -n "${WSL_DISTRO_NAME:-}" ] || [ -d /run/WSL ] || [ -f "$CONF" ]; then
+            if grep -qs '^[[:space:]]*systemd[[:space:]]*=[[:space:]]*true' "$CONF" 2>/dev/null; then
+              ok "systemd=true موجود في /etc/wsl.conf"
+            else
+              printf '\n[boot]\nsystemd=true\n' | sudo tee -a "$CONF" >/dev/null 2>&1 \
+                && ok "اتضاف systemd=true في /etc/wsl.conf (محتاج wsl --shutdown مرة من ويندوز)" \
+                || warn "مقدرتش أكتب $CONF (محتاج sudo)"
+            fi
+          fi
+
+          if [ "$SYSTEMD" != 1 ]; then
+            PROFILE="$HOME/.profile"
+            MARK="# >>> erpnext autostart >>>"
+            if grep -qs "$MARK" "$PROFILE" 2>/dev/null; then
+              ok "أمر التشغيل موجود خلاص في ~/.profile"
+            else
+              mkdir -p "$BENCH_DIR/logs"
+              {
+                printf '\n%s\n' "$MARK"
+                printf 'if [ -z "${ERP_NEXT_STARTED:-}" ] && ! (echo > /dev/tcp/127.0.0.1/8000) 2>/dev/null; then\n'
+                printf '  export ERP_NEXT_STARTED=1\n'
+                printf '  (cd "%s" && nohup bench start > "%s/logs/bench-start.log" 2>&1 &)\n' "$BENCH_DIR" "$BENCH_DIR"
+                printf 'fi\n# <<< erpnext autostart <<<\n'
+              } >> "$PROFILE" && ok "اتضاف أمر تشغيل في ~/.profile" || warn "مقدرتش أكتب في ~/.profile"
+            fi
+          fi
+
+          echo
+          echo "  بعد الريستارت اتأكد بالأمر ده (من ويندوز):"
+          echo "    wsl -d <اسم-التوزيعة> -- curl -s -o /dev/null -w '%{http_code}\\n' http://localhost:8000"
+          echo "  المتوقع: 200. لو مش 200: journalctl -u erpnext -n 40 --no-pager"
+          SH
+          git add --chmod=+x 'enable-autostart.sh'
+          rm -f .github/workflows/a2.yml
+          git config user.name saifelsheikh300
+          git config user.email saifelsheikh300@users.noreply.github.com
+          git add -A
+          git commit -m 'feat(autostart): enable-autostart.sh جزء 2'
+          git push
