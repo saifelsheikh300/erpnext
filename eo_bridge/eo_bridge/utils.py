@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import json
 import re
 
 import frappe
@@ -116,7 +117,9 @@ def order_id_for(event_type, payload):
 def event_base_key(event_type, payload):
 	if event_type == "orders":
 		return f"orders:{payload.get('id')}"
-	body = frappe.as_json(payload, indent=None, sort_keys=True)
+	# frappe.as_json() takes no sort_keys kwarg; it raised TypeError and killed every
+	# status event at store time (500 store_failed). json.dumps is stable and safe.
+	body = json.dumps(payload, indent=None, sort_keys=True, ensure_ascii=False, default=str)
 	return "status:{0}:{1}->{2}:{3}".format(
 		payload.get("order_id"),
 		payload.get("old_status"),
