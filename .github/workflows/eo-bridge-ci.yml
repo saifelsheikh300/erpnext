@@ -114,7 +114,6 @@ jobs:
           echo "### install-app eo_bridge" >> "$GITHUB_STEP_SUMMARY"
           env/bin/pip install -e apps/eo_bridge 2>&1 | tail -n 6 | tee -a "$GITHUB_STEP_SUMMARY"
           env/bin/python -c "import eo_bridge, eo_bridge.hooks; print('eo_bridge import ok')" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
-          # install-app بيرفض لو الـapp مش مكتوب في apps.txt
           python3 - <<'PY'
           import pathlib
           p = pathlib.Path('sites/apps.txt')
@@ -139,11 +138,13 @@ jobs:
           fixtures -> إعدادات -> الـendpoint -> المعالجة -> التأكيدات.
           """
           import json
+          import os
           import sys
 
           import frappe
 
           SITE = "test_site"
+          SITES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frappe-bench", "sites")
           FAILS = []
           ENQUEUED = []
 
@@ -156,7 +157,7 @@ jobs:
                   FAILS.append(name)
 
           def connect():
-              frappe.init(site=SITE, sites_path="sites")
+              frappe.init(site=SITE, sites_path=SITES, site_path=os.path.join(SITES, SITE))
               frappe.connect()
               frappe.set_user("Administrator")
               # كل المعالجة بتتم بشكل متزامن في الاختبار
@@ -445,6 +446,17 @@ jobs:
               sync.refresh_registry()
               check("11a sync row created", bool(frappe.db.exists("EO Stock Sync Item", {"item_code": "EO-SKU-2"})))
 
+              # keep the other registered item quiet so these checks stay deterministic
+              for other in frappe.get_all("EO Stock Sync Item", pluck="name"):
+                  if other != "EO-SKU-2":
+                      frappe.db.set_value(
+                          "EO Stock Sync Item",
+                          other,
+                          {"last_status": "success", "last_pushed_qty": 7, "next_retry_at": None},
+                          update_modified=False,
+                      )
+              frappe.db.commit()
+
               set_settings(
                   sync_enabled=1,
                   sync_mode="daily",
@@ -640,6 +652,45 @@ jobs:
                   str(sync.health().get("api_base")),
               )
 
+              # 18) an item waiting for its retry window must not be hidden by a run
+              #     that has nothing due: no success claim, no cleared error.
+              frappe.db.set_value(
+                  "EO Stock Sync Item",
+                  "EO-SKU-2",
+                  {
+                      "last_status": "failed",
+                      "last_error": "HTTP 500: boom",
+                      "attempts": 1,
+                      "next_retry_at": frappe.utils.add_to_date(frappe.utils.now_datetime(), minutes=10),
+                  },
+                  update_modified=False,
+              )
+              frappe.db.set_single_value("EO Bridge Settings", "last_error", "HTTP 500: boom")
+              frappe.db.set_single_value("EO Bridge Settings", "last_success_at", None)
+              frappe.db.set_single_value("EO Bridge Settings", "last_sync_at", None)
+              frappe.clear_cache()
+
+              before_calls = len(calls)
+              sync.push_stock_changes(force=True)
+              check("18a nothing due -> no push", len(calls) == before_calls, str(calls[before_calls:]))
+
+              settings_doc = frappe.get_doc("EO Bridge Settings")
+              check(
+                  "18b last_error kept while an item is waiting",
+                  "boom" in (settings_doc.last_error or ""),
+                  str(settings_doc.last_error),
+              )
+              check(
+                  "18c last_success_at not claimed",
+                  not settings_doc.last_success_at,
+                  str(settings_doc.last_success_at),
+              )
+              check(
+                  "18d health reports the waiting item",
+                  sync.health().get("pending_retries", 0) >= 1,
+                  str(sync.health()),
+              )
+
               print("")
               if FAILS:
                   print(f"FAILED ({len(FAILS)}): {FAILS}")
@@ -687,16 +738,44 @@ jobs:
                   wt.insert(set_name=False, ignore_permissions=True)
                   print("created Warehouse Type:", name)
 
+          if not frappe.db.exists("UOM", "Nos"):
+              frappe.get_doc({"doctype": "UOM", "uom_name": "Nos", "enabled": 1}).insert(
+                  ignore_permissions=True
+              )
+              print("created UOM: Nos")
+
+          if not frappe.db.exists("Item Group", "All Item Groups"):
+              frappe.get_doc(
+                  {
+                      "doctype": "Item Group",
+                      "item_group_name": "All Item Groups",
+                      "is_group": 1,
+                      "parent_item_group": "",
+                  }
+              ).insert(ignore_permissions=True)
+              print("created Item Group: All Item Groups")
+
+          if not frappe.db.exists("Item Group", "Products"):
+              frappe.get_doc(
+                  {
+                      "doctype": "Item Group",
+                      "item_group_name": "Products",
+                      "parent_item_group": "All Item Groups",
+                      "is_group": 0,
+                  }
+              ).insert(ignore_permissions=True)
+              print("created Item Group: Products")
+
           frappe.db.commit()
           print("warehouse types:", frappe.get_all("Warehouse Type", pluck="name"))
-          print("companies:", frappe.get_all("Company", pluck="name"))
+          print("uoms:", frappe.get_all("UOM", pluck="name"))
+          print("item groups:", frappe.get_all("Item Group", pluck="name"))
           PY
           env/bin/python /tmp/seed.py
 
       - name: Run tests
         working-directory: frappe-bench
         run: |
-          # frappe.logger بيكتب ../logs و<site>/logs بالنسبة لمجلد الشغل
           mkdir -p "$GITHUB_WORKSPACE/logs" "$SITE/logs"
           env/bin/python "$GITHUB_WORKSPACE/eo_tests.py" 2>&1 | tee /tmp/eo_tests.log
           test "${PIPESTATUS[0]}" -eq 0
