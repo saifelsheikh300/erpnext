@@ -1,0 +1,24 @@
+name: h65
+on:
+  push:
+    paths:
+      - '.github/workflows/h65.yml'
+permissions:
+  contents: write
+jobs:
+  p:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          git config user.name saif-bot
+          git config user.email saifelsheikh300@users.noreply.github.com
+          echo 'aW1wb3J0IG9zLCByZQoKcCA9ICJyZXN0b3JlLWFwcC9yZXN0b3JlX2FwcC9yZXN0b3JlX2FwcC9maXh0dXJlcy93b3Jrc3BhY2UuanNvbiIKaWYgb3MucGF0aC5leGlzdHMocCk6CiAgICBzID0gb3BlbihwLCBlbmNvZGluZz0idXRmLTgiKS5yZWFkKCkKICAgIGlmICcicGFyZW50X3BhZ2UiOiJUb29scyInIGluIHM6CiAgICAgICAgcyA9IHMucmVwbGFjZSgnInBhcmVudF9wYWdlIjoiVG9vbHMiJywgJyJwYXJlbnRfcGFnZSI6bnVsbCcpCiAgICAgICAgb3BlbihwLCAidyIsIGVuY29kaW5nPSJ1dGYtOCIpLndyaXRlKHMpCiAgICAgICAgcHJpbnQoIkZJWFRVUkUgcGFyZW50X3BhZ2UgcmVtb3ZlZCIpCiAgICBlbHNlOgogICAgICAgIHByaW50KCJGSVhUVVJFIGFscmVhZHkgb2siKQoKaW5zdCA9IG9wZW4oImluc3RhbGwtYmVuY2gtdWJ1bnR1LnNoIiwgZW5jb2Rpbmc9InV0Zi04IikucmVhZCgpCmlzX3YxNiA9ICdCUkFOQ0g9InZlcnNpb24tMTYiJyBpbiBpbnN0CnByaW50KCJpc192MTYiLCBpc192MTYpCgpmb3IgZiBpbiBbImluc3RhbGwtYmVuY2gtdWJ1bnR1LnNoIiwgImluc3RhbGwtZXJwbmV4dC13c2wuc2giXToKICAgIGlmIG5vdCBvcy5wYXRoLmV4aXN0cyhmKTogY29udGludWUKICAgIHMgPSBvcGVuKGYsIGVuY29kaW5nPSJ1dGYtOCIpLnJlYWQoKQogICAgaWYgaXNfdjE2OgogICAgICAgIHMgPSBzLnJlcGxhY2UoJ2JlbmNoIGdldC1hcHAgLS1icmFuY2ggdmVyc2lvbi0xNSBodHRwczovL2dpdGh1Yi5jb20vZnJhcHBlL2hybXMnLAogICAgICAgICAgICAgICAgICAgICAgJ2JlbmNoIGdldC1hcHAgLS1icmFuY2ggdmVyc2lvbi0xNiBodHRwczovL2dpdGh1Yi5jb20vZnJhcHBlL2hybXMnKQogICAgICAgIHMgPSBzLnJlcGxhY2UoJ0hSTVNfQ09NTUlUPSIke0hSTVNfQ09NTUlUOi1kMzIzNDA2MzgzNWZjNGQxNjEyYmEwZGIyZTJjZTNhZDcyMTFhN2IyfSInLAogICAgICAgICAgICAgICAgICAgICAgJ0hSTVNfQ09NTUlUPSIke0hSTVNfQ09NTUlUOi19IicpCiAgICAgICAgcyA9IHMucmVwbGFjZSgnaWYgZ2l0IC1DIGFwcHMvaHJtcyBjaGVja291dCAtcSAiJEhSTVNfQ09NTUlUIiAyPi9kZXYvbnVsbDsgdGhlbicsCiAgICAgICAgICAgICAgICAgICAgICAnaWYgWyAtbiAiJEhSTVNfQ09NTUlUIiBdICYmIGdpdCAtQyBhcHBzL2hybXMgY2hlY2tvdXQgLXEgIiRIUk1TX0NPTU1JVCIgMj4vZGV2L251bGw7IHRoZW4nKQogICAgICAgIHMgPSBzLnJlcGxhY2UoJ3dhcm4gItmF2YLYr9ix2KrYtCDYo9mG2LLZkdmEINin2YTZhtiz2K7YqSDYp9mE2YXYq9io2KrYqSDZhdmGIGhybXPYmyDZh9mD2YXZhCDYudmE2Ykg2YHYsdi5IHZlcnNpb24tMTUuIicsCiAgICAgICAgICAgICAgICAgICAgICAnb2sgImhybXMg2LnZhNmJINmB2LHYuSB2ZXJzaW9uLTE2IicpCiAgICAgICAgb3BlbihmLCAidyIsIGVuY29kaW5nPSJ1dGYtOCIpLndyaXRlKHMpCiAgICAgICAgcHJpbnQoIkhSTVMgYnJhbmNoIGZpeGVkIGluIiwgZikKcHJpbnQoIkRPTkUiKQo=' | base64 -d > /tmp/patch9.py
+          python3 /tmp/patch9.py
+          bash -n install-bench-ubuntu.sh && echo "SYNTAX ubuntu OK"
+          grep -n "parent_page" restore-app/restore_app/restore_app/fixtures/workspace.json | head -1 | cut -c1-80
+          grep -n "version-16 https://github.com/frappe/hrms" install-bench-ubuntu.sh | head -2
+          git add -A
+          git commit -m "v16: hrms from version-16; restore_app workspace fixture no longer requires a Tools parent page"
+          git push origin HEAD:main
