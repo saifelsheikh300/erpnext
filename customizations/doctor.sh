@@ -329,13 +329,15 @@ check_deps() {
     local busy
     busy="$(ss -ltnp 2>/dev/null | grep -E ':(11000|13000)[[:space:]]' || true)"
     if [ -n "$busy" ]; then
-      if printf '%s\n' "$busy" | grep -q "frappe-bench"; then
-        ok "redis بتاع bench شغال على 11000/13000 (طبيعي، مش مشكلة)"
+      if systemctl is-active --quiet erpnext-redis 2>/dev/null; then
+        ok "المنافذ 11000/13000 ماسكها erpnext-redis بتاعنا (طبيعي)"
+      elif printf '%s\n' "$busy" | grep -q "frappe-bench"; then
+        ok "المنافذ 11000/13000 ماسكها redis تابع للـbench (طبيعي)"
       else
-        warn "المنافذ 11000/13000 مشغولة بحاجة تانية (ده بيخنق ERPNext):"
+        warn "المنافذ 11000/13000 ماسكها عملية غريبة (مش بتاعتنا):"
         printf '%s\n' "$busy" | sed 's/^/    /'
         bad=1
-        notes="$notes المنافذ 11000/13000 مشغولة — شوف الأمر اللي فوق."
+        notes="$notes المنافذ 11000/13000 ماسكها عملية غريبة — شوف pid/cpu فوق."
       fi
     fi
   fi
@@ -378,6 +380,9 @@ check_apps() {
     skip "HR (hrms) مش متثبت — اختياري. لتثبيته: INSTALL_HR=1 bash <المثبت>"
   fi
 
+  if printf '%s\n' "$have" | grep -qx easyorders_bridge; then
+    warn "التطبيق القديم easyorders_bridge لسه مركّب — مش مطلوب: bench --site $SITE uninstall-app easyorders_bridge"
+  fi
   if [ -z "$missing" ]; then
     ok "كل التطبيقات مركّبة: $expected"
     record "التطبيقات" ok
@@ -626,6 +631,10 @@ check_remote_access() {
 
 # ---------------------------------------------------------------- التشغيل
 detect_bench
+if [ -n "${BENCH_DIR:-}" ] && [ -d "$BENCH_DIR" ]; then
+  cd "$BENCH_DIR" || true
+fi
+
 say "فحص الجهاز"
 [ -n "$SITE" ] && ok "الموقع: $SITE" || warn "معرفتش أحدد اسم الموقع (استخدم --site)."
 [ -n "$BENCH_DIR" ] && ok "مجلد bench: $BENCH_DIR" || warn "معرفتش أحدد مجلد bench (استخدم --bench)."
