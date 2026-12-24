@@ -1,6 +1,7 @@
 """Turn an EasyOrders `orders` webhook into a Sales Order."""
 
 import frappe
+from frappe import _
 from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime
 
 from eo_bridge.utils import (
@@ -120,14 +121,39 @@ def _resolve_customer(payload, settings):
 	return customer.name, phone, None
 
 
+def _selling_price_list(settings):
+	"""Settings value, then the ERPNext selling default, then the first selling price list.
+
+	A Sales Order without a selling price list fails as mandatory on a fresh site,
+	taking selling_price_list, price_list_currency and plc_conversion_rate with it.
+	"""
+	configured = settings.get("selling_price_list") if hasattr(settings, "get") else None
+	if configured:
+		return configured
+
+	value = frappe.db.get_single_value("Selling Settings", "selling_price_list")
+	if value and frappe.db.exists("Price List", value):
+		return value
+
+	rows = frappe.get_all(
+		"Price List",
+		filters={"selling": 1, "enabled": 1},
+		pluck="name",
+		limit=1,
+		order_by="name asc",
+	)
+	return rows[0] if rows else None
+
+
 def _customer_group(settings):
 	"""Settings value, then the ERPNext selling default, then a real (non-group) node.
 
 	A Customer without a customer group is rejected as mandatory on a site that was
 	never configured through the setup wizard, and that used to fail the whole order.
 	"""
-	if settings.customer_group:
-		return settings.customer_group
+	configured = settings.get("customer_group") if hasattr(settings, "get") else None
+	if configured:
+		return configured
 
 	group = frappe.db.get_single_value("Selling Settings", "customer_group")
 	if group and frappe.db.exists("Customer Group", group):
@@ -141,8 +167,9 @@ def _customer_group(settings):
 
 
 def _territory(settings):
-	if settings.territory_default:
-		return settings.territory_default
+	configured = settings.get("territory_default") if hasattr(settings, "get") else None
+	if configured:
+		return configured
 
 	territory = frappe.db.get_single_value("Selling Settings", "territory")
 	if territory and frappe.db.exists("Territory", territory):
@@ -338,6 +365,16 @@ def _create_sales_order(payload, settings, customer, items, delivery_date, statu
 	sales_order.po_no = payload.get("id")
 	sales_order.set_warehouse = settings.warehouse
 
+	price_list = _selling_price_list(settings)
+	if not price_list:
+		frappe.throw(
+			_(
+				"EO Bridge: مفيش Price List للبيع على السايت. اعمل واحدة (أو حددها في EO Bridge Settings) "
+				"وبعدها أعد معالجة الحدث."
+			)
+		)
+	sales_order.selling_price_list = price_list
+
 	meta = frappe.get_meta("Sales Order")
 	if meta.has_field("custom_eo_order_id"):
 		sales_order.custom_eo_order_id = payload.get("id")
@@ -357,7 +394,15 @@ def _create_sales_order(payload, settings, customer, items, delivery_date, statu
 		)
 
 	sales_order.flags.ignore_permissions = True
-	sales_order.insert()
+	try:
+		sales_order.insert()
+	except frappe.MandatoryError as exc:
+		frappe.throw(
+			_(
+				"EO Bridge: السايت ناقص إعداد مطلوب لإنشاء Sales Order ({0}). "
+				"راجع Price List و Selling Settings و Company."
+			).format(str(exc))
+		)
 
 	if settings.order_submit_mode == "auto":
 		sales_order.submit()
