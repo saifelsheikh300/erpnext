@@ -21,6 +21,11 @@ from frappe.utils import add_to_date, cint, flt, get_datetime, now_datetime
 from eo_bridge.utils import api_base, get_settings
 
 TIMEOUT = 20
+
+
+def _as_datetime(value):
+	"""Settings and DB values can arrive as strings; never subtract one from a datetime."""
+	return get_datetime(value) if value else None
 PAUSE_BETWEEN_CALLS = 2.0  # the API allows 40 requests per minute per key
 RETRY_MINUTES = 5
 
@@ -90,7 +95,7 @@ def health():
 	now = now_datetime()
 
 	expected_minutes = 24 * 60 if (settings.sync_mode or "daily") == "daily" else (cint(settings.sync_interval_minutes) or 15)
-	last = get_datetime(settings.last_sync_at) if settings.last_sync_at else None
+	last = _as_datetime(settings.last_sync_at)
 	age = int((now - last).total_seconds() // 60) if last else None
 
 	return {
@@ -107,8 +112,8 @@ def health():
 
 
 def refresh_registry():
-	frappe.set_user("Administrator")
 	"""Create/refresh sync rows for items that carry an EasyOrders code."""
+	frappe.set_user("Administrator")
 	meta = frappe.get_meta("Item")
 	if not meta.has_field("custom_eo_sku"):
 		return
@@ -154,17 +159,19 @@ def _schedule_due(settings):
 
 	if mode == "interval":
 		minutes = cint(settings.sync_interval_minutes) or 15
-		if not settings.last_sync_at:
+		last = _as_datetime(settings.last_sync_at)
+		if not last:
 			return True
-		return now_datetime() >= add_to_date(settings.last_sync_at, minutes=minutes)
+		return now_datetime() >= add_to_date(last, minutes=minutes)
 
 	now = now_datetime()
 	target = now.replace(hour=cint(settings.sync_hour), minute=0, second=0, microsecond=0)
 	if now < target:
 		return False
-	if not settings.last_sync_at:
+	last = _as_datetime(settings.last_sync_at)
+	if not last:
 		return True
-	return settings.last_sync_at < target
+	return last < target
 
 
 def _retry_due(settings):
@@ -210,7 +217,8 @@ def _pending(settings):
 
 	retries, changes = [], []
 	for row in rows:
-		waiting = bool(row.next_retry_at and row.next_retry_at > now_datetime())
+		retry_at = _as_datetime(row.get("next_retry_at"))
+		waiting = bool(retry_at and retry_at > now_datetime())
 		if waiting:
 			continue
 		target = _target_qty(row.item_code, settings.warehouse)
