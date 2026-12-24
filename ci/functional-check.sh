@@ -119,15 +119,16 @@ def eo_bridge():
         raise Exception("no Sales Order linked: %s" % (res,))
     return "state=%s sales_order=%s" % (res.get("state") if isinstance(res, dict) else res, so)
 
-area("setup", setup)
-area("sale", sale)
-area("purchase", purchase)
-area("stock", stock)
-area("accounting", accounting)
-area("eo_bridge", eo_bridge)
+def run():
+    area("setup", setup)
+    area("sale", sale)
+    area("purchase", purchase)
+    area("stock", stock)
+    area("accounting", accounting)
+    area("eo_bridge", eo_bridge)
 PY
 
-printf 'exec(open("/tmp/fc.py").read())\n' | bench --site "$SITE" console 2>&1 | tee /tmp/fc.out
+PYTHONPATH=/tmp bench --site "$SITE" execute fc.run 2>&1 | tee /tmp/fc.out
 
 echo "=== BACKUP + RESTORE ==="
 bench --site "$SITE" backup --with-files > /tmp/bk.log 2>&1
