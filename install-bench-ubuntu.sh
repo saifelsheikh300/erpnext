@@ -7731,7 +7731,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     echo '```'
     echo "HR_OK=$HR_OK"
     echo "DIAG_APPS:"; bench --site "$SITE" list-apps 2>&1 | tr '\n' ' '; echo
-    bench --site "$SITE" list-apps 2>/dev/null | grep -qx hrms && echo "hrms: installed" || echo "hrms: missing"
+    bench --site "$SITE" list-apps 2>/dev/null | cut -d" " -f1 | grep -qx hrms && echo "hrms: installed" || echo "hrms: missing"
     echo '```'
   } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 fi
