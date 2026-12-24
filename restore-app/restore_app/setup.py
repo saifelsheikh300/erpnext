@@ -21,8 +21,14 @@ def load_workspace():
         ws = frappe.get_doc("Workspace", LABEL)
     else:
         ws = frappe.new_doc("Workspace")
-        ws.update({"label": LABEL, "title": LABEL, "module": "Restore App", "public": 1,
-                   "is_hidden": 0, "icon": "backup", "parent_page": "Tools", "sequence": 9})
+    ws.label = LABEL
+    ws.title = LABEL
+    ws.module = "Restore App"
+    ws.public = 1
+    ws.is_hidden = 0
+    ws.parent_page = ""
+    ws.sequence_id = 1.0
+    ws.icon = "backup"
     ws.content = json.dumps(data["content"], ensure_ascii=False)
     ws.set("links", [])
     for row in data["links"]:
@@ -32,16 +38,16 @@ def load_workspace():
         ws.append("shortcuts", row)
     ws.save(ignore_permissions=True)
     frappe.db.commit()
-    return ws.name
 
     rows = frappe.get_all("Workspace Link", filters={"parent": ws.name}, fields=["type", "link_to"])
     cards = [r for r in rows if r["type"] == "Card Break"]
     links = [r for r in rows if r["type"] == "Link"]
     targets = [r["link_to"] for r in links]
     if len(cards) != 2 or len(links) != 2 or "backups" not in targets or "restore_backups" not in targets:
-        frappe.throw(
-            "الـworkspace «%s» مش متسجل صح: لازم كارتين ولينكين (backups و restore_backups). الصفوف: %s"
-            % (LABEL, rows)
-        )
+        frappe.throw("الـworkspace «%s» ناقص: لازم كارتين ولينكين (backups و restore_backups). الصفوف: %s" % (LABEL, rows))
+
+    pos = frappe.db.get_value("Workspace", ws.name, ["parent_page", "is_hidden"], as_dict=True)
+    if (pos.parent_page or "") or pos.is_hidden:
+        frappe.throw("الـworkspace «%s» لازم يبان في السايدبار: parent_page فاضي و is_hidden = 0 (دلوقتي: %s)" % (LABEL, pos))
 
     return ws.name
