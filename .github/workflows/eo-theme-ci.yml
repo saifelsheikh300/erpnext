@@ -97,6 +97,53 @@ jobs:
           bench --site "$SITE" migrate
           bench --site "$SITE" execute frappe.db.exists --args '["Custom Field", "User-custom_theme_variant"]' | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: 3.5) seed master data
+        run: |
+          set -e
+          export PATH="$HOME/.local/bin:$PATH"
+          cd "$BENCH"
+          mkdir -p "$HOME/frappe/logs" "sites/$SITE/logs"
+          cat > /tmp/seed.py <<'PY'
+          import frappe
+
+          frappe.init(site="site1.local", sites_path="sites")
+          frappe.connect()
+          frappe.set_user("Administrator")
+
+          try:
+              from erpnext.setup.install import after_install
+
+              after_install()
+              print("erpnext after_install: ok")
+          except Exception as exc:  # noqa: BLE001
+              print("erpnext after_install failed:", repr(exc))
+
+          for name in ("Transit", "Stores"):
+              if not frappe.db.exists("Warehouse Type", name):
+                  frappe.get_doc({"doctype": "Warehouse Type", "warehouse_type": name}).insert(
+                      ignore_permissions=True
+                  )
+                  print("created Warehouse Type:", name)
+
+          if not frappe.db.exists("Company", "EO Test"):
+              frappe.get_doc(
+                  {
+                      "doctype": "Company",
+                      "company_name": "EO Test",
+                      "abbr": "EOT",
+                      "country": "Egypt",
+                      "default_currency": "EGP",
+                  }
+              ).insert(ignore_permissions=True)
+              print("created Company: EO Test")
+
+          frappe.db.commit()
+          print("companies:", frappe.get_all("Company", pluck="name"))
+          print("setup_complete:", frappe.db.get_single_value("System Settings", "setup_complete"))
+          PY
+          env/bin/python /tmp/seed.py
+          bench --site "$SITE" clear-cache
+
       - name: ٤) عربي + دارك
         run: |
           set -e
