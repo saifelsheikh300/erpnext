@@ -7965,6 +7965,69 @@ else
   warn "خدمة redis مش شغالة: sudo journalctl -u erpnext-redis -n 30 --no-pager"
 fi
 
+# ------------------------------------------------------- تأكيد التشغيل التلقائي (المرحلة 13)
+verify_autostart() {
+  local svc fails=0 missing="" code i
+  echo
+  echo "  === التشغيل التلقائي (المرحلة 13) ==="
+  for svc in erpnext erpnext-redis erpnext-worker erpnext-scheduler; do
+    if ! systemctl list-unit-files 2>/dev/null | grep -q "^$svc\.service"; then
+      echo "  ✖ $svc: الوحدة مش موجودة على النظام"
+      echo "      الحل: شغّل المثبت تاني — الوحدات بتتكتب في المرحلة 13."
+      missing="$missing $svc"
+      fails=$((fails+1))
+      continue
+    fi
+    if sudo systemctl is-enabled --quiet "$svc" 2>/dev/null; then
+      echo "  ✔ $svc: enabled (كان مفعّل خلاص)"
+    elif sudo systemctl enable "$svc" >/dev/null 2>&1; then
+      echo "  ✔ $svc: enabled (اتفعّل دلوقتي)"
+    else
+      echo "  ✖ $svc: مقدرتش أفعّله"
+      echo "      الحل: sudo systemctl enable $svc"
+      fails=$((fails+1))
+      continue
+    fi
+    if sudo systemctl is-active --quiet "$svc" 2>/dev/null; then
+      echo "  ✔ $svc: active"
+    elif sudo systemctl start "$svc" >/dev/null 2>&1; then
+      sleep 3
+      if sudo systemctl is-active --quiet "$svc" 2>/dev/null; then
+        echo "  ✔ $svc: active (اتشغّل دلوقتي)"
+      else
+        echo "  ✖ $svc: مش قادر يقوم بعد start"
+        echo "      الحل: sudo journalctl -u $svc -n 30 --no-pager"
+        fails=$((fails+1))
+      fi
+    else
+      echo "  ✖ $svc: systemctl start رجّع خطأ"
+      echo "      الحل: sudo journalctl -u $svc -n 30 --no-pager"
+      fails=$((fails+1))
+    fi
+  done
+  for i in $(seq 1 12); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://localhost:8000 2>/dev/null || echo 000)
+    [ "$code" = "200" ] && break
+    sleep 5
+  done
+  if [ "$code" = "200" ]; then
+    echo "  ✔ المنفذ 8000 بيرد 200"
+  else
+    echo "  ✖ المنفذ 8000 بيرد $code"
+    echo "      الحل: bash ~/doctor.sh"
+    fails=$((fails+1))
+  fi
+  echo
+  if [ "$fails" = 0 ]; then
+    ok "التشغيل التلقائي مفعّل — الخدمات هتقوم لوحدها مع كل تشغيل"
+    return 0
+  fi
+  [ -n "$missing" ] && warn "خدمات ناقصة:$missing — التثبيت لسه ما كملش؛ شغّل المثبت تاني وهو هيكمّل من المرحلة 13."
+  warn "فيه $fails بند محتاج إصلاح في التشغيل التلقائي (التفاصيل فوق). السايت نفسه شغال."
+  return 1
+}
+verify_autostart || true
+
 # ------------------------------------------------------- الوصول من بره: binding
 # gunicorn بيرجع 127.0.0.1 افتراضيًا. بنخليه 0.0.0.0 عشان Tailscale (Serve أو Funnel)
 # والموبايل يقدروا يوصلوا. لو السطر متعدّل خلاص، مش بنعمل حاجة.

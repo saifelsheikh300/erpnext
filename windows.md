@@ -336,6 +336,29 @@ cd ~/frappe/frappe-bench && bench version
 
 ## التشغيل التلقائي بعد ريستارت الجهاز
 
+### المرحلة ١٣ — أوامر التشغيل التلقائي (جوه أوبونتو)
+
+المرحلة ١٣ في المثبت هي اللي بتخلي السيرفر يقوم لوحده. الأوامر دي هي اللي بتتنفذ:
+
+```bash
+sudo systemctl enable erpnext erpnext-worker erpnext-scheduler erpnext-redis
+sudo systemctl start  erpnext erpnext-worker erpnext-scheduler erpnext-redis
+```
+
+**ده اللي بيخلي السيرفر يقوم لوحده مع كل تشغيل** — من غير ما تفتح أوبونتو ولا تكتب أي أمر.
+
+**التحقق بأمر واحد:** [`check-autostart.sh`](check-autostart.sh)
+
+```bash
+bash ~/check-autostart.sh
+```
+
+بيقولك: systemd شغال؟ كل خدمة `enabled` و`active`؟ المنفذ 8000 بيرد 200؟ وجنب كل بند ناقص الحل بتاعه.
+
+**للإلغاء:** `sudo systemctl disable erpnext erpnext-worker erpnext-scheduler erpnext-redis`
+
+
+
 المثبت بيفعّل الخدمات (`erpnext`, `erpnext-redis`, `erpnext-worker`, `erpnext-scheduler`)
 وبيكتب `systemd=true` في `/etc/wsl.conf`، فالموقع بيقوم لوحده مع WSL.
 لو جهازك متثبت قبل التحديث ده، شغّل مرة واحدة:
