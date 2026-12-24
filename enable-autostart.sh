@@ -73,3 +73,31 @@ if [ -n "${WSL_DISTRO_NAME:-}" ] || [ -d /run/WSL ] || [ -f "$CONF" ]; then
   fi
 fi
 
+if [ "$SYSTEMD" != 1 ]; then
+  PROFILE="$OWNER_HOME/.profile"
+  MARK="# >>> erpnext autostart >>>"
+  if grep -qs "$MARK" "$PROFILE" 2>/dev/null; then
+    ok "أمر التشغيل موجود خلاص في $PROFILE"
+  else
+    mkdir -p "$BENCH_DIR/logs"
+    {
+      printf '\n%s\n' "$MARK"
+      printf 'if [ -z "${ERP_NEXT_STARTED:-}" ] && ! (echo > /dev/tcp/127.0.0.1/8000) 2>/dev/null; then\n'
+      printf '  export ERP_NEXT_STARTED=1\n'
+      printf '  (cd "%s" && nohup bench start > "%s/logs/bench-start.log" 2>&1 &)\n' "$BENCH_DIR" "$BENCH_DIR"
+      printf 'fi\n# <<< erpnext autostart <<<\n'
+    } >> "$PROFILE"
+    chown "$OWNER_USER":"$OWNER_USER" "$PROFILE" 2>/dev/null || true
+    ok "اتضاف أمر تشغيل في $PROFILE"
+  fi
+fi
+
+echo
+if [ "${WSL_CONF_CHANGED:-0}" = "1" ]; then
+  echo "  خطوة مرة واحدة من PowerShell:  wsl --shutdown"
+  echo "  (عشان systemd يشتغل بالملف الجديد؛ بعده WSL والخدمات هيقوموا لوحدهم)"
+fi
+echo "  للتأكد (من PowerShell):"
+echo "    wsl -d <اسم-التوزيعة> -- curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8000"
+echo "  المتوقع 200. لو مش 200:"
+echo "    wsl -d <اسم-التوزيعة> -u root -- systemctl start mariadb erpnext-redis erpnext erpnext-worker erpnext-scheduler"
