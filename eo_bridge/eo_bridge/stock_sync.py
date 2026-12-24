@@ -36,9 +36,13 @@ def push_stock_changes(force=False):
 
 	headers = _headers(settings)
 	pending = _pending(settings)
+	now = now_datetime()
 
 	if not pending:
-		_finish(settings, failed=False)
+		# Nothing due. Record the attempt only: a run that pushed nothing must not
+		# claim success and must not clear the error of items still waiting for
+		# their retry window.
+		_set(settings, "last_sync_at", now)
 		return
 
 	failed = False
@@ -52,7 +56,16 @@ def push_stock_changes(force=False):
 		if stop:
 			break
 
-	_finish(settings, failed=failed, error=last_error)
+	_set(settings, "last_sync_at", now)
+
+	if failed:
+		_set(settings, "last_error", str(last_error or "")[:500])
+	elif _failed_count() == 0:
+		_set(settings, "last_success_at", now)
+		_set(settings, "last_error", None)
+	# else: every item pushed now succeeded, but other items are still failed and
+	# waiting for their retry. Keep the last error visible so the screen does not
+	# claim the problem is gone while it is not.
 
 
 @frappe.whitelist()
@@ -87,7 +100,7 @@ def health():
 		"last_success_at": str(settings.last_success_at) if settings.last_success_at else None,
 		"minutes_since_last_run": age,
 		"stale": age is None or age > 2 * expected_minutes,
-		"pending_retries": frappe.db.count("EO Stock Sync Item", {"last_status": "failed"}),
+		"pending_retries": _failed_count(),
 		"last_error": settings.last_error,
 		"api_base": api_base(settings),
 	}
@@ -302,14 +315,13 @@ def _log(row, target, status, http_status, response_text):
 	frappe.db.commit()
 
 
-def _finish(settings, failed, error=None):
-	now = now_datetime()
-	frappe.db.set_single_value("EO Bridge Settings", "last_sync_at", now)
-	if failed:
-		frappe.db.set_single_value("EO Bridge Settings", "last_error", str(error or "")[:500])
-	else:
-		frappe.db.set_single_value("EO Bridge Settings", "last_success_at", now)
-		frappe.db.set_single_value("EO Bridge Settings", "last_error", None)
+def _failed_count():
+	"""Items that failed and have not succeeded since."""
+	return frappe.db.count("EO Stock Sync Item", {"last_status": "failed", "enabled": 1})
+
+
+def _set(settings, field, value):
+	frappe.db.set_single_value("EO Bridge Settings", field, value)
 	frappe.db.commit()
 
 
