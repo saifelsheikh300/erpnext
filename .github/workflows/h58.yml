@@ -1,0 +1,40 @@
+name: h58
+on:
+  push:
+    paths:
+      - '.github/workflows/h58.yml'
+permissions:
+  contents: write
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: install
+        run: |
+          set -x
+          INSTALL_HR=0 bash install-bench-ubuntu.sh > /tmp/install.log 2>&1
+          echo "INSTALL_RC=$?"
+          tail -40 /tmp/install.log
+          echo "=== APPS ==="
+          cd "$HOME/frappe/frappe-bench" && bench --site site1.local list-apps 2>&1 | tail -15
+          echo "=== PASSWORD FILE ==="
+          cat "$HOME/erpnext-passwords.txt" 2>/dev/null || echo "no password file"
+      - name: tunnel
+        run: |
+          set -x
+          curl -fsSL -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          nohup /tmp/cloudflared tunnel --url http://localhost:8000 --no-autoupdate > /tmp/tunnel.log 2>&1 &
+          sleep 25
+          URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/tunnel.log | head -1)
+          echo "TUNNEL_URL=$URL"
+          {
+            echo "## demo"
+            echo '```'
+            echo "TUNNEL_URL=$URL"
+            cat "$HOME/erpnext-passwords.txt" 2>/dev/null | head -20
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          sleep 2400
