@@ -105,6 +105,7 @@ jobs:
         run: |
           bench --site "$SITE" install-app erpnext
           bench --site "$SITE" migrate
+          bench --site "$SITE" execute erpnext.setup.install.after_install || true
 
       - name: Install EO Bridge
         working-directory: frappe-bench
