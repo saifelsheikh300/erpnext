@@ -8,11 +8,46 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
+      - uses: actions/checkout@v4
+
       - name: تثبيت ERPNext بالمثبت المنشور
         run: |
           set -o pipefail
           curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh | bash
           echo "INSTALL_EXIT=0"
+
+
+      - name: تثبيت eo_theme والتحقق من حقل وضع الألوان
+        run: |
+          set +e
+          BENCH=""
+          for d in "$HOME/frappe/frappe-bench" "$HOME/frappe-bench"; do
+            [ -d "$d/sites" ] && BENCH="$d" && break
+          done
+          if [ -z "$BENCH" ]; then echo "BENCH_NOT_FOUND"; exit 1; fi
+          cd "$BENCH"
+          rm -rf apps/eo_theme
+          cp -r "$GITHUB_WORKSPACE/eo_theme" apps/eo_theme
+          uv pip install -e apps/eo_theme --python env/bin/python 2>&1 | tail -3
+          grep -qx eo_theme sites/apps.txt 2>/dev/null || echo eo_theme >> sites/apps.txt
+          bench --site site1.local install-app --force eo_theme 2>&1 | tail -15
+          bench --site site1.local migrate 2>&1 | tail -4
+          bench build --app eo_theme 2>&1 | tail -4
+          FIELD=$(bench --site site1.local execute frappe.db.exists --args '["Custom Field","User-custom_theme_variant"]' 2>&1)
+          OPTS=$(bench --site site1.local execute frappe.db.get_value --args '["Custom Field","User-custom_theme_variant","options"]' 2>&1)
+          bench --site site1.local execute frappe.db.set_value --args '["User","Administrator","desk_theme","Dark"]' >/dev/null 2>&1
+          bench --site site1.local clear-cache >/dev/null 2>&1
+          echo "EO_FIELD=[$FIELD]"
+          echo "EO_OPTIONS=[$OPTS]"
+          {
+            echo "## eo_theme"
+            echo '```'
+            echo "FIELD:   $FIELD"
+            echo "OPTIONS: $OPTS"
+            echo "DESK_THEME: Dark"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$FIELD" ]; then echo "EO_THEME_FIELD_MISSING"; exit 1; fi
 
       - name: فتح نفق عام + بيانات الدخول
         run: |
