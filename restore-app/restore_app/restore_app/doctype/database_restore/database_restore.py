@@ -33,15 +33,30 @@ def enqueue_restore(docname):
         frappe.throw(_("مش مسموح لك تعمل استرجاع."))
     if doc.status == "جاري":
         frappe.throw(_("فيه استرجاع شغال بالفعل. استنى لما يخلص."))
+
+    # كل محاولة بتبدأ من صفحة نضيفة
     doc.db_set("status", "قيد الانتظار", update_modified=False)
     doc.db_set("log", "", update_modified=False)
+    doc.db_set("reason", "", update_modified=False)
+    doc.db_set("started_on", None, update_modified=False)
+    doc.db_set("finished_on", None, update_modified=False)
     frappe.db.commit()
-    frappe.enqueue(
-        "restore_app.restore_app.doctype.database_restore.database_restore.run_restore",
-        queue="long",
-        timeout=7200,
-        docname=doc.name,
-    )
+
+    # الـenqueue الأول: لو فشل ما ينفعش نسيب السجل «قيد الانتظار» للأبد.
+    try:
+        frappe.enqueue(
+            "restore_app.restore_app.doctype.database_restore.database_restore.run_restore",
+            queue="long",
+            timeout=7200,
+            docname=doc.name,
+        )
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "Database Restore: enqueue failed")
+        msg = "تعذر إرسال الطلب للخلفية — اتأكد إن الـworker شغال"
+        doc.db_set("status", "فشل", update_modified=False)
+        doc.db_set("reason", msg, update_modified=False)
+        frappe.db.commit()
+        frappe.throw(_(msg))
     return doc.name
 
 
@@ -274,7 +289,10 @@ def _persist(doc):
 
 def run_restore(docname):
     doc = frappe.get_doc("Database Restore", docname)
-    if doc.status in ("نجح", "فشل"):
+    if doc.status in ("نجح", "فشل", "الملف غير صالح"):
+        return
+    if doc.status not in ("قيد الانتظار", "جاري"):
+        # سجل قديم اتنادى عليه بالغلط: ما نعملش استرجاع من غير طلب واضح
         return
 
     bench_path = frappe.utils.get_bench_path()
