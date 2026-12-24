@@ -20,6 +20,7 @@
   "customer_group",
   "territory_default",
   "column_break_3",
+  "selling_price_list",
   "shipping_item",
   "delivery_lead_days",
   "section_break_modes",
@@ -281,6 +282,13 @@
    "fieldname": "reconcile_enabled",
    "fieldtype": "Check",
    "label": "Reconcile Open Orders Daily"
+  },
+  {
+   "description": "لو فاضي: Selling Settings ثم أول Price List مفعّلة للبيع.",
+   "fieldname": "selling_price_list",
+   "fieldtype": "Link",
+   "label": "Selling Price List",
+   "options": "Price List"
   }
  ],
  "index_web_pages_for_search": 0,
