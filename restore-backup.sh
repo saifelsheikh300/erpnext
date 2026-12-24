@@ -2,9 +2,9 @@
 # restore-backup.sh: يرجّع نسخة احتياطية على جهاز جديد (أو على نفس الجهاز).
 #
 # الاستخدام:
-#   curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/restore-backup.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/restore-backup.sh | bash
 #   أو لو الملفات في مجلد معيّن:
-#   curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/restore-backup.sh | bash -s -- /path/to/backups
+#   curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/restore-backup.sh | bash -s -- /path/to/backups
 #
 # بيدوّر على ملف `*-database.sql.gz` في المسار اللي تمرّره، أو في ~/backups بس.
 # بيعمل نسخة احتياطية من الوضع الحالي قبل ما يرجّع، ومش بيسأل أي سؤال لو النسخة واحدة.

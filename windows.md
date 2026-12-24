@@ -92,7 +92,7 @@ wsl --install -d Ubuntu-24.04
 
 **مفيش أمر في الخطوة دي.** افتح اللينك ده في كروم على ويندوز:
 
-- **السكربت:** <https://github.com/saifelsheikh300/erpnext/blob/main/install-erpnext-wsl.sh> واضغط زر التنزيل (⤓) اللي فوق يمين الملف.
+- **السكربت:** <https://github.com/saifelsheikh300/erpnext-15/blob/main/install-erpnext-wsl.sh> واضغط زر التنزيل (⤓) اللي فوق يمين الملف.
 
 السكربت ملف واحد مستقل، وبيحتوي ملفات التخصيصات المطلوبة. مش محتاج تنزّل ZIP للريبو.
 
@@ -129,7 +129,7 @@ bash ~/install-erpnext-wsl.sh
 **التركيب وبعده الفحص تلقائيًا:**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/install-erpnext-wsl.sh -o ~/install-erpnext-wsl.sh && { bash ~/install-erpnext-wsl.sh; bash ~/src/erpnext-main/customizations/doctor.sh; }
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/install-erpnext-wsl.sh -o ~/install-erpnext-wsl.sh && { bash ~/install-erpnext-wsl.sh; bash ~/src/erpnext-main/customizations/doctor.sh; }
 ```
 
 الفاصلة المنقوطة (`;`) مقصودة: **الفحص بيشتغل حتى لو المثبّت رجع بخطأ**.
@@ -137,7 +137,7 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/instal
 **لو التركيب وقف في النص أو اتقطع** (بينزّل الملف تاني ويشغّل المثبّت لوحده):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/install-erpnext-wsl.sh -o ~/install-erpnext-wsl.sh && bash ~/install-erpnext-wsl.sh
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/install-erpnext-wsl.sh -o ~/install-erpnext-wsl.sh && bash ~/install-erpnext-wsl.sh
 ```
 
 **الفحص والإصلاح في أي وقت بعد كده** (مسار doctor على WSL مختلف عن أوبونتو العادي):
@@ -241,7 +241,7 @@ bash ~/install-erpnext-wsl.sh
 
 ```bash
 sudo journalctl -u erpnext -n 30 --no-pager
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/fix-services.sh | bash
 ```
 
 **أمر التحقق:** `systemctl is-active erpnext-redis erpnext erpnext-worker erpnext-scheduler` أربع `active`.
@@ -423,7 +423,7 @@ bench --site site1.local migrate
 لو عايز تبدأ من الأول وتمسح كل اللي المثبت عمله — خدمات systemd، قواعد البيانات المعلقة، مجلد bench، المصادر، وإعداد التشغيل التلقائي:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/reset-erpnext.sh -o /tmp/reset.sh && bash /tmp/reset.sh
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/reset-erpnext.sh -o /tmp/reset.sh && bash /tmp/reset.sh
 ```
 
 - بيطبع كل اللي هيتحذف الأول، وبيسألك تأكيد (`yes`) قبل ما يمسح.
@@ -440,3 +440,43 @@ powershell -ExecutionPolicy Bypass -File reset-windows.ps1
 ```
 
 بيطبع كل اللي هيتحذف الأول ويسألك تأكيد (`-Yes` للتخطي)، وبيشتغل على أسماء مطابقة بس (erpnext / ubuntu / virtualbox / vbox) — مفيش مسح عشوائي.
+
+---
+
+## إزاي تحدّث (Update)
+
+التحديث بقى أمر واحد، وبيعمل نسخة احتياطية الأول وبيرجّعها لوحده لو أي خطوة فشلت:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/update-erpnext.sh -o /tmp/update.sh && bash /tmp/update.sh
+```
+
+اللي بيحصل بالترتيب:
+1. **نسخة احتياطية إجبارية** (`bench backup --with-files`) — لو فشلت، التحديث مابيبدأش.
+2. `bench update` ثم `bench --site site1.local migrate` ثم `bench build` ثم restart للخدمات.
+3. **فحص بعد التحديث:** الخدمات الأربعة شغالة، المنفذ 8000 بيرد 200، والتطبيقات موجودة.
+4. **لو أي خطوة فشلت:** بيرجّع النسخة الاحتياطية تلقائيًا ويقولك إنه رجع للوضع السابق.
+5. آمن لو اتشغل أكتر من مرة.
+
+الملف: [`update-erpnext.sh`](update-erpnext.sh)
+
+> **مهم — الفرع هو اللي بيحدد النسخة:** الريبو ده مربوط بفرع `version-15`، فكل التحديثات بتفضل جوه 15.x ومش بتنط لـ16 لوحدها. النقلة الكبيرة (15 → 16) قرار يدوي، وليها ريبو منفصل: [`erpnext-16`](https://github.com/saifelsheikh300/erpnext-16).
+
+## التثبيت حسب البيئة
+
+| البيئة | الملف | ملاحظات |
+|---|---|---|
+| **ويندوز 10/11 (WSL + Ubuntu)** | [`install-erpnext-wsl.sh`](install-erpnext-wsl.sh) | الأسهل والأسرع. بيجهّز WSL، systemd، والخدمات، وبيخلي السيرفر يقوم لوحده مع الجهاز. الشرح الكامل في [windows.md](windows.md) |
+| **ويندوز 7 (VirtualBox + Ubuntu)** | [`install-bench-ubuntu.sh`](install-bench-ubuntu.sh) | جوه الـVM بتاعة أوبونتو. نفس السكربت اللي بيشتغل على أي أوبونتو. |
+| **لينكس (Ubuntu 22.04/24.04)** | [`install-bench-ubuntu.sh`](install-bench-ubuntu.sh) | تثبيت مباشر على السيرفر. |
+| **macOS** | [`install-bench-macos.sh`](install-bench-macos.sh) | للتجربة على الماك. |
+
+بعد التثبيت: السايت بيبقى على <http://localhost:8000>، وبيانات الدخول بتتطبع في آخر التثبيت ومتنحفظة في `~/erpnext-passwords.txt`.
+
+## إزاي تمسح كل حاجة وتبدأ من الأول
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/reset-erpnext.sh -o /tmp/reset.sh && bash /tmp/reset.sh
+```
+
+وعلى ويندوز (لو عايز تشيل التشغيل التلقائي بتاع WSL/VirtualBox): `reset-windows.ps1` من PowerShell.

@@ -99,7 +99,7 @@ https://the.earth.li/~sgtatham/putty/latest/w64/putty.exe
 ### ١٠) الأمر الواحد
 
 ```bash
-curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh && { bash ~/install-bench-ubuntu.sh; bash ~/doctor.sh; }
+curl -fsSL https://github.com/saifelsheikh300/erpnext-15/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh && { bash ~/install-bench-ubuntu.sh; bash ~/doctor.sh; }
 ```
 
 هيسأل باسورد `sudo` **مرة واحدة**، وبعدها **١٦ محطة**، وبعد ما يخلص بيشغّل **`doctor.sh`** لوحده يصلّح أي حاجة عطلت (وممكن يستنى لحد ٥ دقايق لحد ما الخدمة تقوم). سيب PuTTY مفتوح وما تقفلش الجهاز — ممكن ياخد ساعة أو أكتر، ولو النت فصل شغّل نفس السطر تاني وهو بيكمّل من مكانه.
@@ -113,7 +113,7 @@ curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installe
 **لو التركيب وقف في النص أو اتقطع** — الأمر ده بينزّل الملف تاني ويشغّل المثبّت لوحده (بيكمّل من المحطة اللي وقف عندها):
 
 ```bash
-curl -fsSL https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh && bash ~/install-bench-ubuntu.sh
+curl -fsSL https://github.com/saifelsheikh300/erpnext-15/releases/download/installer-latest/install-bench-ubuntu.sh -o ~/install-bench-ubuntu.sh && bash ~/install-bench-ubuntu.sh
 ```
 
 **ولو عايز تشغّل الفحص والإصلاح في أي وقت بعد كده:**
@@ -467,12 +467,12 @@ sudo usermod -aG vboxsf <اسم-اليوزر-في-أوبونتو>
 **الحل:** استخدم لينك الـ**Release asset** (بينزّل على طول، ومن غير تسجيل دخول):
 
 ```text
-https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh
+https://github.com/saifelsheikh300/erpnext-15/releases/download/installer-latest/install-bench-ubuntu.sh
 ```
 
 أو الأفضل: متعملش تنزيل يدوي أصلًا — الأمر الواحد اللي في **خطوة ١٠** بينزّله ويشغّله جوه الأوبونتو.
 
-**أمر التحقق:** `curl -sIL -o /dev/null -w '%{http_code}' https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh` لازم يطلع `200`.
+**أمر التحقق:** `curl -sIL -o /dev/null -w '%{http_code}' https://github.com/saifelsheikh300/erpnext-15/releases/download/installer-latest/install-bench-ubuntu.sh` لازم يطلع `200`.
 
 ### ١٥) أي أمر فيه /home/saif أو id -u saif بيفشل عند إبراهيم
 **البيئات:** التلات بيئات
@@ -569,7 +569,7 @@ Found left-over process 1234 (redis-server) in control group while starting unit
 **الحل** — أمر واحد في كونسول الأوبونتو بيصلّح الاتنين مع بعض، من غير إعادة تثبيت:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/fix-services.sh | bash
 ```
 
 الأمر بيكتب الخدمات من الأول: `erpnext-redis` (وحدة مستقلة بتشغّل redis على `11000` و`13000` من `config/redis_queue.conf` و`config/redis_cache.conf`، ونوعها `Type=forking` فمش بتموت مع إعادة تشغيل الموقع)، وبعدها `erpnext` بـ`bench serve --port 8000` من غير `--host`، وبعدها `erpnext-worker` و`erpnext-scheduler` — والترتيب مضمون بـ`After=` و`Wants=` (redis الأول، ثم الموقع، ثم الـworker والـscheduler). بيمسح الأول أي Drop-In قديم (`/etc/systemd/system/erpnext.service.d`)، وبعدها بيطبع حالة كل خدمة، ولو حاجة واقفة بيوريك آخر ٢٠ سطر لوج منها. مش بيعيد تثبيت ومش بيلمس الداتابيز، وينفع تشغله أكتر من مرة.

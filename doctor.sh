@@ -503,7 +503,7 @@ check_bind() {
     record "البايند على 8000" ok
     return 0
   fi
-  record "البايند على 8000" fail "بيسمع على 127.0.0.1 بس — شغّل: curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash  (بيكتب الخدمات بسطر bench serve --port 8000 من غير --host)"
+  record "البايند على 8000" fail "بيسمع على 127.0.0.1 بس — شغّل: curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/fix-services.sh | bash  (بيكتب الخدمات بسطر bench serve --port 8000 من غير --host)"
   return 1
 }
 

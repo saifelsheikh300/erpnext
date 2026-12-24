@@ -558,7 +558,7 @@ cd ~/frappe/frappe-bench && bench --site site1.local list-apps
 
 افتح اللينك ده في كروم (وإنت داخل بحسابك على GitHub):
 
-<https://github.com/saifelsheikh300/erpnext/archive/refs/heads/main.zip>
+<https://github.com/saifelsheikh300/erpnext-15/archive/refs/heads/main.zip>
 
 **تأكد:** ملف `erpnext-main.zip` في `Downloads`.
 

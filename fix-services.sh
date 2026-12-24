@@ -2,7 +2,7 @@
 # fix-services.sh — يصلّح خدمات ERPNext على جهاز متثبت بالنسخة القديمة.
 #
 # الاستخدام (من غير تحميل ولا قراءة من الترمينال):
-#   curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/fix-services.sh | bash
 #
 # بيعمل إيه:
 #   - بيكتب الوحدات الأربعة: erpnext-redis (redis 11000 و13000) → erpnext (bench serve) → erpnext-worker وerpnext-scheduler.

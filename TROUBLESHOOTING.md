@@ -39,7 +39,7 @@ bench --site site1.local clear-cache
 **الحل:** الخدمة تشتغل `bench serve` مباشرة مش `bench start`. أمر واحد:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/fix-services.sh | bash
 ```
 
 **أمر التحقق:** `systemctl is-active erpnext` يطلع `active`، و`systemctl show erpnext -p ExecStart` ميبقاش فيه `bench start`.
@@ -60,7 +60,7 @@ erpnext.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
 **الحل:**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/fix-services.sh | bash
 ```
 
 **أمر التحقق:** `systemctl show erpnext -p ExecStart | grep -c -- '--host'` لازم يطلع `0`.
@@ -81,7 +81,7 @@ Found left-over process 1234 (redis-server) in control group while starting unit
 **الحل:** redis في وحدة مستقلة `erpnext-redis` (`Type=forking`، بتشغّل `config/redis_queue.conf` و`config/redis_cache.conf`)، والموقع بيعتمد عليها بـ`Wants=` و`After=`. أمر واحد:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/fix-services.sh | bash
 ```
 
 **أمر التحقق:** `redis-cli -p 11000 ping` و`redis-cli -p 13000 ping` لازم يطلعوا `PONG`، و`systemctl is-active erpnext-redis` يطلع `active`.
@@ -97,7 +97,7 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-se
 
 ```bash
 sudo rm -rf /etc/systemd/system/erpnext.service.d
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/fix-services.sh | bash
 ```
 
 **أمر التحقق:** `ls /etc/systemd/system/erpnext.service.d` يطلع `No such file or directory`.
@@ -113,7 +113,7 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-se
 
 ```bash
 sudo journalctl -u erpnext -n 30 --no-pager
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/fix-services.sh | bash
 ```
 
 **أمر التحقق:** `systemctl is-active erpnext-redis erpnext erpnext-worker erpnext-scheduler` لازم يطلع أربع `active`، و`curl -I http://localhost:8000` يرجّع `200`.
@@ -180,7 +180,7 @@ Set-Content : Access to the path '...\Start Menu\Programs\Startup\ERPNext.vbs' i
 **الحل:** استخدم لينك الـRelease للمثبت:
 
 ```text
-https://github.com/saifelsheikh300/erpnext/releases/download/installer-latest/install-bench-ubuntu.sh
+https://github.com/saifelsheikh300/erpnext-15/releases/download/installer-latest/install-bench-ubuntu.sh
 ```
 
 أو الأحسن: `curl -fsSL <اللينك> | bash` جوه أوبونتو، ومش محتاج تنزيل من المتصفح أصلًا.
@@ -247,7 +247,7 @@ rm -f ~/erpnext-passwords.txt
 **الحل:**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-services.sh | bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/fix-services.sh | bash
 ```
 
 **أمر التحقق:** `ss -ltn | grep 8000` لازم يوريك `0.0.0.0:8000` أو `*:8000`، مش `127.0.0.1:8000`.
@@ -264,7 +264,7 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/fix-se
 ```bash
 mkdir -p ~/backups && ls -l ~/backups
 cd ~/frappe/frappe-bench && bench new-site site1.local
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/restore-backup.sh | bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/restore-backup.sh | bash
 ```
 
 **أمر التحقق:** السكربت بيطبع في الآخر عدد الأصناف والعملاء. التفاصيل في [restore.md](restore.md).

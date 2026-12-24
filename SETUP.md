@@ -523,7 +523,7 @@ frappe/bench  →  الموقع (site)  →  erpnext  →  hrms  →  easyorders
 
 ```bash
 cd ~
-git clone https://github.com/saifelsheikh300/erpnext.git
+git clone https://github.com/saifelsheikh300/erpnext-15.git
 cd erpnext
 DB_ROOT_PASSWORD='كلمة-سر-قوية' ADMIN_PASSWORD='كلمة-سر-الإدمن' bash install-bench-ubuntu.sh
 ```
@@ -547,7 +547,7 @@ DB_ROOT_PASSWORD='كلمة-سر-قوية' ADMIN_PASSWORD='كلمة-سر-الإد
 
 ```bash
 cd ~
-git clone https://github.com/saifelsheikh300/erpnext.git
+git clone https://github.com/saifelsheikh300/erpnext-15.git
 cd erpnext
 DB_ROOT_PASSWORD='كلمة-سر-قوية' ADMIN_PASSWORD='كلمة-سر-الإدمن' bash install-bench-macos.sh
 ```
@@ -586,7 +586,7 @@ wsl --install -d Ubuntu-24.04
 ```bash
 sudo apt-get update -y
 cd ~
-git clone https://github.com/saifelsheikh300/erpnext.git
+git clone https://github.com/saifelsheikh300/erpnext-15.git
 cd erpnext
 DB_ROOT_PASSWORD='كلمة-سر-قوية' ADMIN_PASSWORD='كلمة-سر-الإدمن' bash install-bench-ubuntu.sh
 ```

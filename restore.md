@@ -33,7 +33,7 @@ cp /media/sf_*/20261223_114930-site1_local-database.sql.gz ~/backups/
 **خطوة ٣:** شغّل السطر ده:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/restore-backup.sh | bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/restore-backup.sh | bash
 ```
 
 **خطوة ٤:** افتح `http://localhost:8000` واعمل refresh بـ`Ctrl+Shift+R`.
@@ -87,6 +87,6 @@ wget -O ~/backups/backup.sql.gz "<لينك التحميل>"
 
 لو معاك ملف الداتابيز بس، السكربت هيشتغل عادي بس المرفقات مش هترجع.
 
-**اتجرب فعلًا:** على أوبونتو ٢٤ في CI (GitHub Actions): سايت حقيقي، ٥ أصناف، نسخة احتياطية، سايت فاضي، استرجاع بالسكربت ده، والأصناف الخمسة رجعت. [شوف الـrun](https://github.com/saifelsheikh300/erpnext/actions/runs/51423144850).
+**اتجرب فعلًا:** على أوبونتو ٢٤ في CI (GitHub Actions): سايت حقيقي، ٥ أصناف، نسخة احتياطية، سايت فاضي، استرجاع بالسكربت ده، والأصناف الخمسة رجعت. [شوف الـrun](https://github.com/saifelsheikh300/erpnext-15/actions/runs/51423144850).
 
 **عايز دوسة واحدة من ويندوز؟** فيه ملف جاهز: [restore-click/README.md](restore-click/README.md).
