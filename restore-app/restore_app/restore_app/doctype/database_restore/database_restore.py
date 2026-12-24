@@ -295,11 +295,17 @@ def run_restore(docname):
             doc.status = status
         if reason is not None:
             doc.reason = reason[:500]
+        elif status == "نجح":
+            # المحاولة اللي عدّت ما ينفعش تفضل شايلة سبب فشل قديم
+            doc.reason = ""
         if status in ("نجح", "فشل", "الملف غير صالح"):
             doc.finished_on = now_datetime()
         _persist(doc)
 
     doc.db_set("status", "جاري", update_modified=False)
+    # كل محاولة بتبدأ من صفحة نضيفة: سبب فشل قديم ما يفضلش معلّق
+    doc.db_set("reason", "", update_modified=False)
+    doc.reason = ""
     doc.db_set("started_on", now_datetime(), update_modified=False)
     frappe.db.commit()
 
