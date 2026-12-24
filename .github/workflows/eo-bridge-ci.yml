@@ -255,6 +255,18 @@ jobs:
               frappe.db.commit()
               return frappe.get_doc("EO Webhook Event", event_name)
 
+          def event_report(event):
+              """Full state of an event, for failure output."""
+              return (
+                  f"state={event.state} reason={event.quarantine_reason} "
+                  f"error={(event.error or '')[-1200:]}"
+              )
+
+          def link_for(order_id):
+              """Look an order link up without raising, so a failure shows the event error."""
+              name = frappe.db.get_value("EO Order Link", {"eo_order_id": order_id}, "name")
+              return frappe.get_doc("EO Order Link", name) if name else None
+
           def order_payload(order_id, phone="01000000000"):
               return {
                   "id": order_id,
@@ -363,9 +375,13 @@ jobs:
               event = last_event()
               check("8a event stored for ep-valid", event is not None and event.eo_order_id == "ep-valid", f"{event}")
               event = process(event.name)
-              check("8b event processed", event.state == "processed", f"{event.state} {event.quarantine_reason}")
+              check("8b event processed", event.state == "processed", event_report(event))
 
-              link = frappe.get_doc("EO Order Link", {"eo_order_id": "ep-valid"})
+              link = link_for("ep-valid")
+              check("8b2 order link exists", link is not None, event_report(event))
+              if link is None:
+                  print("EVENT REPORT:", event_report(event))
+                  raise SystemExit(1)
               so = frappe.get_doc("Sales Order", link.sales_order)
               check("8c Sales Order is DRAFT", so.docstatus == 0, f"docstatus={so.docstatus}")
               check("8d po_no = eo id", so.po_no == "ep-valid", so.po_no)
@@ -420,7 +436,11 @@ jobs:
               event = process(last_event().name)
               check("10b paid event processed", event.state == "processed", f"{event.state} {event.quarantine_reason}")
 
-              link = frappe.get_doc("EO Order Link", {"eo_order_id": "ep-status"})
+              link = link_for("ep-status")
+              check("10b2 order link exists", link is not None, event_report(event))
+              if link is None:
+                  print("EVENT REPORT:", event_report(event))
+                  raise SystemExit(1)
               check("10c status recorded", link.status == "paid", link.status)
               check(
                   "10d review reason invoice_pending",
@@ -712,7 +732,7 @@ jobs:
           PY
           echo "wrote eo_tests.py"
 
-      - name: Seed master data (Warehouse Type وغيرها)
+      - name: Seed master data (Warehouse Type / UOM / Item Group)
         working-directory: frappe-bench
         run: |
           mkdir -p "$GITHUB_WORKSPACE/logs" "$SITE/logs"
