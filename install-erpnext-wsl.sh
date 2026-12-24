@@ -8073,21 +8073,21 @@ STAGE="14-B/$TOTAL  setup state and top bar"
 say "14-B/$TOTAL  setup state and top bar"
 cd "$BENCH_DIR"
 enforce_setup_state() {
-  # set_default / set_single_value عبر `bench execute` بترجع من غير commit،
-  # والتغيير بيترمي مع خروج العملية — عشان كده بنكتب القيم ونعمل commit في نفس العملية.
-  SETUP_SITE="$SITE" env/bin/python - <<'PYSETUP' || return 1
-import os, frappe
-frappe.init(site=os.environ["SETUP_SITE"], sites_path="sites")
-frappe.connect()
-frappe.set_user("Administrator")
+  # `bench execute` بينفّذ العملية ويخرج من غير commit فالتغيير بيترمي،
+  # وfrappe.init اليدوي بيفشل في الـlogger. الحل: بنكتب سكربت ونشغّله عبر
+  # `bench console` اللي بيعمل init/connect صح، وبنعمل commit جوه نفس العملية.
+  cat > /tmp/erpnext-setup-state.py <<'PYSETUP'
+import frappe
 frappe.db.set_default("desktop:home_page", "workspace")
 frappe.db.set_single_value("System Settings", "setup_complete", 1)
-for row in frappe.get_all("Installed Application", fields=["name"]):
-    frappe.db.set_value("Installed Application", row["name"], "is_setup_complete", 1, update_modified=False)
+for _a in frappe.get_all("Installed Application", pluck="name"):
+    frappe.db.set_value("Installed Application", _a, "is_setup_complete", 1, update_modified=False)
 frappe.db.commit()
-print("home_page=", frappe.db.get_default("desktop:home_page"))
-print("setup_complete=", frappe.db.get_single_value("System Settings", "setup_complete"))
+print("SETUP_STATE home_page=" + str(frappe.db.get_default("desktop:home_page")))
+print("SETUP_STATE setup_complete=" + str(frappe.db.get_single_value("System Settings", "setup_complete")))
 PYSETUP
+  printf 'exec(open("/tmp/erpnext-setup-state.py").read())\n' | bench --site "$SITE" console 2>&1 | grep -E "SETUP_STATE|Error|Traceback" | head -6
+  return 0
 }
 read_setup_state() {
   HP="$(SETUP_SITE="$SITE" env/bin/python - <<'PYSETUP' 2>/dev/null | tr -d '[:space:]'
