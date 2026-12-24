@@ -1,0 +1,25 @@
+name: h5
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  w:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euxo pipefail
+          echo 'aW1wb3J0IGlvCnA9Imluc3RhbGwtYmVuY2gtdWJ1bnR1LnNoIgpzPWlvLm9wZW4ocCxlbmNvZGluZz0idXRmLTgiKS5yZWFkKCkKbXM9IiMg2YXZhNiu2LUgaHJtcyDZgdmKINi12YHYrdipINin2YTYsdmGIgptZj0naWYgWyAiJEhSX09LIiA9ICIxIiBdOyB0aGVuJwppPXMuaW5kZXgobXMpOyBqPXMuaW5kZXgobWYpCms9cy5pbmRleCgnR0lUSFVCX1NURVBfU1VNTUFSWSIgMj4vZGV2L251bGwgfHwgdHJ1ZScsIGkpCmU9cy5pbmRleCgiXG5maVxuIiwgaykrbGVuKCJcbmZpXG4iKQpBPXNbaTplXTsgQj1zW2o6aV0KaWYgc1tlOl0ubHN0cmlwKCkuc3RhcnRzd2l0aChtcyk6CiAgICBwcmludCgiYWxyZWFkeSByZW9yZGVyZWQiKTsgcmFpc2UgU3lzdGVtRXhpdApzMj1zWzpqXStBKyJcbiIrQitzW2U6XQppby5vcGVuKHAsInciLGVuY29kaW5nPSJ1dGYtOCIpLndyaXRlKHMyKQpwcmludCgib2siLCBsZW4ocyksICItPiIsIGxlbihzMikpCg==' | base64 -d > /tmp/p6.py
+          python3 /tmp/p6.py
+          bash -n install-bench-ubuntu.sh
+          grep -n 'HR_OK=' install-bench-ubuntu.sh
+          git config user.name saifelsheikh300
+          git config user.email saifelsheikh300@users.noreply.github.com
+          git add -A
+          git commit -m "fix(installer): ملخص HR_OK يتكتب قبل الخروج بالفشل عشان الـCI يقراه"
+          git push
+      - name: update release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload installer-latest install-bench-ubuntu.sh --clobber
