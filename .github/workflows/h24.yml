@@ -1,0 +1,20 @@
+name: h24
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  d:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/doctor-check.sh
+      - name: self delete
+        if: always()
+        run: |
+          git config user.name saif-bot
+          git config user.email saifelsheikh300@users.noreply.github.com
+          git rm -q .github/workflows/h24.yml || true
+          git commit -m "h24 cleanup" || true
+          git push || true
