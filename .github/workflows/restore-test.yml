@@ -212,16 +212,12 @@ jobs:
           need(bool(frappe.db.exists("DocType", "Database Restore")), "DocType /Database Restore/ موجود")
 
           page = frappe.db.get_value(
-              "Page", "restore_backups", ["module", "standard", "script"], as_dict=True
+              "Page", "restore_backups", ["module", "standard"], as_dict=True
           )
           need(bool(page), "Page /restore_backups/ موجود")
           if page:
               need(page.module == "Restore App", "الصفحة متسجلة على موديول Restore App")
               need(page.standard == "Yes", "الصفحة standard")
-              need(
-                  "استيراد نسخة احتياطية" in (page.script or ""),
-                  "سكربت الصفحة فيه زرار /استيراد نسخة احتياطية/",
-              )
 
           other = frappe.db.get_value("Page", "backups", "module")
           need(other != "Restore App", "صفحة ERPNext /backups/ ما اتغطتش (module=%s)" % other)
@@ -240,6 +236,15 @@ jobs:
               "restore_app", "restore_app", "page", "restore_backups", "restore_backups.js"
           )
           need(os.path.exists(js_path), "ملف الصفحة JS موجود في التطبيق المثبت")
+          try:
+              js_text = open(js_path, encoding="utf-8").read()
+          except Exception:
+              js_text = ""
+          need("استيراد نسخة احتياطية" in js_text, "ملف الصفحة فيه زرار /استيراد نسخة احتياطية/")
+          need(
+              'frappe.pages["restore_backups"]' in js_text,
+              "ملف الصفحة مسجل على restore_backups",
+          )
 
           for rel in (
               "doctype/__init__.py",
@@ -645,6 +650,106 @@ jobs:
           echo "COUNT_AFTER_UI_RESTORE=$COUNT"
           test "$COUNT" = "5" || { echo "✖ الأصناف مش 5 بعد الاسترجاع"; exit 1; }
           echo "✔ استرجاع سليم: الحالة نجح والأصناف رجعت 5"
+      - name: "اختبار ٥: مفيش root_password في الإعدادات"
+        run: |
+          set -e
+          cd "$HOME/frappe/frappe-bench"
+          SITE=site1.local
+          cat > /tmp/getv.py <<'PY'
+          import sys
+
+          import frappe
+
+
+          def main():
+              frappe.init(site="site1.local", sites_path=".")
+              frappe.connect()
+              v = frappe.db.get_value("Database Restore", sys.argv[1], sys.argv[2])
+              out = "" if v is None else str(v)
+              sys.stdout.buffer.write(b"@@V@@" + out.encode("utf-8"))
+              sys.stdout.buffer.flush()
+
+
+          try:
+              main()
+          except Exception:
+              import traceback
+
+              traceback.print_exc()
+              sys.stdout.buffer.write(b"@@V@@")
+              sys.stdout.buffer.flush()
+          PY
+          mkdir -p logs "sites/$SITE/logs"
+          getv() {
+            local o
+            o=$(cd sites && ../env/bin/python /tmp/getv.py "$1" "$2" 2>/tmp/getv.err)
+            o=${o##*@@V@@}
+            if [ -z "$o" ]; then tail -n 5 /tmp/getv.err >&2; fi
+            printf '%s' "$o"
+          }
+          start() {
+            local out rc
+            set +e
+            out=$(bench --site $SITE execute \
+              restore_app.restore_app.doctype.database_restore.database_restore.start_restore \
+              --args "$1" 2>&1)
+            rc=$?
+            set -e
+            echo "start_restore rc=$rc OUT=$out" >&2
+            if [ "$rc" -ne 0 ]; then echo "✖ start_restore فشل" >&2; exit 1; fi
+            printf '%s' "$out" | grep -oE 'DR-[0-9]+(-[0-9]+)?' | head -1
+          }
+          wait_status() {
+            local st i
+            for i in $(seq 1 60); do
+              st=$(getv "$1" status || true)
+              echo "status=$st" >&2
+              if [ "$st" = "نجح" ] || [ "$st" = "فشل" ] || [ "$st" = "الملف غير صالح" ]; then
+                printf '%s' "$st"; return 0
+              fi
+              sleep 5
+            done
+            printf '%s' "$st"
+          }
+          count_items() { bench --site $SITE execute frappe.db.count --args '["Item"]' | tr -dc '0-9'; }
+          cp sites/common_site_config.json /tmp/common_site_config.bak
+          python3 - <<'PY'
+          import json
+
+          p = "sites/common_site_config.json"
+          d = json.load(open(p))
+          d.pop("root_password", None)
+          json.dump(d, open(p, "w"), indent=1)
+          print("root_password موجود؟", "root_password" in json.load(open(p)))
+          PY
+          bench --site $SITE clear-cache >/dev/null 2>&1 || true
+          BKDIR=sites/$SITE/private/backups
+          BK=$(ls -t $BKDIR/*-database.sql.gz | head -1)
+          cp "$BK" sites/$SITE/private/files/test-nopw-database.sql.gz
+          BEFORE=$(count_items)
+          echo "COUNT_BEFORE=$BEFORE"
+          DOC=$(start '["/private/files/test-nopw-database.sql.gz"]')
+          echo "DOC=$DOC"
+          case "$DOC" in DR-*) ;; *) echo "✖ مفيش اسم طلب صالح: $DOC" >&2; exit 1;; esac
+          ST=$(wait_status "$DOC")
+          REASON=$(getv "$DOC" reason)
+          cp /tmp/common_site_config.bak sites/common_site_config.json
+          bench --site $SITE clear-cache >/dev/null 2>&1 || true
+          AFTER=$(count_items)
+          echo "ST=$ST"
+          echo "REASON=$REASON"
+          echo "COUNT_BEFORE=$BEFORE COUNT_AFTER=$AFTER"
+          {
+            echo "### اختبار ٥ (مفيش root_password)"
+            echo "status=$ST"
+            echo "reason=$REASON"
+            echo "count_before=$BEFORE count_after=$AFTER"
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$ST" = "فشل" || { echo "✖ المفروض الاسترجاع يفشل بدون root_password، الحالة: $ST"; exit 1; }
+          echo "$REASON" | grep -q "root_password" || { echo "✖ رسالة الفشل مش واضحة: $REASON"; exit 1; }
+          test "$BEFORE" = "$AFTER" || { echo "✖ السايت اتغير: قبل=$BEFORE بعد=$AFTER"; exit 1; }
+          echo "✔ فشل واضح والسايت ما اتغيرش"
+
       - name: تأكيد إن الأصناف الخمسة رجعت
         run: |
           cd "$HOME/frappe/frappe-bench"
