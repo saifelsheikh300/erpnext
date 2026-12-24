@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# reset-erpnext.sh — يمسح كل حاجة المثبت عملها على الجهاز (خدمات، قواعد بيانات، bench، مصادر، إعداد WSL).
+# آمن: بيطبع اللي هيتحذف الأول، وبيطلب تأكيد، وبيشتغل على مسارات محددة بس. idempotent.
+set -uo pipefail
+
+YES=0
+for a in "$@"; do
+  case "$a" in
+    -y|--yes) YES=1 ;;
+    -h|--help) echo "الاستخدام: bash reset-erpnext.sh [--yes]"; exit 0 ;;
+  esac
+done
+
+H="${HOME:?HOME مش معروف — مش هعمل حاجة}"
+BENCH_DIR="$H/frappe/frappe-bench"
+SRC_DIR="$H/src"
+PROFILE="$H/.profile"
+MARK_BEGIN="# >>> erpnext autostart >>>"
+MARK_END="# <<< erpnext autostart <<<"
+UNITS="erpnext erpnext-redis erpnext-worker erpnext-scheduler"
+WSLCONF=/etc/wsl.conf
+
+say()  { printf '\n==> %s\n' "$*"; }
+ok()   { printf '  \u2714 %s\n' "$*"; }
+warn() { printf '  \u26a0 %s\n' "$*"; }
+info() { printf '  \u2139 %s\n' "$*"; }
+
+mysql_root() { # يمرّر أي args لـ mysql كـ root بأول طريقة تشتغل
+  if sudo -n mysql -e 'SELECT 1' >/dev/null 2>&1; then sudo -n mysql "$@"; return $?; fi
+  if mysql -uroot -e 'SELECT 1' >/dev/null 2>&1; then mysql -uroot "$@"; return $?; fi
+  local p=""
+  p="$(grep -m1 -iE 'db[ _-]?(root[ _-]?)?pass' "$H/erpnext-passwords.txt" 2>/dev/null | sed 's/.*[:=][[:space:]]*//' | tr -d '\r')"
+  if [ -n "${p:-}" ] && mysql -uroot -p"$p" -e 'SELECT 1' >/dev/null 2>&1; then mysql -uroot -p"$p" "$@"; return $?; fi
+  return 1
+}
+
+list_dbs() {
+  mysql_root -N -B -e "SELECT schema_name FROM information_schema.schemata WHERE schema_name LIKE '\\_%' OR schema_name IN ('site1.local','site1_local','site1')" 2>/dev/null || true
+}
+
+# ---------------------------------------------------------------- الملخص
+say "ده اللي هيتحذف"
+found=0
+for u in $UNITS; do
+  if systemctl list-unit-files 2>/dev/null | grep -q "^$u\.service"; then echo "  - خدمة systemd: $u"; found=1; fi
+done
+for f in /etc/systemd/system/erpnext*.service; do
+  [ -e "$f" ] && { echo "  - ملف وحدة: $f"; found=1; }
+done
+[ -d "$BENCH_DIR" ] && { echo "  - مجلد bench: $BENCH_DIR"; found=1; }
+for d in "$SRC_DIR/frappe" "$SRC_DIR/erpnext" "$SRC_DIR/erpnext-main"; do
+  [ -d "$d" ] && { echo "  - مصادر: $d"; found=1; }
+done
+[ -f "$H/doctor.sh" ] && { echo "  - الاختصار: $H/doctor.sh"; found=1; }
+grep -qs "$MARK_BEGIN" "$PROFILE" 2>/dev/null && { echo "  - بلوك التشغيل التلقائي في $PROFILE"; found=1; }
+if command -v mysql >/dev/null 2>&1; then
+  DBS="$(list_dbs)"
+  if [ -n "$DBS" ]; then echo "  - قواعد بيانات:"; printf '%s\n' "$DBS" | sed 's/^/      /'; found=1; fi
+fi
+if command -v redis-cli >/dev/null 2>&1; then
+  for p in 11000 13000; do
+    [ "$(redis-cli -p $p ping 2>/dev/null || true)" = "PONG" ] && { echo "  - redis على المنفذ $p (هيتوقف)"; found=1; }
+  done
+fi
+if [ "$found" = 0 ]; then info "مفيش حاجة نمسحها — الجهاز نضيف خلاص."; exit 0; fi
+
+if [ "$YES" != 1 ]; then
+  printf '\nمتأكد؟ اكتب yes للمتابعة: '
+  ans=""; read -r ans || ans=""
+  case "$ans" in yes|YES|Yes|y|Y) ;; *) echo "اتلغى — مفيش حاجة اتغيرت."; exit 0 ;; esac
+fi
+
+# ---------------------------------------------------------------- 1) الخدمات
+say "1) خدمات systemd"
+for u in $UNITS; do
+  if systemctl list-unit-files 2>/dev/null | grep -q "^$u\.service"; then
+    sudo -n systemctl stop "$u" >/dev/null 2>&1 || true
+    sudo -n systemctl disable "$u" >/dev/null 2>&1 || true
+    ok "اتوقفت واتعطّلت: $u"
+  fi
+done
+for f in /etc/systemd/system/erpnext*.service; do
+  [ -e "$f" ] || continue
+  if sudo -n rm -f "$f" 2>/dev/null; then ok "اتشال: $f"; else warn "مقدرتش أشيل $f (محتاج sudo)"; fi
+done
+sudo -n systemctl daemon-reload >/dev/null 2>&1 || true
+sudo -n systemctl reset-failed >/dev/null 2>&1 || true
+
+# ---------------------------------------------------------------- 2) قواعد البيانات
+say "2) قواعد البيانات المعلقة"
+if ! command -v mysql >/dev/null 2>&1; then
+  info "mysql مش موجود — مفيش قواعد نمسحها."
+else
+  DBS="$(list_dbs)"
+  if [ -z "$DBS" ]; then
+    info "مفيش قواعد بيانات معلقة."
+  else
+    printf '%s\n' "$DBS" | sed 's/^/    هيمسح: /'
+    for db in $DBS; do
+      case "$db" in information_schema|mysql|performance_schema|sys) continue ;; esac
+      if mysql_root -e "DROP DATABASE IF EXISTS \`$db\`" >/dev/null 2>&1; then ok "اتمسحت: $db"; else warn "مقدرتش أمسح $db"; fi
+    done
+  fi
+fi
+
+# ---------------------------------------------------------------- 3) redis
+say "3) redis بتاع bench"
+if command -v redis-cli >/dev/null 2>&1; then
+  for p in 11000 13000; do
+    if [ "$(redis-cli -p $p ping 2>/dev/null || true)" = "PONG" ]; then
+      redis-cli -p $p shutdown nosave >/dev/null 2>&1 || true
+      ok "اتوقف redis على $p"
+    fi
+  done
+fi
+if command -v pkill >/dev/null 2>&1; then
+  if pkill -f "frappe-bench.*redis" >/dev/null 2>&1; then ok "اتوقفت أي عمليات redis تابعة للـbench"; else info "مفيش عمليات redis تابعة للـbench."; fi
+fi
+
+# ---------------------------------------------------------------- 4) الملفات
+say "4) المجلدات والملفات"
+if [ -d "$BENCH_DIR" ]; then
+  rm -rf "$BENCH_DIR" && ok "اتشال: $BENCH_DIR" || warn "مقدرتش أشيل $BENCH_DIR"
+else
+  info "مفيش مجلد bench."
+fi
+[ -d "$H/frappe" ] && rmdir "$H/frappe" 2>/dev/null && ok "اتشال المجلد الفاضي: $H/frappe"
+for d in "$SRC_DIR/frappe" "$SRC_DIR/erpnext" "$SRC_DIR/erpnext-main"; do
+  if [ -d "$d" ]; then rm -rf "$d" && ok "اتشال: $d"; else info "مفيش: $d"; fi
+done
+for d in "$SRC_DIR"/erpnext-customizations.*; do
+  [ -d "$d" ] && { rm -rf "$d" && ok "اتشال مؤقت: $d"; }
+done
+[ -d "$SRC_DIR" ] && rmdir "$SRC_DIR" 2>/dev/null && ok "اتشال المجلد الفاضي: $SRC_DIR"
+[ -f "$H/doctor.sh" ] && { rm -f "$H/doctor.sh" && ok "اتشال: $H/doctor.sh"; }
+
+# ---------------------------------------------------------------- 5) .profile و WSL
+say "5) إعداد التشغيل التلقائي و WSL"
+if grep -qs "$MARK_BEGIN" "$PROFILE" 2>/dev/null; then
+  cp "$PROFILE" "$PROFILE.bak.$(date +%Y%m%d_%H%M%S)" 2>/dev/null || true
+  awk -v b="$MARK_BEGIN" -v e="$MARK_END" '
+    index($0,b){skip=1; next}
+    index($0,e){skip=0; next}
+    !skip{print}
+  ' "$PROFILE" > "$PROFILE.tmp.$$" && mv "$PROFILE.tmp.$$" "$PROFILE" && ok "اتشال بلوك التشغيل التلقائي من $PROFILE (فيه نسخة .bak)"
+else
+  info "مفيش بلوك تشغيل تلقائي في $PROFILE."
+fi
+if [ -f "$WSLCONF" ] && grep -qs '^[[:space:]]*systemd[[:space:]]*=[[:space:]]*true' "$WSLCONF"; then
+  if sudo -n cp "$WSLCONF" "$WSLCONF.bak.$(date +%Y%m%d_%H%M%S)" 2>/dev/null \
+     && sudo -n sed -i '/^[[:space:]]*systemd[[:space:]]*=[[:space:]]*true/d' "$WSLCONF" 2>/dev/null; then
+    ok "اتشال systemd=true من $WSLCONF (فيه نسخة .bak)"
+    warn "من PowerShell مرة واحدة: wsl --shutdown"
+  else
+    warn "مقدرتش أعدّل $WSLCONF (محتاج sudo)"
+  fi
+else
+  info "مفيش systemd=true في $WSLCONF."
+fi
+
+echo
+say "خلصنا"
+echo "  اتمسح. شغّل المثبت من الأول."
+echo "  ملاحظة: ملف الباسوردات $H/erpnext-passwords.txt لسه موجود — امسحه لو مش عايزه."

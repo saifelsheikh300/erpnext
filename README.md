@@ -140,3 +140,17 @@ curl -I http://localhost:8000
 ولو المشكلة في النسخ الاحتياطي أو الرجوع لنسخة: [restore.md](restore.md).
 
 - التشغيل التلقائي بعد الريستارت: [windows.md](windows.md#التشغيل-التلقائي-بعد-ريستارت-الجهاز)
+
+<!-- reset-erpnext -->
+## إعادة ضبط كاملة (مسح كل حاجة)
+
+لو عايز تبدأ من الأول وتمسح كل اللي المثبت عمله — خدمات systemd، قواعد البيانات المعلقة، مجلد bench، المصادر، وإعداد التشغيل التلقائي:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext/main/reset-erpnext.sh -o /tmp/reset.sh && bash /tmp/reset.sh
+```
+
+- بيطبع كل اللي هيتحذف الأول، وبيسألك تأكيد (`yes`) قبل ما يمسح.
+- للتنفيذ بدون سؤال: `bash /tmp/reset.sh --yes`.
+- آمن: مسارات محددة بس (مفيش globs واسعة)، ولو مفيش حاجة يمسحها بيقول «مفيش حاجة» ويكمل.
+- بياخد نسخة `.bak` من `~/.profile` و `/etc/wsl.conf` قبل أي تعديل.
