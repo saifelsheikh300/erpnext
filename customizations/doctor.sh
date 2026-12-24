@@ -354,7 +354,7 @@ check_deps() {
 # ---------------------------------------------------------------- 4) التطبيقات
 check_apps() {
   say "4) التطبيقات"
-  local expected="erpnext eo_bridge accounting_extras shipping_custody eta_compliance"
+  local expected="erpnext eo_bridge accounting_extras shipping_custody eta_compliance restore_app eo_theme plex_theme"
   local have missing="" a
 
   if ! command -v bench >/dev/null 2>&1 || [ -z "$SITE" ] || [ -z "$BENCH_DIR" ]; then

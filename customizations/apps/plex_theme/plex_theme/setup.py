@@ -71,6 +71,10 @@ INTEGRATION_CARDS = [
         ("إعدادات الفاتورة الإلكترونية", "ETA Settings", "DocType", 0),
         ("سجل الإرسال للمصلحة", "ETA Submission Log", "DocType", 0),
     ]),
+    ("النسخ الاحتياطية", [
+        ("تحميل نسخة احتياطية", "restore_backups", "Page", 0),
+        ("رفع نسخة احتياطية", "Database Restore", "DocType", 0),
+    ]),
     # التوثيق: دليل النسخ الاحتياطي والاسترجاع (مصدره docs/BACKUP-RESTORE.md)
     ("التوثيق", [
         ("النسخ الاحتياطي والاسترجاع", "Backup Guide", "DocType", 0),
@@ -213,6 +217,10 @@ def integrations_workspace():
     if frappe.db.exists("Workspace", "EasyOrders"):
         frappe.db.set_value("Workspace", "EasyOrders", {"is_hidden": 1, "public": 0}, update_modified=False)
         out["hidden"] = ["EasyOrders"]
+    # الـWorkspace المستقل «النسخ الاحتياطية» بيتخفي: مكانه بقى جوه أدوات (Integrations).
+    if frappe.db.exists("Workspace", "النسخ الاحتياطية"):
+        frappe.db.set_value("Workspace", "النسخ الاحتياطية", {"is_hidden": 1, "public": 0}, update_modified=False)
+        out.setdefault("hidden", []).append("النسخ الاحتياطية")
     if not frappe.db.exists("Workspace", "Integrations"):
         out["error"] = "مفيش Workspace اسمه Integrations"
         return out
