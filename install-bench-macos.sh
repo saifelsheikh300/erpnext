@@ -72,6 +72,7 @@ cd "$BENCH_DIR"
 step "9/13 إنشاء الموقع ($SITE)"
 if [ ! -d "sites/$SITE" ]; then
   bench new-site "$SITE" --db-root-password "$DB_ROOT_PASSWORD" --admin-password "$ADMIN_PASSWORD"
+bench set-config -g root_password "$DB_ROOT_PASSWORD"
 fi
 
 step "10/13 ERPNext (الأساسي)"
@@ -96,20 +97,23 @@ else
   echo "hrms already installed on $SITE"
 fi
 
-step "12/13 easyorders_bridge (ربط متجر EasyOrders)"
-if [ ! -d apps/easyorders_bridge ]; then
-  cp -r "$HERE/customizations/apps/easyorders_bridge" apps/easyorders_bridge
-  rm -rf apps/easyorders_bridge/.git
+step "12/13 eo_bridge (ربط إيزي أوردرز)"
+if [ ! -d apps/eo_bridge ]; then
+  cp -r "$HERE/eo_bridge" apps/eo_bridge
+  rm -rf apps/eo_bridge/.git
 else
-  echo "apps/easyorders_bridge already there - refreshing its files"
-  cp -r "$HERE/customizations/apps/easyorders_bridge/." apps/easyorders_bridge/
+  echo "apps/eo_bridge already there - refreshing its files"
+  cp -r "$HERE/eo_bridge/." apps/eo_bridge/
 fi
-uv pip install -e apps/easyorders_bridge --python env/bin/python
-grep -qx easyorders_bridge sites/apps.txt 2>/dev/null || echo easyorders_bridge >> sites/apps.txt
-if ! bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx easyorders_bridge; then
-  bench --site "$SITE" install-app easyorders_bridge
+uv pip install -e apps/eo_bridge --python env/bin/python
+grep -qx eo_bridge sites/apps.txt 2>/dev/null || echo eo_bridge >> sites/apps.txt
+if ! bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx eo_bridge; then
+  bench --site "$SITE" install-app eo_bridge
 else
-  echo "easyorders_bridge already installed on $SITE"
+  echo "eo_bridge already installed on $SITE"
+fi
+if bench --site "$SITE" list-apps | cut -d' ' -f1 | grep -qx easyorders_bridge; then
+  echo "تنبيه: easyorders_bridge القديم مركّب — الأفضل: bench --site $SITE uninstall-app easyorders_bridge --yes"
 fi
 
 step "13/13 migrate + build + تحقق"
@@ -121,8 +125,8 @@ echo
 echo "--- التطبيقات على $SITE:"
 bench --site "$SITE" list-apps
 echo
-echo "--- دوك تايبس easyorders_bridge:"
-bench --site "$SITE" execute easyorders_bridge.api.check_install
+echo "--- فحص eo_bridge:"
+bench --site "$SITE" execute frappe.db.exists --args '["DocType", "EO Order Link"]'
 
 cat <<'MSG'
 
