@@ -1,60 +1,35 @@
 import json
+import os
 
 import frappe
 
+FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "restore_app", "fixtures", "workspace.json")
+LABEL = "النسخ الاحتياطية"
+
 
 def after_install():
-    make_workspace()
+    load_workspace()
 
 
 def after_migrate():
-    """المواقع المثبتة قبل إعادة التسمية: بدّل لينك الصفحة من backups لـrestore_backups."""
-    fix_workspace_links()
+    load_workspace()
 
 
-def fix_workspace_links():
-    name = "النسخ الاحتياطية"
-    if not frappe.db.exists("Workspace", name):
-        return
-    ws = frappe.get_doc("Workspace", name)
-    content = ws.content or ""
-    if '"link_to": "backups"' not in content:
-        return
-    ws.content = content.replace('"link_to": "backups"', '"link_to": "restore_backups"')
+def load_workspace():
+    data = json.load(open(FIXTURE, encoding="utf-8"))
+    if frappe.db.exists("Workspace", LABEL):
+        ws = frappe.get_doc("Workspace", LABEL)
+    else:
+        ws = frappe.new_doc("Workspace")
+        ws.update({"label": LABEL, "title": LABEL, "module": "Restore App", "public": 1,
+                   "is_hidden": 0, "icon": "backup", "parent_page": "Tools", "sequence": 9})
+    ws.content = json.dumps(data["content"], ensure_ascii=False)
+    ws.set("links", [])
+    for row in data["links"]:
+        ws.append("links", row)
+    ws.set("shortcuts", [])
+    for row in data.get("shortcuts") or []:
+        ws.append("shortcuts", row)
     ws.save(ignore_permissions=True)
     frappe.db.commit()
-
-
-def make_workspace():
-    """يعمل صفحة Workspace اسمها «النسخ الاحتياطية» تحت Tools."""
-    name = "النسخ الاحتياطية"
-    if frappe.db.exists("Workspace", name):
-        return
-    content = json.dumps([
-        {"id": "hdr1", "type": "header", "data": {"text": "<span class=\"h4\">النسخ الاحتياطية</span>", "col": 12}},
-        {"id": "card1", "type": "card", "data": {"card_name": "استيراد نسخة احتياطية",
-                                                 "col": 4,
-                                                 "links": [{"type": "Link", "link_type": "DocType",
-                                                            "link_to": "Database Restore",
-                                                            "label": "Database Restore"}]}},
-        {"id": "sp1", "type": "spacer", "data": {"col": 12}},
-        {"id": "card2", "type": "card", "data": {"card_name": "الصفحة",
-                                                 "col": 4,
-                                                 "links": [{"type": "Link", "link_type": "Page",
-                                                            "link_to": "restore_backups",
-                                                            "label": "النسخ الاحتياطية"}]}},
-    ], ensure_ascii=False)
-    ws = frappe.get_doc({
-        "doctype": "Workspace",
-        "label": name,
-        "title": name,
-        "module": "Restore App",
-        "public": 1,
-        "is_hidden": 0,
-        "parent_page": "Tools",
-        "icon": "backup",
-        "content": content,
-        "sequence": 9,
-    })
-    ws.insert(ignore_permissions=True)
-    frappe.db.commit()
+    return ws.name
