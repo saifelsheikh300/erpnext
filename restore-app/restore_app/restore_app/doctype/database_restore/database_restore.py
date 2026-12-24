@@ -206,10 +206,31 @@ def _reconnect():
         return False
 
 
+NO_ROOT_PASSWORD_MSG = (
+    "مفيش root_password في common_site_config.json — الاسترجاع محتاج باسورد الداتابيز"
+)
+
+
+class RootPasswordMissing(Exception):
+    """الاسترجاع محتاج باسورد root ومش موجود في الإعدادات."""
+
+
+def _looks_like_password_prompt(out):
+    text = (out or "").lower()
+    return "root password" in text or "password:" in text
+
+
 def _restore(bench, bench_path, base_args, root_pw):
-    """بيجرّب تمرير باسورد root، ولو bench مش عارف الفلاج بيجرّب الاسم التاني."""
+    """بيجرّب تمرير باسورد root، ولو مش موجود بيجرّب من غير باسورد (unix_socket).
+
+    لو bench وقف يسأل على الباسورد، بنرمي استثناء برسالة واضحة بدل ما نسيب
+    العملية تعلّق أو تفشل بسبب غامض.
+    """
     if not root_pw:
-        return _run([bench] + base_args, bench_path, check=False)
+        code, out = _run([bench] + base_args, bench_path, check=False)
+        if code != 0 and _looks_like_password_prompt(out):
+            raise RootPasswordMissing(NO_ROOT_PASSWORD_MSG)
+        return code, out
     code, out = _run(
         [bench] + base_args + ["--mariadb-root-password", root_pw], bench_path, check=False
     )
@@ -313,7 +334,14 @@ def run_restore(docname):
         if priv_file:
             args += ["--with-private-files", priv_file]
         log.append("$ " + " ".join([bench] + args))
-        code, out = _restore(bench, bench_path, args, root_pw)
+        if not root_pw:
+            log.append("تنبيه: " + NO_ROOT_PASSWORD_MSG + " — بجرّب من غير باسورد.")
+        try:
+            code, out = _restore(bench, bench_path, args, root_pw)
+        except RootPasswordMissing:
+            add(NO_ROOT_PASSWORD_MSG)
+            save("فشل", reason=NO_ROOT_PASSWORD_MSG)
+            return
         add(out)
         _reconnect()
 
