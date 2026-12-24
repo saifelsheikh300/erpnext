@@ -16,47 +16,53 @@ jobs:
 
       - name: فتح نفق عام + بيانات الدخول
         run: |
-          set -uo pipefail
-          cd "$HOME/frappe/frappe-bench"
-          PASS="Demo$(openssl rand -hex 5)!"
-          if ! timeout 150 bench --site site1.local set-admin-password "$PASS" </dev/null >/dev/null 2>&1; then
-            ( cd sites && timeout 180 ../env/bin/python -c "import frappe; frappe.init(site='site1.local', sites_path='.'); frappe.connect(); frappe.utils.password.update_password('Administrator', '$PASS'); frappe.db.commit()" ) >/dev/null 2>&1 || echo "WARN: تعيين باسورد Administrator فشل"
+          set +e
+          set -x
+          BENCH=""
+          for d in "$HOME/frappe/frappe-bench" "$HOME/frappe-bench"; do
+            [ -d "$d/sites" ] && BENCH="$d" && break
+          done
+          if [ -z "$BENCH" ]; then
+            echo "BENCH_NOT_FOUND"
+            ls -la "$HOME" || true
+            ls -la "$HOME/frappe" 2>/dev/null || true
+            exit 1
           fi
-          curl -fsSL -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
-          chmod +x /tmp/cloudflared
-          nohup /tmp/cloudflared tunnel --url http://localhost:8000 --no-autoupdate > /tmp/cf.log 2>&1 &
-          echo $! > /tmp/cf.pid
+          cd "$BENCH"
+          echo "BENCH=$BENCH"
+          PASS="Demo$(openssl rand -hex 5)!"
+          timeout 150 bench --site site1.local set-admin-password "$PASS" </dev/null >/dev/null 2>&1
+          RC=$?
+          if [ "$RC" != "0" ]; then
+            ( cd sites && timeout 180 ../env/bin/python -c "import frappe; frappe.init(site='site1.local', sites_path='.'); frappe.connect(); frappe.utils.password.update_password('Administrator', '$PASS'); frappe.db.commit()" ) >/dev/null 2>&1 || echo "WARN_PASS_FAILED"
+          fi
+          curl -fSL --retry 3 --max-time 180 -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 || echo "WARN_CF_DOWNLOAD"
+          if [ -s /tmp/cloudflared ]; then
+            chmod +x /tmp/cloudflared
+            nohup /tmp/cloudflared tunnel --url http://localhost:8000 --no-autoupdate > /tmp/cf.log 2>&1 &
+            echo $! > /tmp/cf.pid
+          fi
           URL=""
-          for i in $(seq 1 60); do
-            URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/cf.log | head -1)
+          for i in $(seq 1 45); do
+            URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/cf.log 2>/dev/null | head -1)
             [ -n "$URL" ] && break
             sleep 2
           done
           if [ -z "$URL" ]; then
-            echo "cloudflared فشل — بجرّب bore كبديل"
+            echo "cloudflared مطلعش لينك — بجرّب bore"
             npx -y bore-cli tunnel 8000 --to bore.pub > /tmp/bore.log 2>&1 &
             echo $! > /tmp/cf.pid
             for i in $(seq 1 45); do
-              P=$(grep -oE 'bore\.pub:[0-9]+' /tmp/bore.log | head -1)
+              P=$(grep -oE 'bore\.pub:[0-9]+' /tmp/bore.log 2>/dev/null | head -1)
               [ -n "$P" ] && URL="http://$P" && break
               sleep 2
             done
           fi
-          if [ -z "$URL" ]; then
-            echo "TUNNEL=FAILED"
-            tail -n 30 /tmp/cf.log
-            exit 1
-          fi
-          HOST=$(echo "$URL" | sed -e 's#^https\?://##')
-          ln -sfn "$PWD/sites/site1.local" "sites/$HOST"
-          sudo systemctl restart erpnext || true
-          sleep 6
-          echo "URL=$URL" >> "$GITHUB_ENV"
-          echo "HOST=$HOST" >> "$GITHUB_ENV"
           {
             echo "## سايت التصوير المؤقت"
             echo '```'
-            echo "URL:        $URL"
+            echo "BENCH:      $BENCH"
+            echo "URL:        ${URL:-FAILED}"
             echo "USER:       Administrator"
             echo "PASS:       $PASS"
             echo "SITE:       site1.local"
@@ -64,21 +70,35 @@ jobs:
             echo "ENDS_CAIRO: $(TZ=Africa/Cairo date -d '+120 minutes' '+%Y-%m-%d %H:%M')"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          for i in $(seq 1 24); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' -L "$URL" || true)
+          if [ -z "$URL" ]; then
+            echo "TUNNEL=FAILED"
+            tail -n 40 /tmp/cf.log 2>/dev/null || true
+            tail -n 20 /tmp/bore.log 2>/dev/null || true
+            exit 1
+          fi
+          HOST=$(echo "$URL" | sed -e 's#^https\?://##')
+          ln -sfn "$BENCH/sites/site1.local" "$BENCH/sites/$HOST" || true
+          sudo systemctl restart erpnext >/dev/null 2>&1 || true
+          sleep 8
+          echo "URL=$URL" >> "$GITHUB_ENV"
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -L "$URL")
             echo "probe $i -> $code"
             [ "$code" = "200" ] && break
-            sleep 5
+            sleep 6
           done
+          echo "FINAL_CODE=$code" >> "$GITHUB_STEP_SUMMARY"
+
       - name: keep-alive ساعتين
         run: |
+          set +e
           END=$((SECONDS+7200))
           while [ $SECONDS -lt $END ]; do
             sleep 60
-            code=$(curl -s -o /dev/null -w '%{http_code}' -L "$URL" || true)
+            code=$(curl -s -o /dev/null -w '%{http_code}' -L "$URL")
             echo "$(date -u +%H:%M) $code"
             if [ "$code" != "200" ]; then
-              if ! kill -0 "$(cat /tmp/cf.pid)" 2>/dev/null; then
+              if ! kill -0 "$(cat /tmp/cf.pid 2>/dev/null)" 2>/dev/null; then
                 echo "النفق وقع — بحاول أشغله تاني"
                 nohup /tmp/cloudflared tunnel --url http://localhost:8000 --no-autoupdate > /tmp/cf2.log 2>&1 &
                 echo $! > /tmp/cf.pid
@@ -86,11 +106,11 @@ jobs:
                 NEW=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/cf2.log | head -1)
                 if [ -n "$NEW" ]; then
                   NH=$(echo "$NEW" | sed -e 's#^https\?://##')
-                  ln -sfn "$PWD/sites/site1.local" "$HOME/frappe/frappe-bench/sites/$NH" 2>/dev/null || true
+                  ln -sfn "$HOME/frappe/frappe-bench/sites/site1.local" "$HOME/frappe/frappe-bench/sites/$NH" 2>/dev/null
                   echo "URL=$NEW" >> "$GITHUB_ENV"
                   { echo "## لينك جديد بعد إعادة تشغيل النفق"; echo '```'; echo "URL: $NEW"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
                 fi
               fi
             fi
           done
-          echo "انتهت مدة السايت المؤقت — الـrunner هيتمسح وكل حاجة بتختفي" >> "$GITHUB_STEP_SUMMARY"
+          echo "انتهت مدة السايت المؤقت — الـrunner هيتمسح" >> "$GITHUB_STEP_SUMMARY"
