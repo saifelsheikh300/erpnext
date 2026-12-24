@@ -333,3 +333,49 @@ cd ~/frappe/frappe-bench && bench version
 **عايز لينك الموبايل؟** السكريبت بيجهّز Tailscale Funnel في آخر خطوة؛ شوف قسم [الوصول من بره (WSL)](#الوصول-من-بره-wsl) فوق. لو فشل بسبب الإنترنت أو إعداد Tailscale، بيطبع تحذير وبيسيب ERPNext المحلي شغال.
 
 **جهازك ماك؟** مش مدعوم حاليًا. `install-bench-macos.sh` قديم وفيه hrms و`git clone`، ومحدش جربه.
+
+## التشغيل التلقائي بعد ريستارت الجهاز
+
+المثبت بيفعّل الخدمات (`erpnext`, `erpnext-redis`, `erpnext-worker`, `erpnext-scheduler`)
+وبيكتب `systemd=true` في `/etc/wsl.conf`، فالموقع بيقوم لوحده مع WSL.
+لو جهازك متثبت قبل التحديث ده، شغّل مرة واحدة:
+
+```bash
+bash enable-autostart.sh
+```
+
+آمن لو اتشغّل أكتر من مرة، وبيحدد مسار bench لوحده (أو `BENCH_DIR=/path bash enable-autostart.sh`).
+بعد أول مرة اعمل `wsl --shutdown` من PowerShell مرة واحدة عشان systemd يشتغل.
+
+### أتأكد إنه شغال؟
+
+```powershell
+wsl -d <اسم-التوزيعة> -- curl -s -o /dev/null -w "%{http_code}" http://localhost:8000
+```
+
+المتوقع `200`، أو افتح http://localhost:8000 في المتصفح.
+
+### أشغّله بإيدي لو ما قامش
+
+من PowerShell:
+
+```powershell
+wsl -d <اسم-التوزيعة> -u root -- systemctl start mariadb erpnext-redis erpnext erpnext-worker erpnext-scheduler
+```
+
+من جوه أوبونتو (WSL):
+
+```bash
+cd ~/frappe/frappe-bench && bench start
+```
+
+اللوج: `~/frappe/frappe-bench/logs/bench-start.log` — وللخدمة: `journalctl -u erpnext -n 40 --no-pager`.
+
+### أشيل التشغيل التلقائي
+
+```bash
+sudo systemctl disable erpnext erpnext-worker erpnext-scheduler erpnext-redis
+```
+
+ولو كنت مستخدم البديل في `~/.profile`: امسح البلوك المحصور بين
+`# >>> erpnext autostart >>>` و `# <<< erpnext autostart <<<`.
