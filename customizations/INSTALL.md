@@ -14,8 +14,8 @@
 | `customizations/apps/plex_theme/` | تطبيق Frappe صغير، وظيفته الخط العربي |
 | `customizations/item-codes/` | السكربتات اللي بتولّد كود الصنف (سيرفر + كلاينت) |
 | `customizations/translations/` | الترجمة العربية وتسميات كروت المخزون |
-| `customizations/apps/easyorders_bridge/` | تطبيق ربط متجر EasyOrders (اختياري — قسم 6 في SETUP.md) |
-| `customizations/install_easyorders_bridge.sh` | سكربت تركيب تطبيق EasyOrders على الموقع |
+| `eo_bridge/` | تطبيق ربط متجر EasyOrders (اختياري — قسم 6 في SETUP.md) |
+| `customizations/install_eo_bridge.sh` | سكربت تركيب تطبيق EasyOrders على الموقع |
 | `customizations/apps/shipping_custody/` | تطبيق شركات الشحن وعهدة المناديب (اختياري — قسم 10 في SETUP.md) |
 | `customizations/install_shipping_custody.sh` | سكربت تركيب تطبيق الشحن والعهد على الموقع |
 | `customizations/apps/eta_compliance/` | تطبيق الفاتورة الإلكترونية المصرية (اختياري — قسم 9 في SETUP.md) |
@@ -220,10 +220,10 @@ bench --site site1.local execute plex_theme.permissions.run --kwargs '{"dry_run"
 
 ## خطوة 9 — (اختياري) ربط EasyOrders
 
-لو عندك متجر EasyOrders وعايز طلباته تتحول مستندات في ERPNext، فيه تطبيق تاني في الريبو اسمه `easyorders_bridge`:
+لو عندك متجر EasyOrders وعايز طلباته تتحول مستندات في ERPNext، فيه تطبيق تاني في الريبو اسمه `eo_bridge`:
 
 ```bash
-bash ~/erpnext/customizations/install_easyorders_bridge.sh site1.local ~/frappe/frappe-bench
+bash ~/erpnext/customizations/install_eo_bridge.sh site1.local ~/frappe/frappe-bench
 ```
 
 الشرح الكامل — المفاتيح، الـ webhook، وإزاي تجربه بـ curl وتوقيع — في [SETUP.md](../SETUP.md) قسم **6) ربط EasyOrders**.
@@ -380,7 +380,7 @@ bash update-apps.sh --installer ~/install-bench-ubuntu.sh
 |---|---|---|
 | المحاسبة | ERPNext + accounting_extras | المحاسبة العادية، وكمان بطاقتين: «الشيكات» و«توزيع الأرباح» |
 | الشحن والعهد | shipping_custody | الشحنات، تسويات الشحن، عهدة المناديب، والتقارير |
-| التكاملات | easyorders_bridge + eta_compliance | إيزي أوردرز (الإعدادات، الأوردرات، ربط الأصناف، سجل المزامنة) والفاتورة الإلكترونية (الإعدادات، سجل الإرسال) |
+| التكاملات | eo_bridge + eta_compliance | إيزي أوردرز (الإعدادات، الأوردرات، ربط الأصناف، سجل المزامنة) والفاتورة الإلكترونية (الإعدادات، سجل الإرسال) |
 | الموارد البشرية | hrms | الموظفين والحضور والإجازات — بيظهر لما hrms يكون متثبت |
 | الرواتب | hrms | مسير الرواتب والسلالم والبدلات |
 

@@ -337,22 +337,22 @@ docker compose -f docker-compose.yml up -d
 
 القسم ده بيوصّل متجر EasyOrders بـ ERPNext: الطلب الجديد بيتحول **Sales Order** أو **Sales Invoice** (حسب الإعداد)، الدفع عند الاستلام بيتحول **Payment Entry**، والمخزون بيتدفع لـ EasyOrders بعد كل حركة.
 
-الكود كله في `customizations/apps/easyorders_bridge/`. **مفيش أي مفتاح أو سر جوه الملفات** — المفاتيح كلها في شاشة الإعدادات على السيرفر، وبتتخزن مشفّرة.
+الكود كله في `eo_bridge/`. **مفيش أي مفتاح أو سر جوه الملفات** — المفاتيح كلها في شاشة الإعدادات على السيرفر، وبتتخزن مشفّرة.
 
 ### 6.1 تركيب التطبيق
 
 لو بتركب النظام بـ `install-bench-ubuntu.sh`، التطبيق ده بيتركب معاه أوتوماتيك في الخطوة 12 — شوف القسم 7. ولو عندك النظام شغال بالفعل وعايز تضيف التطبيق لوحده، أمر واحد من جوه الريبو:
 
 ```bash
-bash customizations/install_easyorders_bridge.sh site1.local
+bash customizations/install_eo_bridge.sh site1.local
 ```
 
 السكربت بيعمل أربع حاجات، وكل واحدة بتقول شكل النجاح:
 
 | الخطوة | إيه اللي بيحصل | شكل النجاح |
 |---|---|---|
-| 1 | بينسخ التطبيق في `apps/easyorders_bridge` ويثبّته في بيئة الـ bench | `Successfully installed easyorders_bridge` |
-| 2 | `bench install-app easyorders_bridge` (بيعمل migrate ويكوّن الجداول) | `Installing easyorders_bridge...` |
+| 1 | بينسخ التطبيق في `apps/eo_bridge` ويثبّته في بيئة الـ bench | `Successfully installed eo_bridge` |
+| 2 | `bench install-app eo_bridge` (بيعمل migrate ويكوّن الجداول) | `Installing eo_bridge...` |
 | 3 | `bench build` + `clear-cache` | `Done building assets` |
 | 4 | يتأكد إن الـ scheduler شغال (عليه دفع المخزون الدوري) | `Scheduler is enabled` |
 
@@ -360,11 +360,11 @@ bash customizations/install_easyorders_bridge.sh site1.local
 
 ```bash
 cd ~/frappe/frappe-bench
-cp -r /path/to/erpnext/customizations/apps/easyorders_bridge apps/easyorders_bridge
-uv pip install -e apps/easyorders_bridge --python env/bin/python
-echo easyorders_bridge >> sites/apps.txt
-bench --site site1.local install-app easyorders_bridge
-bench build --app easyorders_bridge
+cp -r /path/to/erpnext/eo_bridge apps/eo_bridge
+uv pip install -e apps/eo_bridge --python env/bin/python
+echo eo_bridge >> sites/apps.txt
+bench --site site1.local install-app eo_bridge
+bench build --app eo_bridge
 bench --site site1.local clear-cache
 bench --site site1.local enable-scheduler
 ```
@@ -385,10 +385,10 @@ bench --site site1.local enable-scheduler
 3. سجّل Redirect URL في التطبيق. على سيرفر حقيقي:
 
 ```
-https://erp.example.com/api/method/easyorders_bridge.api.oauth_callback
+https://erp.example.com/api/method/eo_bridge.api.oauth_callback
 ```
 
-وانت بتطوّر على جهازك مسموح `http://localhost:8000/api/method/easyorders_bridge.api.oauth_callback`.
+وانت بتطوّر على جهازك مسموح `http://localhost:8000/api/method/eo_bridge.api.oauth_callback`.
 
 4. افتح `/app/easyorders-settings` في ERPNext وحط:
    - **Client ID** و **Client Secret**
@@ -424,7 +424,7 @@ https://erp.example.com/api/method/easyorders_bridge.api.oauth_callback
 بعد ما تحفظ وفيه «مفعّل»، الحقل **Webhook URL** بيظهر في الإعدادات بالشكل ده:
 
 ```
-https://erp.example.com/api/method/easyorders_bridge.api.webhook
+https://erp.example.com/api/method/eo_bridge.api.webhook
 ```
 
 حطه في بوابة EasyOrders في إعدادات الـ webhooks، ومعاه الـ topics دي:
@@ -447,7 +447,7 @@ BODY='{"event_id":"test-1","topic":"orders/updated","store_id":"store-test","res
 TS=$(date +%s)
 SECRET='<client secret>'
 SIG=$(python3 -c "import hmac,hashlib,sys;print(hmac.new(sys.argv[1].encode(), sys.argv[2].encode()+b'.'+sys.argv[3].encode(), hashlib.sha256).hexdigest())" "$SECRET" "$TS" "$BODY")
-curl -i -X POST "http://localhost:8000/api/method/easyorders_bridge.api.webhook" \
+curl -i -X POST "http://localhost:8000/api/method/eo_bridge.api.webhook" \
   -H "Content-Type: application/json" \
   -H "X-EO-Topic: orders/updated" \
   -H "X-EO-Event-Id: test-1" \
@@ -471,7 +471,7 @@ curl -i -X POST "http://localhost:8000/api/method/easyorders_bridge.api.webhook"
 وعشان تجرب على طلب حقيقي من غير ما تستنى webhook:
 
 ```bash
-bench --site site1.local execute easyorders_bridge.api.sync_order --kwargs '{"easyorders_order_id": "7d2e4b91-3c5a-4f80-b6e1-a9c0d8f27354"}'
+bench --site site1.local execute eo_bridge.api.sync_order --kwargs '{"easyorders_order_id": "7d2e4b91-3c5a-4f80-b6e1-a9c0d8f27354"}'
 ```
 
 ### 6.7 لو حاجة مشيت غلط
@@ -503,7 +503,7 @@ bench --site site1.local execute easyorders_bridge.api.sync_order --kwargs '{"ea
 الترتيب واحد في التلاتة، وكل خطوة بعد اللي قبلها:
 
 ```
-frappe/bench  →  الموقع (site)  →  erpnext  →  hrms  →  easyorders_bridge  →  migrate  →  build
+frappe/bench  →  الموقع (site)  →  erpnext  →  hrms  →  eo_bridge  →  migrate  →  build
 ```
 
 ### 7.0 أنا على إيه؟ → أروح على أي قسم
@@ -513,7 +513,7 @@ frappe/bench  →  الموقع (site)  →  erpnext  →  hrms  →  easyorders
 | **لينكس** (Ubuntu / Debian) | 7.1 | `DB_ROOT_PASSWORD=... ADMIN_PASSWORD=... bash install-bench-ubuntu.sh` | 15–25 دقيقة |
 | **ماك** (Intel أو Apple silicon) | 7.2 | `DB_ROOT_PASSWORD=... ADMIN_PASSWORD=... bash install-bench-macos.sh` | 20–35 دقيقة |
 | **ويندوز** 10/11 | 7.3 — WSL2 + أوبونتو، وبعدها أمر لينكس نفسه | `wsl --install -d Ubuntu-24.04` ثم أمر لينكس جوه أوبونتو | 25–40 دقيقة |
-| مش عايز أثبّت حاجة على الجهاز | 5 (Docker) | `docker compose up -d` | 5 دقايق — بس من غير hrms وeasyorders_bridge |
+| مش عايز أثبّت حاجة على الجهاز | 5 (Docker) | `docker compose up -d` | 5 دقايق — بس من غير hrms وeo_bridge |
 
 **نفس السكربت بيشتغل على ماك؟** لأ. `install-bench-ubuntu.sh` بيستخدم `apt-get` و`systemctl`، ودي مش موجودة على ماك. عشان كده فيه `install-bench-macos.sh` بنفس الـ ١٣ خطوة ونفس الترتيب، بس بأوامر Homebrew (`brew install`، `brew services start mariadb`). من أول `bench init` وطالع الأوامر هي هي بالحرف.
 
@@ -536,7 +536,7 @@ DB_ROOT_PASSWORD='كلمة-سر-قوية' ADMIN_PASSWORD='كلمة-سر-الإد
 | 9 | إنشاء الموقع `site1.local` (تقدر تغيّره بـ `SITE=اسم-تاني`) |
 | 10 | **erpnext** — `bench get-app --branch version-15 https://github.com/frappe/erpnext` ثم `install-app` |
 | 11 | **hrms** — `bench get-app --branch version-15 https://github.com/frappe/hrms` ثم `install-app` |
-| 12 | **easyorders_bridge** — بيتنسخ من الريبو نفسه (مفيش تحميل من برّه) ثم `install-app` |
+| 12 | **eo_bridge** — بيتنسخ من الريبو نفسه (مفيش تحميل من برّه) ثم `install-app` |
 | 13 | `migrate` ثم `build` ثم `clear-cache`، وبعدها بيطبع التطبيقات المركّبة والدوك تايبس |
 
 **لو عندك ERPNext مركّب بالفعل:** شغّل نفس الأمر زي ما هو. كل خطوة بتتأكد الأول: لو التطبيق موجود في `apps/` مش هتنزّله تاني، ولو مركّب على الموقع مش هتثبته تاني، والآخر بيعمل `migrate` وخلاص.
@@ -621,13 +621,13 @@ bench --site site1.local list-apps
 frappe
 erpnext
 hrms
-easyorders_bridge
+eo_bridge
 ```
 
 وبعدين تأكيد الدوك تايبس:
 
 ```bash
-bench --site site1.local execute easyorders_bridge.api.check_install
+bench --site site1.local execute eo_bridge.api.check_install
 ```
 
 شكل النجاح: `installed_apps` فيها الأربعة، و`doctypes` فيها:

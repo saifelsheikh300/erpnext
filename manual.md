@@ -21,7 +21,7 @@
 | ٨ | bench init | 10 لـ20 دقيقة |
 | ٩ | إنشاء الموقع | 5 دقايق |
 | ١٠ | تركيب erpnext | 10 دقايق |
-| ١١ | تركيب easyorders_bridge | 5 دقايق |
+| ١١ | تركيب eo_bridge | 5 دقايق |
 | ١٢ | migrate و build | 10 دقايق |
 | ١٣ | التشغيل التلقائي وأول دخول | 5 دقايق |
 | ١٤ | الوصول من بره عبر Tailscale Funnel | 20 دقيقة |
@@ -550,9 +550,9 @@ cd ~/frappe/frappe-bench && bench --site site1.local list-apps
 
 ---
 
-### المرحلة ١١: ركّب easyorders_bridge
+### المرحلة ١١: ركّب eo_bridge
 
-التطبيق بتاعنا موجود جوه نفس الريبو ده، تحت `customizations/apps/easyorders_bridge`. بننزّل الريبو كـZIP من المتصفح، بنفكّه، وبنحط مجلد التطبيق جوه `apps/`. مفيش `git clone` ومفيش توكن.
+التطبيق بتاعنا موجود جوه نفس الريبو ده، تحت `eo_bridge`. بننزّل الريبو كـZIP من المتصفح، بنفكّه، وبنحط مجلد التطبيق جوه `apps/`. مفيش `git clone` ومفيش توكن.
 
 #### خطوة ٤٣: نزّل ريبو التطبيق
 
@@ -573,15 +573,15 @@ python3 -m zipfile -e "/mnt/c/Users/kanare/Downloads/erpnext-main.zip" ~/src
 #### خطوة ٤٥: انسخ التطبيق جوه الـ bench
 
 ```bash
-cp -r ~/src/erpnext-main/customizations/apps/easyorders_bridge ~/frappe/frappe-bench/apps/
+cp -r ~/src/erpnext-main/eo_bridge ~/frappe/frappe-bench/apps/
 ```
 
-**تأكد:** `ls ~/frappe/frappe-bench/apps` فيه `easyorders_bridge`.
+**تأكد:** `ls ~/frappe/frappe-bench/apps` فيه `eo_bridge`.
 
 #### خطوة ٤٦: ثبّت مكاتب التطبيق
 
 ```bash
-cd ~/frappe/frappe-bench && uv pip install -e apps/easyorders_bridge --python env/bin/python
+cd ~/frappe/frappe-bench && uv pip install -e apps/eo_bridge --python env/bin/python
 ```
 
 **تأكد:** آخر سطر فيه `Installed` أو `Successfully installed easyorders-bridge`.
@@ -589,23 +589,23 @@ cd ~/frappe/frappe-bench && uv pip install -e apps/easyorders_bridge --python en
 #### خطوة ٤٧: ضيف التطبيق لقائمة الـ bench
 
 ```bash
-echo easyorders_bridge >> ~/frappe/frappe-bench/sites/apps.txt
+echo eo_bridge >> ~/frappe/frappe-bench/sites/apps.txt
 ```
 
-**تأكد:** `cat ~/frappe/frappe-bench/sites/apps.txt` فيه سطر `easyorders_bridge`.
+**تأكد:** `cat ~/frappe/frappe-bench/sites/apps.txt` فيه سطر `eo_bridge`.
 
 #### خطوة ٤٨: ركّب التطبيق على الموقع
 
 ```bash
-cd ~/frappe/frappe-bench && bench --site site1.local install-app easyorders_bridge
+cd ~/frappe/frappe-bench && bench --site site1.local install-app eo_bridge
 ```
 
-**تأكد:** آخر سطر فيه `Success` أو `Installing easyorders_bridge`.
+**تأكد:** آخر سطر فيه `Success` أو `Installing eo_bridge`.
 
 #### خطوة ٤٩: فحص التطبيق
 
 ```bash
-cd ~/frappe/frappe-bench && bench --site site1.local execute easyorders_bridge.api.check_install
+cd ~/frappe/frappe-bench && bench --site site1.local execute eo_bridge.api.check_install
 ```
 
 **تأكد:** بيرجع بيانات فيها أسماء التطبيقات والدوك تايبس: `EasyOrders Settings` و`EasyOrders Order` و`EasyOrders Item Map` و`EasyOrders Log`.
@@ -615,8 +615,8 @@ cd ~/frappe/frappe-bench && bench --site site1.local execute easyorders_bridge.a
 | المشكلة | السبب | الحل |
 | --- | --- | --- |
 | `No such file or directory` في خطوة ٤٥ | الـZIP فُكّ في مكان تاني | `ls ~/src` وشوف اسم المجلد بالظبط |
-| `error: package directory ... does not exist` | نسخت مجلد غلط | اتأكد إن جوه `apps/easyorders_bridge` فيه `pyproject.toml` |
-| `install-app` بيقول `App easyorders_bridge not found` | السطر مش في `apps.txt` | كرر خطوة ٤٧ |
+| `error: package directory ... does not exist` | نسخت مجلد غلط | اتأكد إن جوه `apps/eo_bridge` فيه `pyproject.toml` |
+| `install-app` بيقول `App eo_bridge not found` | السطر مش في `apps.txt` | كرر خطوة ٤٧ |
 | `check_install` بيرجع خطأ | التطبيق مركّب بس الدوك تايبس مش متعملة | `cd ~/frappe/frappe-bench && bench --site site1.local migrate` |
 
 ---
@@ -856,4 +856,4 @@ cd ~/frappe/frappe-bench && bench --site site1.local mariadb -e "SET SQL_SAFE_UP
 
 ---
 
-**إزاي تعرف إن التثبيت كله نجح:** صفحة الدخول بتفتح على `http://localhost:8000`، و`cd ~/frappe/frappe-bench && bench --site site1.local list-apps` بيرجع `frappe` و`erpnext` و`easyorders_bridge`.
+**إزاي تعرف إن التثبيت كله نجح:** صفحة الدخول بتفتح على `http://localhost:8000`، و`cd ~/frappe/frappe-bench && bench --site site1.local list-apps` بيرجع `frappe` و`erpnext` و`eo_bridge`.

@@ -37,7 +37,7 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/res
 
 ## اللي هينزل في الآخر
 
-ERPNext v15 شغال على `http://localhost:8000`، وتطبيق `easyorders_bridge` مركّب عليه، والموقع بيقوم لوحده كل ما تفتح الجهاز. النسخ الاحتياطي بيتظبط من جوه البرنامج (Backup Settings).
+ERPNext v15 شغال على `http://localhost:8000`، وتطبيق `eo_bridge` مركّب عليه، والموقع بيقوم لوحده كل ما تفتح الجهاز. النسخ الاحتياطي بيتظبط من جوه البرنامج (Backup Settings).
 
 **الطريق المعتاد:** أوبونتو الأول، وبعدها المثبّت بأمر واحد. ولو المثبّت فشل، الخطوات اليدوية كلها في [manual.md](manual.md)، وبتشتغل على ويندوز ولينكس.
 
@@ -56,7 +56,7 @@ ERPNext v15 شغال على `http://localhost:8000`، وتطبيق `easyorders_b
 | 8 | bench init | المحطة ٨ |
 | 9 | إنشاء الموقع | المحطة ٩ |
 | 10 | تركيب erpnext | المحطة ١٠ |
-| 11 | easyorders_bridge وأنيميشن القائمة | المحطة ١١ |
+| 11 | eo_bridge وأنيميشن القائمة | المحطة ١١ |
 | 12 | migrate و build | المحطة ١٢ |
 | 13 | خدمة systemd | المحطة ١٣ |
 | 14 | الوصول من بره (Tailscale Funnel) | المحطة ١٤ |
@@ -106,7 +106,7 @@ ERPNext v15 شغال على `http://localhost:8000`، وتطبيق `easyorders_b
 | `fix-services.sh` | يصلّح خدمات systemd و redis بأمر واحد، من غير إعادة تثبيت |
 | `restore-backup.sh` | يرجّع نسخة احتياطية بأمر واحد |
 | `doctor.sh` (جوه `customizations/`) | فحص وإصلاح ذاتي |
-| `customizations/` | كل تخصيصاتنا: `plex_theme` و`easyorders_bridge` وغيرها |
+| `customizations/` | كل تخصيصاتنا: `plex_theme` و`eo_bridge` وغيرها |
 | `integration-api.md` | دليل التكامل للمبرمج (بيظهر جوه النظام كمان) |
 | `docs/BACKUP-RESTORE.md` | النسخ الاحتياطي والاسترجاع بالتفصيل |
 | `api-smoke-test.sh` | اختبار سريع لواجهة ERPNext API على سايت شغال |
@@ -116,7 +116,7 @@ ERPNext v15 شغال على `http://localhost:8000`، وتطبيق `easyorders_b
 
 ## حالة التجربة
 
-اللي **اتجرب فعلًا** على جهاز ويندوز حقيقي (WSL2، أوبونتو 24.04): حزم أوبونتو، MariaDB و Redis و cron، node و yarn، uv و bench، تنزيل frappe و erpnext، `bench init`، `new-site`، `install-app erpnext`، `install-app easyorders_bridge`، `migrate` و`build`، وخدمة systemd قامت لوحدها.
+اللي **اتجرب فعلًا** على جهاز ويندوز حقيقي (WSL2، أوبونتو 24.04): حزم أوبونتو، MariaDB و Redis و cron، node و yarn، uv و bench، تنزيل frappe و erpnext، `bench init`، `new-site`، `install-app erpnext`، `install-app eo_bridge`، `migrate` و`build`، وخدمة systemd قامت لوحدها.
 
 اللي **مش متجرب**: أوامر ويندوز نفسها (`wsl --install`، `wsl --unregister`)، والماك (مش مدعوم). السكربتات اتجربت على بيئة فيها أوامر وهمية بدل apt و bench و MariaDB و systemd: الترتيب، والاستئناف، وملفات الخدمة، والملخص.
 

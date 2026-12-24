@@ -213,7 +213,7 @@ bash ~/install-erpnext-wsl.sh
 | 8 bench init | [المرحلة ٨](manual.md#المرحلة-٨-bench-init) |
 | 9 إنشاء الموقع | [المرحلة ٩](manual.md#المرحلة-٩-اعمل-الموقع) |
 | 10 erpnext | [المرحلة ١٠](manual.md#المرحلة-١٠-ركّب-erpnext) |
-| 11 easyorders_bridge والأنيميشن | [المرحلة ١١](manual.md#المرحلة-١١-ركّب-easyorders_bridge) |
+| 11 eo_bridge والأنيميشن | [المرحلة ١١](manual.md#المرحلة-١١-ركّب-eo_bridge) |
 | 12 migrate و build | [المرحلة ١٢](manual.md#المرحلة-١٢-migrate-و-build) |
 | 13 التشغيل التلقائي | [المرحلة ١٣](manual.md#المرحلة-١٣-التشغيل-التلقائي-وأول-دخول) |
 | 14 النسخ الاحتياطي المحلي | [المرحلة ١٤](manual.md#المرحلة-١٤-النسخ-الاحتياطي-المحلي) |

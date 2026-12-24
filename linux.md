@@ -256,4 +256,4 @@ curl -fsSL https://raw.githubusercontent.com/saifelsheikh300/erpnext-15/main/fix
 **الحل:** استخدم لينك الـRelease للمثبت، أو `curl … | bash` من غير تنزيل.
 **أمر التحقق:** `curl -sIL -o /dev/null -w '%{http_code}' <اللينك>` لازم يطلع `200`.
 
-**إزاي تعرف إن المحطة دي نجحت:** صفحة الدخول بتفتح على `http://localhost:8000`، و`cd ~/frappe/frappe-bench && bench --site site1.local list-apps` بيرجع `frappe` و`erpnext` و`easyorders_bridge`.
+**إزاي تعرف إن المحطة دي نجحت:** صفحة الدخول بتفتح على `http://localhost:8000`، و`cd ~/frappe/frappe-bench && bench --site site1.local list-apps` بيرجع `frappe` و`erpnext` و`eo_bridge`.
