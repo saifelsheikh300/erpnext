@@ -7508,14 +7508,6 @@ else
   warn "مقدرتش أضبط root_password في common_site_config؛ الاسترجاع هيفشل"
 fi
 
-# الاسترجاع من داخل ERPNext محتاج باسورد root في common_site_config،
-# وإلا bench restore هيقف يسأل عليه والاسترجاع هيفشل.
-if bench set-config -g root_password "$DBPASS" >/dev/null 2>&1; then
-  ok "root_password في common_site_config (محتاجه لاسترجاع النسخ)"
-else
-  warn "مقدرتش أضبط root_password في common_site_config؛ الاسترجاع هيفشل"
-fi
-
 # ------------------------------------------------------- 10) erpnext
 STAGE="10/$TOTAL  تركيب erpnext (زي المحطة 10 في README)"
 say "10/$TOTAL  erpnext"
