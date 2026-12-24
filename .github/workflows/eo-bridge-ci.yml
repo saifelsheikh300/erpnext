@@ -445,6 +445,12 @@ jobs:
                       as_dict=True,
                   ):
                       print("STORE ERROR:", row.get("method"), row.get("error"))
+              stored_key = last_event().event_key or ""
+              check(
+                  "9a2 status event stored with a stable event key",
+                  stored_key.startswith("status:ep-early:") and len(stored_key.split(":")[-1]) == 8,
+                  stored_key,
+              )
               early = last_event()
               early = process(early.name)
               check(
