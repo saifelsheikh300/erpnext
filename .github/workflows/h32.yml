@@ -1,0 +1,14 @@
+name: h32
+on:
+  push:
+    paths:
+      - '.github/workflows/h32.yml'
+permissions:
+  contents: write
+jobs:
+  d:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/doctor-check.sh
