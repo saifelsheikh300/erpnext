@@ -7726,6 +7726,17 @@ else
   warn "للتثبيت اليدوي: bench get-app --branch version-15 https://github.com/frappe/hrms && bench --site $SITE install-app hrms && bench --site $SITE migrate"
 fi
 
+# ملخص hrms في صفحة الرن (لو شغالين في GitHub Actions)
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  {
+    echo "## HR (hrms)"
+    echo '```'
+    echo "HR_OK=$HR_OK"
+    bench --site "$SITE" list-apps 2>/dev/null | grep -qx hrms && echo "hrms: installed" || echo "hrms: missing"
+    echo '```'
+  } >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+fi
+
 CUSTOMIZATIONS_SCRIPT="$SRC/$REPO_NAME-main/customizations/install_customizations.sh"
 if [ -f "$CUSTOMIZATIONS_SCRIPT" ]; then
   apps_txt_normalize

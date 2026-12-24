@@ -398,3 +398,21 @@ bench --site site1.local migrate
 ```
 
 الـ`migrate` بيرجّع مساحة «النسخ الاحتياطية» وصفوفها من الـfixture بتاع `restore_app`.
+
+## الموارد البشرية والرواتب (hrms) — إجباري
+
+المثبت **بيثبت hrms إجباريًا** (نسخة مثبتة: فرع `version-15`، commit `d3234063`)، وبيتأكد بعد التثبيت
+إن `Employee` و`Payroll Entry` و`Salary Slip` موجودين. لو الفحص لقى نقص، المثبت بيقول كده صريح في الآخر
+لكن **ERPNext بيفضل شغال**.
+
+لتثبيته على تثبيت موجود قبل التحديث ده:
+
+```bash
+cd ~/frappe/frappe-bench
+bench get-app --branch version-15 https://github.com/frappe/hrms
+bench --site site1.local install-app hrms
+bench --site site1.local migrate
+```
+
+ملاحظة: لو ظهر `No module named frappe.core.doctype.expense_claim_type`، ده سجل DocType قديم في داتابيز
+السايت (غالبًا من نسخة مسترجعة) مش عدم توافق نسخ.
