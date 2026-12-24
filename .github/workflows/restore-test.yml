@@ -183,9 +183,76 @@ jobs:
             env/bin/pip install -e apps/restore_app
           fi
           bench --site site1.local install-app restore_app
-          bench --site site1.local execute frappe.db.exists --args '["DocType", "Database Restore"]'
-          bench --site site1.local execute frappe.db.exists --args '["Workspace", "النسخ الاحتياطية"]'
-          bench --site site1.local execute frappe.db.exists --args '["Page", "backups"]'
+          bench --site site1.local migrate
+
+      - name: تحقق إن التطبيق مسجل فعلاً (Page + DocType + Module + الزرار)
+        run: |
+          set -e
+          cd "$HOME/frappe/frappe-bench"
+          mkdir -p "$HOME/frappe/frappe-bench/logs" "sites/site1.local/logs"
+          cat > /tmp/verify_app.py <<'PY'
+          import os
+          import sys
+
+          import frappe
+
+          frappe.init(site="site1.local", sites_path=".")
+          frappe.connect()
+
+          problems = []
+
+
+          def need(cond, label):
+              print(("PASS  " if cond else "FAIL  ") + label)
+              if not cond:
+                  problems.append(label)
+
+
+          need(bool(frappe.db.exists("Module Def", "Restore App")), "Module Def /Restore App/ موجود")
+          need(bool(frappe.db.exists("DocType", "Database Restore")), "DocType /Database Restore/ موجود")
+
+          page = frappe.db.get_value(
+              "Page", "restore_backups", ["module", "standard", "script"], as_dict=True
+          )
+          need(bool(page), "Page /restore_backups/ موجود")
+          if page:
+              need(page.module == "Restore App", "الصفحة متسجلة على موديول Restore App")
+              need(page.standard == "Yes", "الصفحة standard")
+              need(
+                  "استيراد نسخة احتياطية" in (page.script or ""),
+                  "سكربت الصفحة فيه زرار /استيراد نسخة احتياطية/",
+              )
+
+          other = frappe.db.get_value("Page", "backups", "module")
+          need(other != "Restore App", "صفحة ERPNext /backups/ ما اتغطتش (module=%s)" % other)
+
+          try:
+              import restore_app.restore_app.doctype.database_restore.database_restore  # noqa: F401
+              import restore_app.restore_app.page  # noqa: F401
+
+              imported = True
+          except Exception as exc:
+              imported = False
+              print("import error:", repr(exc))
+          need(imported, "موديولات التطبيق بتستورد (doctype/page فيها __init__.py)")
+
+          js_path = frappe.get_app_path(
+              "restore_app", "restore_app", "page", "restore_backups", "restore_backups.js"
+          )
+          need(os.path.exists(js_path), "ملف الصفحة JS موجود في التطبيق المثبت")
+
+          try:
+              frappe.get_doc({"doctype": "Database Restore"})
+              loaded = True
+          except Exception as exc:
+              loaded = False
+              print("doctype load error:", repr(exc))
+          need(loaded, "Database Restore بيتحمّل كـdoc جديد")
+
+          print("APP_CHECK:", "OK" if not problems else "FAILED %s" % problems)
+          sys.exit(1 if problems else 0)
+          PY
+          cd sites && ../env/bin/python /tmp/verify_app.py
 
       - name: شغّل السايت واعمل نسخة للاختبار
         run: |
