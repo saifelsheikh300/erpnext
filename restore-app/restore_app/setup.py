@@ -17,6 +17,8 @@ def after_migrate():
 
 def load_workspace():
     data = json.load(open(FIXTURE, encoding="utf-8"))
+    if isinstance(data, list):
+        data = data[0]
     if frappe.db.exists("Workspace", LABEL):
         ws = frappe.get_doc("Workspace", LABEL)
     else:
@@ -29,7 +31,8 @@ def load_workspace():
     ws.parent_page = ""
     ws.sequence_id = 1.0
     ws.icon = "backup"
-    ws.content = json.dumps(data["content"], ensure_ascii=False)
+    content = data["content"]
+    ws.content = content if isinstance(content, str) else json.dumps(content, ensure_ascii=False)
     ws.set("links", [])
     for row in data["links"]:
         ws.append("links", row)

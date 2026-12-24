@@ -379,3 +379,22 @@ sudo systemctl disable erpnext erpnext-worker erpnext-scheduler erpnext-redis
 
 ولو كنت مستخدم البديل في `~/.profile`: امسح البلوك المحصور بين
 `# >>> erpnext autostart >>>` و `# <<< erpnext autostart <<<`.
+
+## بعد أي استرجاع لنسخة احتياطية
+
+الاسترجاع بيرجّع داتابيز قديمة، فممكن تشيل تطبيقات أو صفوف من مساحة «النسخ الاحتياطية».
+بعد كل استرجاع:
+
+```bash
+bench --site site1.local migrate
+bench --site site1.local list-apps | grep eo_theme
+```
+
+لو `eo_theme` مش ظاهر:
+
+```bash
+bench --site site1.local install-app eo_theme
+bench --site site1.local migrate
+```
+
+الـ`migrate` بيرجّع مساحة «النسخ الاحتياطية» وصفوفها من الـfixture بتاع `restore_app`.
