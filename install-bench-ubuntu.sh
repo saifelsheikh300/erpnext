@@ -7696,20 +7696,20 @@ say "11هـ) تثبيت HR (hrms)"
 if installed hrms; then
   ok "hrms مركّب"
 else
-  if [ ! -d apps/hrms/hrms/hooks.py ]; then
+  if [ ! -f apps/hrms/hrms/hooks.py ]; then
     if ! bench get-app --branch version-15 https://github.com/frappe/hrms; then
       warn "تعذر تنزيل hrms (يمكن مفيش إنترنت)؛ باقي التثبيت شغال."
     fi
   fi
-  if [ -d apps/hrms/.git ] && [ -d apps/hrms/hrms/hooks.py ]; then
+  if [ -d apps/hrms/.git ] && [ -f apps/hrms/hrms/hooks.py ]; then
     if git -C apps/hrms checkout -q "$HRMS_COMMIT" 2>/dev/null; then
       ok "hrms على النسخة المثبتة (commit مثبت)"
     else
       warn "مقدرتش أنزّل النسخة المثبتة من hrms؛ هكمل على فرع version-15."
     fi
   fi
-  echo "DIAG_HRMS pwd=$(pwd) dir=$([ -d apps/hrms/hrms/hooks.py ] && echo yes || echo no) git=$([ -d apps/hrms/.git ] && echo yes || echo no)"
-  if [ -d apps/hrms/hrms/hooks.py ]; then
+  echo "DIAG_HRMS pwd=$(pwd) dir=$([ -f apps/hrms/hrms/hooks.py ] && echo yes || echo no) git=$([ -d apps/hrms/.git ] && echo yes || echo no)"
+  if [ -f apps/hrms/hrms/hooks.py ]; then
     uv pip install -e apps/hrms --python env/bin/python >/dev/null 2>&1 || true
     addapp hrms
     bench --site "$SITE" install-app --force hrms 2>&1 | tail -n 30 || warn "install-app hrms رجّع خطأ"
