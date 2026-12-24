@@ -691,6 +691,28 @@ jobs:
               )
               check("16b health reports the schedule mode", h.get("mode") in ("daily", "interval"), str(h.get("mode")))
 
+
+              # 16c/16d settings values come back as strings in real life; health and
+              # the schedule check must not subtract a str from a datetime.
+              original_get_settings = sync.get_settings
+              string_settings = frappe.get_single("EO Bridge Settings")
+              string_settings.last_sync_at = str(frappe.utils.now_datetime())
+              sync.get_settings = lambda: string_settings
+              try:
+                  h_str = sync.health()
+                  due_str = sync._schedule_due(string_settings)
+              finally:
+                  sync.get_settings = original_get_settings
+              check(
+                  "16c health tolerates a string last_sync_at",
+                  isinstance(h_str.get("minutes_since_last_run"), int),
+                  str(h_str.get("minutes_since_last_run")),
+              )
+              check(
+                  "16d schedule check tolerates a string last_sync_at",
+                  isinstance(due_str, bool),
+                  str(due_str),
+              )
               # 17) api base: a bare domain must still resolve to the full API path
               from eo_bridge.utils import normalize_api_base
 
