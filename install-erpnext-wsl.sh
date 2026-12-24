@@ -7810,7 +7810,14 @@ stop_stale_bench_redis() {
   done
 }
 if ! stop_stale_bench_redis; then
-  exit 1
+  warn "المنافذ 11000/13000 فيها redis تاني. مش هوقف التثبيت — هكمّل، وبس."
+  if command -v ss >/dev/null 2>&1; then
+    echo "  مين ماسك المنافذ:"
+    ss -ltnp 2>/dev/null | grep -E ':(11000|13000)[[:space:]]' | sed 's/^/    /' || true
+  fi
+  echo "  لو ده bench تاني وانت عايز الاتنين يشتغلوا: غيّر منافذ bench ده في sites/common_site_config.json"
+  echo "    (redis_cache / redis_queue / redis_socketio) وكذلك config/redis_cache.conf و config/redis_queue.conf، وغيّر منفذ الويب."
+  echo "  ولو ده redis قديم سايبه: redis-cli -p 11000 shutdown nosave && redis-cli -p 13000 shutdown nosave"
 fi
 # الخدمة بتشغّل bench serve مباشرة (مش bench start)، عشان bench start بيلف في حلقة:
 # بيموت كل ثواني وRestart=always بيعيده، فالموقع بيبقى بيرد وبيقع. وكمان بنفصل
