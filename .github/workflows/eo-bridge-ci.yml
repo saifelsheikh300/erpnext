@@ -194,6 +194,22 @@ jobs:
               frappe.db.commit()
               return doc.name
 
+          def ensure_price_list(company):
+              """A fresh site has no Price List; create the standard selling one."""
+              currency = frappe.db.get_value("Company", company, "default_currency") or "EGP"
+              if not frappe.db.exists("Price List", "Standard Selling"):
+                  frappe.get_doc(
+                      {
+                          "doctype": "Price List",
+                          "price_list_name": "Standard Selling",
+                          "currency": currency,
+                          "selling": 1,
+                          "enabled": 1,
+                      }
+                  ).insert(ignore_permissions=True)
+                  frappe.db.commit()
+              return "Standard Selling"
+
           def ensure_item(code, name, is_stock_item=0):
               if frappe.db.exists("Item", code):
                   return code
@@ -318,6 +334,21 @@ jobs:
 
               company = ensure_company()
               warehouse = ensure_warehouse(company)
+              ensure_price_list(company)
+
+              import eo_bridge.orders as orders_module
+
+              resolved_price_list = orders_module._selling_price_list(frappe.get_doc("EO Bridge Settings"))
+              check(
+                  "0c selling price list resolves without manual setup",
+                  resolved_price_list == "Standard Selling",
+                  str(resolved_price_list),
+              )
+
+              # a real site has it in Selling Settings too; keep both paths covered
+              if not frappe.db.get_single_value("Selling Settings", "selling_price_list"):
+                  frappe.db.set_single_value("Selling Settings", "selling_price_list", "Standard Selling")
+                  frappe.db.commit()
               ensure_item("EO-SKU-1", "منتج اختبار", is_stock_item=0)
               ensure_item("EO-SHIP", "شحن", is_stock_item=0)
 
@@ -732,7 +763,7 @@ jobs:
           PY
           echo "wrote eo_tests.py"
 
-      - name: Seed master data (Warehouse Type / UOM / Item Group)
+      - name: Seed master data (Warehouse Type / UOM / Item Group / Price List)
         working-directory: frappe-bench
         run: |
           mkdir -p "$GITHUB_WORKSPACE/logs" "$SITE/logs"
@@ -801,9 +832,9 @@ jobs:
 
           frappe.db.commit()
           print("warehouse types:", frappe.get_all("Warehouse Type", pluck="name"))
-          print("price lists:", frappe.get_all("Price List", pluck="name"))
           print("uoms:", frappe.get_all("UOM", pluck="name"))
           print("item groups:", frappe.get_all("Item Group", pluck="name"))
+          print("price lists:", frappe.get_all("Price List", pluck="name"))
           PY
           env/bin/python /tmp/seed.py
 
