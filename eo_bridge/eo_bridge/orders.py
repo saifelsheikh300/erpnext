@@ -61,10 +61,14 @@ def handle_order_created(event, payload):
 	link.flags.ignore_permissions = True
 	link.insert()
 
-	frappe.get_doc("Sales Order", sales_order.name).add_comment(
-		"Comment",
-		f"تم الإنشاء من إيزي أوردرز (طلب {eo_order_id}). الحالة: {status}",
-	)
+	# The comment is documentation only: never let it fail the order.
+	try:
+		sales_order.add_comment(
+			"Comment",
+			f"تم الإنشاء من إيزي أوردرز (طلب {eo_order_id}). الحالة: {status}",
+		)
+	except Exception:
+		frappe.log_error(title="EO Bridge: could not comment on Sales Order", message=frappe.get_traceback())
 
 	return {"state": "processed", "linked_doctype": "Sales Order", "linked_name": sales_order.name}
 
@@ -105,10 +109,8 @@ def _resolve_customer(payload, settings):
 	customer = frappe.new_doc("Customer")
 	customer.customer_name = full_name
 	customer.customer_type = "Individual"
-	if settings.customer_group:
-		customer.customer_group = settings.customer_group
-	if settings.territory_default:
-		customer.territory = settings.territory_default
+	customer.customer_group = _customer_group(settings)
+	customer.territory = _territory(settings)
 	if frappe.get_meta("Customer").has_field("mobile_no"):
 		customer.mobile_no = phone
 	customer.flags.ignore_permissions = True
@@ -116,6 +118,41 @@ def _resolve_customer(payload, settings):
 
 	_create_address(customer.name, payload, phone)
 	return customer.name, phone, None
+
+
+def _customer_group(settings):
+	"""Settings value, then the ERPNext selling default, then a real (non-group) node.
+
+	A Customer without a customer group is rejected as mandatory on a site that was
+	never configured through the setup wizard, and that used to fail the whole order.
+	"""
+	if settings.customer_group:
+		return settings.customer_group
+
+	group = frappe.db.get_single_value("Selling Settings", "customer_group")
+	if group and frappe.db.exists("Customer Group", group):
+		return group
+
+	if frappe.db.exists("Customer Group", "All Customer Groups"):
+		return "All Customer Groups"
+
+	groups = frappe.get_all("Customer Group", filters={"is_group": 0}, limit=1, pluck="name")
+	return groups[0] if groups else None
+
+
+def _territory(settings):
+	if settings.territory_default:
+		return settings.territory_default
+
+	territory = frappe.db.get_single_value("Selling Settings", "territory")
+	if territory and frappe.db.exists("Territory", territory):
+		return territory
+
+	if frappe.db.exists("Territory", "All Territories"):
+		return "All Territories"
+
+	territories = frappe.get_all("Territory", filters={"is_group": 0}, limit=1, pluck="name")
+	return territories[0] if territories else None
 
 
 def _find_customer(phone):
