@@ -7333,9 +7333,22 @@ if [ ! -s "$NVM_DIR/nvm.sh" ]; then
   exit 1
 fi
 . "$NVM_DIR/nvm.sh"
-run_limited 600 "تنزيل node 18" nvm install 18
+nvm install 18 || warn "nvm install 18 فشل — هنكمّل ونجيب node من nodesource"
 nvm use 18 >/dev/null 2>&1 || true
+# تأكيد إصدار node: nvm دالة شل، و`timeout` مش بيقدر يشغّلها، فلو nvm فشل
+# بنجيب Node من nodesource بدل ما نكمّل بـnode قديم وbench init يفشل.
+NODE_MAJ="$(node -v 2>/dev/null | sed 's/^v\([0-9]*\).*/\1/')"
+if [ -z "$NODE_MAJ" ] || [ "$NODE_MAJ" -lt 18 ]; then
+  warn "node الحالي (${NODE_MAJ:-مش موجود}) أقدم من 18 — بثبّت Node 18 من nodesource"
+  if curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash - && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y nodejs; then
+    ok "node $(node -v 2>&1)"
+  else
+    warn "تثبيت Node 18 من nodesource فشل — bench init غالبًا هيفشل."
+    review_add "ثبّت Node 18 يدويًا: curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash - && sudo apt-get install -y nodejs"
+  fi
+fi
 ok "node $(node -v 2>/dev/null || echo غير معروف)"
+
 run_limited 600 "تثبيت yarn" npm install -g yarn
 ok "yarn $(yarn --version 2>/dev/null || echo غير معروف)"
 
