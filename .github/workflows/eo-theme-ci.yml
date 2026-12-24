@@ -112,6 +112,8 @@ jobs:
           bench --site "$SITE" execute frappe.db.set_single_value --args '["System Settings", "currency", "EGP"]' || true
           bench --site "$SITE" execute frappe.db.set_value --args '["User", "Administrator", "language", "ar"]' || true
           bench --site "$SITE" clear-cache
+          # إنشاء الشركة والبيانات الأساسية (Warehouse Type وغيرها) عشان الديسك يفتح بدل الويزارد
+          bench --site "$SITE" execute erpnext.setup.install.after_install || true
           bench set-config -g default_site "$SITE"
           nohup bench serve --port 8000 > /tmp/serve.log 2>&1 &
           for i in $(seq 1 60); do
