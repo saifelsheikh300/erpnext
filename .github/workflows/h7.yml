@@ -1,0 +1,25 @@
+name: h7
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  w:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euxo pipefail
+          echo 'aW1wb3J0IGlvCnA9Imluc3RhbGwtYmVuY2gtdWJ1bnR1LnNoIgpzPWlvLm9wZW4ocCxlbmNvZGluZz0idXRmLTgiKS5yZWFkKCkKb2xkPSItZCBhcHBzL2hybXMvaHJtcy9ob29rcy5weSIKbj1zLmNvdW50KG9sZCkKYXNzZXJ0IG4+PTEsICJubyBtYXJrZXIiCnM9cy5yZXBsYWNlKG9sZCwiLWYgYXBwcy9ocm1zL2hybXMvaG9va3MucHkiKQppby5vcGVuKHAsInciLGVuY29kaW5nPSJ1dGYtOCIpLndyaXRlKHMpCnByaW50KCJmaXhlZCIsIG4pCg==' | base64 -d > /tmp/p8.py
+          python3 /tmp/p8.py
+          bash -n install-bench-ubuntu.sh
+          grep -c 'apps/hrms/hrms/hooks.py' install-bench-ubuntu.sh || true
+          git config user.name saifelsheikh300
+          git config user.email saifelsheikh300@users.noreply.github.com
+          git add -A
+          git commit -m "fix(installer): فحص hooks.py بـ-f مش -d (كان بيمنع تثبيت hrms)"
+          git push
+      - name: update release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload installer-latest install-bench-ubuntu.sh --clobber
