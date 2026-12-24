@@ -241,6 +241,17 @@ jobs:
           )
           need(os.path.exists(js_path), "ملف الصفحة JS موجود في التطبيق المثبت")
 
+          for rel in (
+              "doctype/__init__.py",
+              "doctype/database_restore/__init__.py",
+              "page/__init__.py",
+              "page/restore_backups/__init__.py",
+          ):
+              need(
+                  os.path.exists(os.path.join(frappe.get_app_path("restore_app"), rel)),
+                  "ملف %s موجود في التطبيق" % rel,
+              )
+
           try:
               frappe.get_doc({"doctype": "Database Restore"})
               loaded = True
