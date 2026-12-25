@@ -483,6 +483,28 @@ def run(repo_dir=None):
             backup_guide = {"ok": False, "error": str(e)}
     except Exception as e:
         guide = {"ok": False, "error": str(e)}
-    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "languages": languages(), "guide": guide, "backup_guide": backup_guide, "translations": translations(repo)}
+    out = {"fields": fields(), "scripts": scripts(repo), "groups": groups(), "workspaces": apply_workspaces(), "languages": languages(), "guide": guide, "backup_guide": backup_guide, "translations": translations(repo), "ui_strings": ui_strings()}
     frappe.db.commit(); frappe.clear_cache(); print(out)
     return out
+
+def ui_strings():
+    """ترجمات الواجهة اللي مش في ملفات .po — نفس القاموس اللي في v16."""
+    import json as _json
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui_strings_ar.json")
+    if not os.path.exists(path):
+        return {"skipped": "no ui_strings_ar.json"}
+    data = _json.loads(open(path, encoding="utf-8").read())
+    added = 0
+    for src, ar in data.items():
+        if not src or not ar:
+            continue
+        nm = frappe.db.get_value("Translation", {"language": "ar", "source_text": src})
+        if nm:
+            if frappe.db.get_value("Translation", nm, "translated_text") != ar:
+                frappe.db.set_value("Translation", nm, "translated_text", ar, update_modified=False)
+        else:
+            frappe.get_doc({"doctype": "Translation", "language": "ar",
+                            "source_text": src, "translated_text": ar}).insert(ignore_permissions=True)
+            added += 1
+    frappe.db.commit()
+    return {"added": added, "total": len(data)}
