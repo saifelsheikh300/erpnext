@@ -1,0 +1,173 @@
+INSTALL_RC=0
+=== install tail ===
+=== fresh login shell PATH ===
+BENCH=/home/runner/.local/bin/bench
+NODE=/usr/local/bin/node
+v18.20.8
+=== bench build in a fresh shell, no exports ===
+BUILD_RC=0
+MO file already up to date at /home/runner/frappe/frappe-bench/sites/assets/locale/ms/LC_MESSAGES/hrms.mo
+MO file already up to date at /home/runner/frappe/frappe-bench/sites/assets/locale/ml/LC_MESSAGES/hrms.mo
+Compiling translations for restore_app
+Compiling translations for eo_theme
+Compiling translations for plex_theme
+=== apps.txt ===
+frappe
+eta_compliance
+shipping_custody
+accounting_extras
+erpnext
+eo_bridge
+hrms
+restore_app
+eo_theme
+plex_theme
+--- list-apps ---
+
+frappe            15.132.1 version-15
+erpnext           15.129.5 version-15
+eo_bridge         0.1.0    UNVERSIONED
+accounting_extras 0.1.0    UNVERSIONED
+shipping_custody  0.1.0    UNVERSIONED
+eta_compliance    0.1.0    UNVERSIONED
+hrms              15.64.14 HEAD
+restore_app       0.0.1    UNVERSIONED
+eo_theme          0.0.1    UNVERSIONED
+plex_theme        0.0.1    UNVERSIONED
+
+=== apps dirs ===
+accounting_extras
+eo_bridge
+eo_theme
+erpnext
+eta_compliance
+frappe
+hrms
+plex_theme
+restore_app
+shipping_custody
+=== services ===
+UNIT erpnext enabled=enabled active=active wanted=erpnext-worker.service erpnext-scheduler.service multi-user.target
+UNIT erpnext-redis enabled=enabled active=active wanted=multi-user.target erpnext.service erpnext-scheduler.service erpnext-worker.service
+UNIT erpnext-worker enabled=enabled active=active wanted=multi-user.target
+UNIT erpnext-scheduler enabled=enabled active=active wanted=multi-user.target
+DEFAULT_TARGET=graphical.target
+MULTIUSER_HAS=4
+=== boot extras ===
+no crontab for runner
+ls: cannot access '/etc/rc.local': No such file or directory
+=== port 8000 ===
+HTTP=200
+=== disk ===
+/dev/root       145G   65G   80G  45% /
+LVM_EXPAND_IN_INSTALLER=2
+DISK_GATE=3
+NODE_BLOCK=8
+BENCH_SYMLINK=2
+=== systemd units ===
+/etc/systemd/system/erpnext-redis.service
+/etc/systemd/system/erpnext-scheduler.service
+/etc/systemd/system/erpnext-worker.service
+/etc/systemd/system/erpnext.service
+erpnext-redis.service                        enabled         enabled
+erpnext-scheduler.service                    enabled         enabled
+erpnext-worker.service                       enabled         enabled
+erpnext.service                              enabled         enabled
+=== doctor ===
+DOCTOR_RC=1
+  ℹ مفيش Company على الموقع — شاشة الإعداد الأولى لسه ما اتعملتش. ده طبيعي على تركيب جديد.
+  ℹ الشريط العلوي بيظهر بعد ما تخلّص الإعداد من http://localhost:8000 (أو تنشئ شركة).
+
+==> 9) الوصول من بره (Serve/Funnel)
+
+════════════════════════════════════════════════════════
+  فحوصات (doctor.sh)
+════════════════════════════════════════════════════════
+  ✔ systemd
+  ✔ خدمة ERPNext
+  ✔ MariaDB و redis
+  ✔ التطبيقات
+  ✔ التشغيل التلقائي
+  ✔ البايند على 8000
+  ✔ أصول الواجهة (assets)
+  ℹ إكمال الإعداد (setup_complete) — لسه (طبيعي)
+  ✖ الوصول من بره (Serve/Funnel)
+════════════════════════════════════════════════════════
+  محتاج مراجعة
+════════════════════════════════════════════════════════
+  ✖ الوصول من بره (Serve/Funnel)
+     الحل: Serve/Funnel مش مفعّل — لو محتاجه: فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg 8000 (أو funnel --bg 8000 للوصول العام)
+════════════════════════════════════════════════════════
+  فيه بنود محتاجة إيدك (فوق). الباقي شغال.
+════════════════════════════════════════════════════════
+=== arabic ===
+605
+"ar"
+=== fc.out ===
+=== run fc ===
+Traceback (most recent call last):
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/commands/utils.py", line 296, in execute
+    ret = frappe.get_attr(method)(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 1767, in get_attr
+    throw(_("App {0} is not installed").format(app_name), AppNotInstalledError)
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 620, in throw
+    msgprint(
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 585, in msgprint
+    _raise_exception()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 536, in _raise_exception
+    raise exc
+frappe.exceptions.AppNotInstalledError: App fc is not installed
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/utils/bench_helper.py", line 114, in <module>
+    main()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/utils/bench_helper.py", line 20, in main
+    click.Group(commands=commands)(prog_name="bench")
+  File "/home/runner/frappe/frappe-bench/env/lib/python3.12/site-packages/click/core.py", line 1569, in __call__
+    return self.main(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/env/lib/python3.12/site-packages/click/core.py", line 1490, in main
+    rv = self.invoke(ctx)
+         ^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/env/lib/python3.12/site-packages/click/core.py", line 1970, in invoke
+    return _process_result(sub_ctx.command.invoke(sub_ctx))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/env/lib/python3.12/site-packages/click/core.py", line 1970, in invoke
+    return _process_result(sub_ctx.command.invoke(sub_ctx))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/env/lib/python3.12/site-packages/click/core.py", line 1353, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/env/lib/python3.12/site-packages/click/core.py", line 907, in invoke
+    return callback(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/env/lib/python3.12/site-packages/click/decorators.py", line 34, in new_func
+    return f(get_current_context(), *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/commands/__init__.py", line 29, in _func
+    ret = f(frappe._dict(ctx.obj), *args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/commands/utils.py", line 299, in execute
+    ret = eval(method + "(*args, **kwargs)", globals(), locals())  # nosemgrep
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 1, in <module>
+NameError: name 'fc' is not defined
+FC_RC=1
+=== backup ===
+BACKUP_RC=0
+BACKUP_FILE=/home/runner/frappe/frappe-bench/sites/site1.local/private/backups/20261226_031710-site1_local-database.sql.gz
+NEWSITE_RC=2
+RESTORE_RC=2
+AREA backup_restore: source_invoices=xml                               FALSE restored_invoices=Site restore.local does not exist!
+=== ns.log ===
+Error: Option '--set-default' does not take a value.
+=== rs.log ===
+Usage: bench  restore [OPTIONS] SQL_FILE_PATH
+Try 'bench  restore --help' for help.
+
+Error: No such option '--yes'.
