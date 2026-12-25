@@ -1,0 +1,312 @@
+INSTALL_RC=0
+=== install tail ===
+=== fresh login shell PATH ===
+BENCH=/home/runner/.local/bin/bench
+NODE=/usr/local/bin/node
+v18.20.8
+=== bench build in a fresh shell, no exports ===
+BUILD_RC=0
+MO file already up to date at /home/runner/frappe/frappe-bench/sites/assets/locale/no/LC_MESSAGES/erpnext.mo
+Compiling translations for accounting_extras
+Compiling translations for restore_app
+Compiling translations for eo_theme
+Compiling translations for plex_theme
+=== apps.txt ===
+frappe
+eta_compliance
+shipping_custody
+hrms
+eo_bridge
+erpnext
+accounting_extras
+restore_app
+eo_theme
+plex_theme
+--- list-apps ---
+
+frappe            15.132.1 version-15
+erpnext           15.129.5 version-15
+eo_bridge         0.1.0    UNVERSIONED
+accounting_extras 0.1.0    UNVERSIONED
+shipping_custody  0.1.0    UNVERSIONED
+eta_compliance    0.1.0    UNVERSIONED
+hrms              15.64.14 HEAD
+restore_app       0.0.1    UNVERSIONED
+eo_theme          0.0.1    UNVERSIONED
+plex_theme        0.0.1    UNVERSIONED
+
+=== apps dirs ===
+accounting_extras
+eo_bridge
+eo_theme
+erpnext
+eta_compliance
+frappe
+hrms
+plex_theme
+restore_app
+shipping_custody
+=== services ===
+UNIT erpnext enabled=enabled active=active wanted=erpnext-scheduler.service erpnext-worker.service multi-user.target
+UNIT erpnext-redis enabled=enabled active=active wanted=erpnext-scheduler.service multi-user.target erpnext.service erpnext-worker.service
+UNIT erpnext-worker enabled=enabled active=active wanted=multi-user.target
+UNIT erpnext-scheduler enabled=enabled active=active wanted=multi-user.target
+DEFAULT_TARGET=graphical.target
+MULTIUSER_HAS=4
+=== boot extras ===
+no crontab for runner
+ls: cannot access '/etc/rc.local': No such file or directory
+=== port 8000 ===
+HTTP=200
+=== disk ===
+/dev/mapper/cow-root  145G   62G   83G  43% /
+LVM_EXPAND_IN_INSTALLER=2
+DISK_GATE=3
+NODE_BLOCK=8
+BENCH_SYMLINK=2
+=== systemd units ===
+/etc/systemd/system/erpnext-redis.service
+/etc/systemd/system/erpnext-scheduler.service
+/etc/systemd/system/erpnext-worker.service
+/etc/systemd/system/erpnext.service
+erpnext-redis.service                        enabled         enabled
+erpnext-scheduler.service                    enabled         enabled
+erpnext-worker.service                       enabled         enabled
+erpnext.service                              enabled         enabled
+=== doctor ===
+DOCTOR_RC=1
+
+==> 9) الوصول من بره (Serve/Funnel)
+
+════════════════════════════════════════════════════════
+  فحوصات (doctor.sh)
+════════════════════════════════════════════════════════
+  ✔ systemd
+  ✖ خدمة ERPNext
+  ✔ MariaDB و redis
+  ✔ التطبيقات
+  ✔ التشغيل التلقائي
+  ✔ البايند على 8000
+  ✔ أصول الواجهة (assets)
+  ℹ إكمال الإعداد (setup_complete) — لسه (طبيعي)
+  ✖ الوصول من بره (Serve/Funnel)
+════════════════════════════════════════════════════════
+  محتاج مراجعة
+════════════════════════════════════════════════════════
+  ✖ خدمة ERPNext
+     الحل: التثبيت لسه ما كملش — شغّل المثبت تاني وهو هيكمّل من المحطة اللي وقف عندها.
+  ✖ الوصول من بره (Serve/Funnel)
+     الحل: Serve/Funnel مش مفعّل — لو محتاجه: فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg 8000 (أو funnel --bg 8000 للوصول العام)
+════════════════════════════════════════════════════════
+  فيه بنود محتاجة إيدك (فوق). الباقي شغال.
+════════════════════════════════════════════════════════
+=== arabic ===
+605
+"ar"
+=== bench version ===
+5.32.0
+=== bench new-site --help ===
+Usage: bench  new-site [OPTIONS] SITE
+
+  Create a new site
+
+Options:
+  --db-name TEXT                  Database name
+  --db-password TEXT              Database password
+  --db-type [mariadb|postgres]    Optional "postgres" or "mariadb". Default is
+                                  "mariadb"
+  --db-host TEXT                  Database Host
+  --db-port INTEGER               Database Port
+  --db-root-username, --mariadb-root-username TEXT
+                                  Root username for MariaDB or PostgreSQL,
+                                  Default is "root"
+  --db-root-password, --mariadb-root-password TEXT
+                                  Root password for MariaDB or PostgreSQL
+  --db-socket, --mariadb-db-socket TEXT
+                                  Database socket for MariaDB or folder
+                                  containing database socket for PostgreSQL
+  --no-mariadb-socket             DEPRECATED: Set MariaDB host to % and use
+                                  TCP/IP Socket instead of using the UNIX
+                                  Socket
+  --mariadb-user-host-login-scope TEXT
+                                  Set the mariadb host for the user login
+                                  scope if you don't want to use the current
+                                  host as login scope which typically is
+                                  ''@'localhost' - may be used when
+                                  initializing a user on a remote host. See
+                                  the mariadb docs on account names for more
+                                  info.
+  --admin-password TEXT           Administrator password for new site
+  --verbose                       Verbose
+  --force                         Force restore if site/database already
+                                  exists
+  --source-sql, --source_sql TEXT
+                                  Initiate database with a SQL file
+  --install-app TEXT              Install app after installation
+  --set-default                   Set the new site as default site
+  --setup-db / --no-setup-db      Create user and database in
+                                  mariadb/postgres; only bootstrap if false
+  --help                          Show this message and exit.
+=== bench restore --help ===
+Usage: bench  restore [OPTIONS] SQL_FILE_PATH
+
+  Restore site database from an sql file
+
+Options:
+  --db-root-username, --mariadb-root-username TEXT
+                                  Root username for MariaDB or PostgreSQL,
+                                  Default is "root"
+  --db-root-password, --mariadb-root-password TEXT
+                                  Root password for MariaDB or PostgreSQL
+  --db-name TEXT                  Database name for site in case it is a new
+                                  one
+  --admin-password TEXT           Administrator password for new site
+  --install-app TEXT              Install app after installation
+  --with-public-files TEXT        Restores the public files of the site, given
+                                  path to its tar file
+  --with-private-files TEXT       Restores the private files of the site,
+                                  given path to its tar file
+  --force                         Ignore the validations and downgrade
+                                  warnings. This action is not recommended
+  --encryption-key TEXT           Backup encryption key  [env var:
+                                  FRAPPE_BACKUP_ENCRYPTION_KEY]
+  --non-interactive               Fail instead of prompting for a missing
+                                  encryption key
+  --help                          Show this message and exit.
+=== fc.out ===
+=== run plex_theme.ci_check.run ===
+Traceback (most recent call last):
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 5, in area
+    msg = fn()
+          ^^^^
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 19, in setup
+    d.insert(ignore_permissions=True)
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 456, in insert
+    self.run_post_save_methods()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1337, in run_post_save_methods
+    self.run_method("on_update")
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1169, in run_method
+    out = Document.hook(fn)(self, *args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1533, in composer
+    return composed(self, method, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1515, in runner
+    add_to_return_value(self, fn(self, *args, **kwargs))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1166, in fn
+    return method_object(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/setup/doctype/company/company.py", line 325, in on_update
+    self.create_default_warehouses()
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/setup/doctype/company/company.py", line 389, in create_default_warehouses
+    warehouse.insert()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 424, in insert
+    self._validate_links()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1134, in _validate_links
+    frappe.throw(_("Could not find {0}").format(msg), frappe.LinkValidationError)
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 620, in throw
+    msgprint(
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 585, in msgprint
+    _raise_exception()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 536, in _raise_exception
+    raise exc
+frappe.exceptions.LinkValidationError: Could not find Warehouse Type: Transit
+Traceback (most recent call last):
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 5, in area
+    msg = fn()
+          ^^^^
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 42, in sale
+    "territory": "All Territories"}).insert(ignore_permissions=True)
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 431, in insert
+    self.run_before_save_methods()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1300, in run_before_save_methods
+    self.run_method("validate")
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1169, in run_method
+    out = Document.hook(fn)(self, *args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1533, in composer
+    return composed(self, method, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1515, in runner
+    add_to_return_value(self, fn(self, *args, **kwargs))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1166, in fn
+    return method_object(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/selling/doctype/customer/customer.py", line 159, in validate
+    self.validate_customer_group()
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/selling/doctype/customer/customer.py", line 427, in validate_customer_group
+    frappe.throw(
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 620, in throw
+    msgprint(
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 585, in msgprint
+    _raise_exception()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 536, in _raise_exception
+    raise exc
+frappe.exceptions.ValidationError: Cannot select a Group type Customer Group. Please select a non-group Customer Group.
+Traceback (most recent call last):
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 5, in area
+    msg = fn()
+          ^^^^
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 59, in purchase
+    "supplier_group": "All Supplier Groups"}).insert(ignore_permissions=True)
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 424, in insert
+    self._validate_links()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1134, in _validate_links
+    frappe.throw(_("Could not find {0}").format(msg), frappe.LinkValidationError)
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 620, in throw
+    msgprint(
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 585, in msgprint
+    _raise_exception()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 536, in _raise_exception
+    raise exc
+frappe.exceptions.LinkValidationError: Could not find Supplier Group: All Supplier Groups
+Traceback (most recent call last):
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 5, in area
+    msg = fn()
+          ^^^^
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 72, in stock
+    q0 = frappe.db.sql("select sum(actual_qty) from `tabBin` where item_code=%s and warehouse=%s", (state["item"], state["warehouse"]))[0][0] or 0
+                                                                                                    ~~~~~^^^^^^^^
+KeyError: 'item'
+Traceback (most recent call last):
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 5, in area
+    msg = fn()
+          ^^^^
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 99, in eo_bridge
+    ev.insert(ignore_permissions=True)
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 432, in insert
+    self._validate()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 747, in _validate
+    self._validate_mandatory()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1115, in _validate_mandatory
+    raise frappe.MandatoryError(
+frappe.exceptions.MandatoryError: [EO Webhook Event, gbealu4nru]: event_key
+AREA setup: FAIL Could not find Warehouse Type: Transit
+AREA sale: FAIL Cannot select a Group type Customer Group. Please select a non-group Customer Group.
+AREA purchase: FAIL Could not find Supplier Group: All Supplier Groups
+AREA stock: FAIL 'item'
+AREA accounting: PASS debit=None credit=None gl_rows=0
+AREA eo_bridge: FAIL [EO Webhook Event, gbealu4nru]: event_key
+FC_RC=0
+=== backup ===
+BACKUP_RC=0
+BACKUP_FILE=/home/runner/frappe/frappe-bench/sites/site1.local/private/backups/20261226_035345-site1_local-database.sql.gz
+NEWSITE_RC=0 NEWSITE_FORCE_RC=0
+RESTORE_RC=0 RESTORE_FORCE_RC=0
+AREA backup_restore: source_invoices=xml                               FALSE restored_invoices=xml                               FALSE
+=== ns.log ===
+Warning: MariaDB version ['10.11', '14'] is more than 10.8 which is not yet tested with Frappe Framework.
+
+Installing frappe...
+Updating DocTypes for frappe.............................................................................................................................................................................................................................................................................................................................................................
+Updating Dashboard for frappe
+*** Scheduler is disabled ***
+=== rs.log ===
+Warning: MariaDB version ['10.11', '14'] is more than 10.8 which is not yet tested with Frappe Framework.
+App frappe already installed
+*** Scheduler is disabled ***
+Site restore.local has been restored
