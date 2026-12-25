@@ -7069,7 +7069,29 @@ MEM_GB=$(( $(awk '/MemTotal/{print $2}' /proc/meminfo) / 1024 / 1024 ))
 if [ "$MEM_GB" -lt 7 ]; then warn "الرام المتاحة هنا ${MEM_GB} جيجا. محتاج 8 على الأقل (16 مريحة)"; else ok "الرام: ${MEM_GB} جيجا"; fi
 
 FREE_GB=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc '0-9')
-if [ "$FREE_GB" -lt 15 ]; then warn "المساحة الفاضية ${FREE_GB} جيجا. محتاج 20 جيجا"; else ok "المساحة الفاضية: ${FREE_GB} جيجا"; fi
+# التثبيت الكامل (bench + erpnext + hrms + node_modules + بناء الواجهة) بياخد
+# حوالي 25–30 جيجا. أقل من 20 جيجا بنرفض نبدأ أصلًا — أحسن من إن نقف بعد 40 دقيقة.
+MIN_FREE_GB="${MIN_FREE_GB:-20}"
+WARN_FREE_GB="${WARN_FREE_GB:-30}"
+echo "DISK_DIAG $(df -h "$HOME" 2>/dev/null | tail -1 | awk '{print $1" على "$6" — المتاح "$4" من "$2}')"
+if [ "$FREE_GB" -lt "$MIN_FREE_GB" ]; then
+  echo
+  echo "════════════════════════════════════════════════════════"
+  echo "  ❌ المساحة على القرص مش كفاية — مش هبدأ التثبيت"
+  echo "     المتاح دلوقتي: ${FREE_GB} جيجا   |   المطلوب: ${MIN_FREE_GB} جيجا على الأقل"
+  echo
+  echo "  غالبًا القسم بتاع / واخد جزء من المساحة بس. الأمرين دول بيكبّروا القسم:"
+  echo "     sudo lvextend -l +100%FREE $(findmnt -no SOURCE / 2>/dev/null || echo /dev/ubuntu-vg/ubuntu-lv)"
+  echo "     sudo resize2fs $(findmnt -no SOURCE / 2>/dev/null || echo /dev/ubuntu-vg/ubuntu-lv)"
+  echo "     df -h /"
+  echo "════════════════════════════════════════════════════════"
+  exit 1
+fi
+if [ "$FREE_GB" -lt "$WARN_FREE_GB" ]; then
+  warn "المساحة الفاضية ${FREE_GB} جيجا (المرتاح 30+). هنكمّل، بس خلّي بالك من المساحة."
+else
+  ok "المساحة الفاضية: ${FREE_GB} جيجا"
+fi
 
 if ! curl -fsI --max-time 15 https://github.com >/dev/null 2>&1; then
   echo "مفيش نت أو GitHub مش متاح. اتأكد من الاتصال وشغّل السكربت تاني."
@@ -7092,6 +7114,53 @@ sudo -v
 SUDO_KEEPALIVE=$!
 
 # إجابات جاهزة لأسئلة debconf قبل أول apt
+
+# أوبونتو ساعات بيسيب جزء من الـvolume group مش مستخدم، والتثبيت بيقف في المحطة 12
+# بـ «No space left on device». بنوسّع القسم هنا قبل أي حاجة غالية.
+expand_root_lv() {
+  local root_src pv disk partnum before after
+  root_src="$(findmnt -no SOURCE / 2>/dev/null || true)"
+  case "$root_src" in
+    /dev/mapper/*|/dev/*/*) : ;;
+    *) echo "DISK_LV: مش قادر أحدد قسم / (${root_src:-فاضي}) — بنكمّل من غيره"; return 0 ;;
+  esac
+  case "$root_src" in
+    *vg*|*mapper*) : ;;
+    *) echo "DISK_LV: / مش على LVM ($root_src) — مفيش حاجة نتوسّعها"; return 0 ;;
+  esac
+  if ! command -v lvextend >/dev/null 2>&1; then
+    echo "DISK_LV: lvextend مش موجود — بنكمّل من غيره"
+    return 0
+  fi
+  before="$(df -BG --output=avail / 2>/dev/null | tail -1 | tr -dc '0-9')"
+  echo "DISK_LV: قبل — / فاضي ${before:-?}G على $root_src"
+  pv="$(pvs --noheadings -o pv_name 2>/dev/null | head -1 | tr -d ' ')"
+  if [ -n "$pv" ] && command -v growpart >/dev/null 2>&1; then
+    disk="$(lsblk -no PKNAME "$pv" 2>/dev/null | head -1)"
+    partnum="$(cat "/sys/class/block/$(basename "$pv")/partition" 2>/dev/null || true)"
+    if [ -n "$disk" ] && [ -n "$partnum" ]; then
+      sudo growpart "/dev/$disk" "$partnum" >/dev/null 2>&1 || true
+    fi
+  fi
+  if [ -n "$pv" ] && command -v pvresize >/dev/null 2>&1; then
+    sudo pvresize "$pv" >/dev/null 2>&1 || true
+  fi
+  if sudo lvextend -l +100%FREE "$root_src" >/dev/null 2>&1; then
+    sudo resize2fs "$root_src" >/dev/null 2>&1 || sudo xfs_growfs / >/dev/null 2>&1 || true
+    after="$(df -BG --output=avail / 2>/dev/null | tail -1 | tr -dc '0-9')"
+    echo "DISK_LV: بعد — / فاضي ${after:-?}G"
+    if [ "${after:-0}" -gt "${before:-0}" ]; then
+      ok "اتوسّع قسم / من ${before:-0}G لـ${after:-0}G فاضية"
+    else
+      echo "DISK_LV: مفيش مساحة زيادة تتوسّع (القسم واخد الـvolume group كله أصلًا)"
+    fi
+  else
+    echo "DISK_LV: lvextend رجّع خطأ — بنكمّل عادي، فحص المساحة تحت هيقول لو مش كفاية"
+  fi
+  return 0
+}
+expand_root_lv || true
+
 preseed_debconf
 
 # ------------------------------------------------------- swap أوتوماتيك
@@ -7379,11 +7448,51 @@ PATH_LINE='export PATH="'$BENCH_BIN':$PATH"'
 if ! grep -Fqx "$PATH_LINE" "$HOME/.bashrc"; then
   printf '%s\n' "$PATH_LINE" >> "$HOME/.bashrc"
 fi
+# .profile كمان: أي شل لوجين بيقراه. على أوبونتو .profile بينادي .bashrc، بس مش كل التوزيعات.
+touch "$HOME/.profile"
+if ! grep -Fqx "$PATH_LINE" "$HOME/.profile"; then
+  printf '%s\n' "$PATH_LINE" >> "$HOME/.profile"
+fi
+# وأهم من الاتنين: سيملينك في /usr/local/bin — بيشتغل في أي شل ومن أي مستخدم.
+if [ -x "$BENCH_BIN/bench" ] && [ -d /usr/local/bin ]; then
+  sudo ln -sf "$BENCH_BIN/bench" /usr/local/bin/bench 2>/dev/null \
+    && ok "bench متاح من أي شل: /usr/local/bin/bench" \
+    || warn "مقدرتش أعمل سيملينك لـbench في /usr/local/bin؛ استخدم $BENCH_BIN/bench"
+fi
 export PATH="$BENCH_BIN:$PATH"
 if command -v bench >/dev/null 2>&1; then
   ok "bench $(bench --version)"
 else
   warn "bench مش ظاهر بعد التثبيت. السبب: bench مش موجود في $BENCH_BIN أو المسار مش في PATH. الحل: اتأكد إن bench اتثبت وإن المسار موجود في PATH، وبعدها افتح شباك تيرمنال جديد."
+fi
+
+# node: لو متثبت عن طريق nvm مش بيكون في PATH لأي شل جديد، وbench build بيموت
+# بـ"node: not found". بنلاقي مكانه ونعمله سيملينك في /usr/local/bin زي bench.
+NODE_BIN_DIR=""
+for _c in "$(dirname "$(command -v node 2>/dev/null)" 2>/dev/null)" /home/*/.nvm/versions/node/*/bin "$HOME/.nvm/versions/node/"*/bin /usr/local/bin /usr/bin; do
+  if [ -n "$_c" ] && [ -x "$_c/node" ]; then NODE_BIN_DIR="$_c"; break; fi
+done
+if [ -n "$NODE_BIN_DIR" ]; then
+  ok "node من $NODE_BIN_DIR ($("$NODE_BIN_DIR/node" -v 2>&1))"
+  for _b in node npm npx; do
+    if [ -x "$NODE_BIN_DIR/$_b" ] && [ -d /usr/local/bin ]; then
+      sudo ln -sf "$NODE_BIN_DIR/$_b" "/usr/local/bin/$_b" 2>/dev/null || true
+    fi
+  done
+  NODE_PATH_LINE='export PATH="'$NODE_BIN_DIR':$PATH"'
+  for _rc in "$HOME/.bashrc" "$HOME/.profile"; do
+    touch "$_rc"
+    grep -Fqx "$NODE_PATH_LINE" "$_rc" || printf '%s\n' "$NODE_PATH_LINE" >> "$_rc"
+  done
+  export PATH="$NODE_BIN_DIR:$PATH"
+  hash -r 2>/dev/null || true
+  if command -v node >/dev/null 2>&1; then
+    ok "node متاح من أي شل: $(command -v node)"
+  else
+    warn "node لسه مش في PATH — bench build ممكن يفشل"
+  fi
+else
+  warn "مش لاقي node — bench build هيفشل. ثبّت Node 18+ أو استخدم nvm."
 fi
 
 if [ -z "$(git config --global user.name 2>/dev/null || true)" ]; then

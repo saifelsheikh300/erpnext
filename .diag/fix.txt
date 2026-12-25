@@ -1,0 +1,102 @@
+INSTALL_RC=0
+=== install tail ===
+=== fresh login shell PATH ===
+BENCH=/home/runner/.local/bin/bench
+NODE=/usr/local/bin/node
+v18.20.8
+=== bench build in a fresh shell, no exports ===
+BUILD_RC=0
+MO file already up to date at /home/runner/frappe/frappe-bench/sites/assets/locale/it/LC_MESSAGES/hrms.mo
+MO file already up to date at /home/runner/frappe/frappe-bench/sites/assets/locale/ur/LC_MESSAGES/hrms.mo
+Compiling translations for restore_app
+Compiling translations for eo_theme
+Compiling translations for plex_theme
+=== apps.txt ===
+frappe
+eta_compliance
+shipping_custody
+accounting_extras
+erpnext
+eo_bridge
+hrms
+restore_app
+eo_theme
+plex_theme
+--- list-apps ---
+
+frappe            15.132.1 version-15
+erpnext           15.129.5 version-15
+eo_bridge         0.1.0    UNVERSIONED
+accounting_extras 0.1.0    UNVERSIONED
+shipping_custody  0.1.0    UNVERSIONED
+eta_compliance    0.1.0    UNVERSIONED
+hrms              15.64.14 HEAD
+restore_app       0.0.1    UNVERSIONED
+eo_theme          0.0.1    UNVERSIONED
+plex_theme        0.0.1    UNVERSIONED
+
+=== apps dirs ===
+accounting_extras
+eo_bridge
+eo_theme
+erpnext
+eta_compliance
+frappe
+hrms
+plex_theme
+restore_app
+shipping_custody
+=== services ===
+UNIT erpnext enabled=enabled active=active wanted=erpnext-worker.service erpnext-scheduler.service multi-user.target
+UNIT erpnext-redis enabled=enabled active=active wanted=erpnext.service multi-user.target erpnext-scheduler.service erpnext-worker.service
+UNIT erpnext-worker enabled=enabled active=active wanted=multi-user.target
+UNIT erpnext-scheduler enabled=enabled active=active wanted=multi-user.target
+DEFAULT_TARGET=graphical.target
+MULTIUSER_HAS=4
+=== boot extras ===
+no crontab for runner
+ls: cannot access '/etc/rc.local': No such file or directory
+=== port 8000 ===
+HTTP=200
+=== disk ===
+/dev/root       145G   65G   80G  45% /
+LVM_EXPAND_IN_INSTALLER=
+DISK_GATE=
+NODE_BLOCK=
+BENCH_SYMLINK=
+=== doctor ===
+DOCTOR_RC=1
+  ℹ مفيش Company على الموقع — شاشة الإعداد الأولى لسه ما اتعملتش. ده طبيعي على تركيب جديد.
+  ℹ الشريط العلوي بيظهر بعد ما تخلّص الإعداد من http://localhost:8000 (أو تنشئ شركة).
+
+==> 9) الوصول من بره (Serve/Funnel)
+
+════════════════════════════════════════════════════════
+  فحوصات (doctor.sh)
+════════════════════════════════════════════════════════
+  ✔ systemd
+  ✔ خدمة ERPNext
+  ✔ MariaDB و redis
+  ✔ التطبيقات
+  ✔ التشغيل التلقائي
+  ✔ البايند على 8000
+  ✔ أصول الواجهة (assets)
+  ℹ إكمال الإعداد (setup_complete) — لسه (طبيعي)
+  ✖ الوصول من بره (Serve/Funnel)
+════════════════════════════════════════════════════════
+  محتاج مراجعة
+════════════════════════════════════════════════════════
+  ✖ الوصول من بره (Serve/Funnel)
+     الحل: Serve/Funnel مش مفعّل — لو محتاجه: فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg 8000 (أو funnel --bg 8000 للوصول العام)
+════════════════════════════════════════════════════════
+  فيه بنود محتاجة إيدك (فوق). الباقي شغال.
+════════════════════════════════════════════════════════
+=== arabic ===
+190
+"ar"
+=== six areas ===
+FC_RC=1
+BACKUP_RC=0
+BACKUP_FILE=/home/runner/frappe/frappe-bench/sites/site1.local/private/backups/20261226_020705-site1_local-database.sql.gz
+NEWSITE_RC=1
+RESTORE_RC=2
