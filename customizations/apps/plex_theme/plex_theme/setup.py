@@ -354,9 +354,46 @@ MASTERS = [
     ("Customer Group", "All Customer Groups", None, 1),
     ("Customer Group", "Individual", "All Customer Groups", 0),
     ("Customer Group", "Commercial", "All Customer Groups", 0),
+    ("Supplier Group", "All Supplier Groups", None, 1),
+    ("Supplier Group", "Local", "All Supplier Groups", 0),
+    ("Supplier Group", "International", "All Supplier Groups", 0),
     ("Territory", "All Territories", None, 1),
     ("Territory", "Egypt", "All Territories", 0),
+    ("Item Group", "All Item Groups", None, 1),
+    ("Item Group", "Products", "All Item Groups", 0),
+    ("Item Group", "Consumable", "All Item Groups", 0),
+    ("Warehouse Type", "Transit", None, 0),
+    ("Warehouse Type", "Receiving", None, 0),
+    ("Warehouse Type", "Dispatch", None, 0),
 ]
+
+
+def _master_doc(doctype, name, parent, is_group):
+    """يبني المستند بأسماء الحقول الصح لكل دوك تايب (v15 محتاج Supplier Group وWarehouse Type كمان)."""
+    doc = {"doctype": doctype}
+    if doctype == "Customer Group":
+        doc.update({"is_group": is_group, "customer_group_name": name})
+        if parent:
+            doc["parent_customer_group"] = parent
+    elif doctype == "Supplier Group":
+        doc.update({"is_group": is_group, "supplier_group_name": name})
+        if parent:
+            doc["parent_supplier_group"] = parent
+    elif doctype == "Item Group":
+        doc.update({"is_group": is_group, "item_group_name": name})
+        if parent:
+            doc["parent_item_group"] = parent
+    elif doctype == "Territory":
+        doc.update({"is_group": is_group, "territory_name": name})
+        if parent:
+            doc["parent_territory"] = parent
+    elif doctype == "Warehouse Type":
+        doc["name"] = name
+    else:
+        doc.update({"is_group": is_group, "name": name})
+        if parent:
+            doc[parent[0]] = parent[1]
+    return doc
 
 
 def masters():
@@ -372,19 +409,7 @@ def masters():
             if frappe.db.exists(doctype, name):
                 existing.append(name)
                 continue
-            doc = {"doctype": doctype, "is_group": is_group}
-            if doctype == "Customer Group":
-                doc["customer_group_name"] = name
-                if parent:
-                    doc["parent_customer_group"] = parent
-            elif doctype == "Territory":
-                doc["territory_name"] = name
-                if parent:
-                    doc["parent_territory"] = parent
-            else:
-                doc["name"] = name
-                if parent:
-                    doc[parent[0]] = parent[1]
+            doc = _master_doc(doctype, name, parent, is_group)
             frappe.get_doc(doc).insert(ignore_permissions=True)
             created.append(name)
         except Exception as e:
