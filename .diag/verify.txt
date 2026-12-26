@@ -1,0 +1,54 @@
+HEAD=b130f2d90161b3a648249dca4ab4a14dc0b1f049
+EXPECTED=b130f2d90161b3a648249dca4ab4a14dc0b1f049
+SHALLOW=true
+SCRIPT_MD5=0c4ea0f00af0b10ba6013fecd2eee29c
+SCRIPT_SHA256=6064c99031c7b964372fcd5181843ce8f8722896539893518246d2a2e04785af
+SCRIPT_BLOB=1896edb5be2ee5156fad3dc01b7e0ef8a0b93f4d
+SCRIPT_BYTES=603985
+INSTALL_RC=0
+INSTALL_SECONDS=584
+
+  ✔ التثبيت خلص، بس الفحص الذاتي لقى بنود محتاجة إيدك (شوف القايمة فوق).
+    للإصلاح التلقائي: bash ~/doctor.sh
+    للفحص بس:         bash ~/doctor.sh --no-repair
+
+  ✗ فيه 1 بند محتاج مراجعة (القايمة تحت).
+
+  محتاج مراجعة — الأوامر الجاهزة:
+    - restore_app: cd /home/runner/frappe/frappe-bench && bench --site site1.local install-app --force restore_app
+    - الوصول من بره: Tailscale مش متصل — سجّل الدخول وبعدها: sudo tailscale serve --bg 8000
+    - الوصول من بره (Serve/Funnel) — Serve/Funnel مش مفعّل — لو محتاجه: فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg 8000 (أو funnel --bg 8000 للوصول العام)
+
+--- app HEAD: 558cfe8911acee177395ec5710b01a5f51e25fe0
+--- bench --site site1.local list-apps
+
+frappe            15.132.1 version-15
+erpnext           15.129.5 version-15
+eo_bridge         0.1.0    UNVERSIONED
+accounting_extras 0.1.0    UNVERSIONED
+shipping_custody  0.1.0    UNVERSIONED
+eta_compliance    0.1.0    UNVERSIONED
+hrms              15.64.14 HEAD
+restore_app       0.0.1    UNVERSIONED
+eo_theme          0.0.1    UNVERSIONED
+plex_theme        0.0.1    UNVERSIONED
+
+LIST_APPS_RC=0
+--- doctor
+DOCTOR_RC=0
+-----Checking scheduler status-----
+Workers online: 1
+-----site1.local Jobs-----
+--- companies
+--- http
+PING_HTTP=200
+--- flow server
+flow server running on /home/runner/frappe/frappe-bench/flow-server/flow.sock · sites: site1.local
+13:43:13  - "GET /healthz HTTP/1.1" 200
+13:43:14  - "GET /healthz HTTP/1.1" 200
+13:43:14  - "GET /healthz HTTP/1.1" 200
+13:46:06  - "GET /healthz HTTP/1.1" 200
+--- disk
+/dev/root       145G   65G   80G  45% /
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1781        6852          48        7744       14202
