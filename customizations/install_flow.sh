@@ -540,6 +540,59 @@ ok "  assets.json"
 
 say " migrate"
 bench build >/tmp/flow_build.log 2>&1 || warn "bench build   ( /tmp/flow_build.log)"
+say "flow icon without its background"
+env/bin/python - <<'PYICON'
+from PIL import Image
+
+src_path = 'apps/frappe/frappe/public/images/flow.png'
+dst_path = 'apps/frappe/frappe/public/images/flow_icon.png'
+# The Flow mark: a white chat glyph on a grey badge. Keep the glyph, drop the badge,
+# keep the anti-aliased edges so the small size stays sharp.
+im = Image.open(src_path).convert('RGBA')
+w, h = im.size
+src = im.load()
+out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+dst = out.load()
+BG, FG = 129.7, 255.0
+x0, y0, x1, y1 = w, h, 0, 0
+for y in range(h):
+    for x in range(w):
+        r, g, b, a = src[x, y]
+        if a < 8:
+            continue
+        lum = (r + g + b) / 3.0
+        t = (lum - BG) / (FG - BG)
+        if t <= 0.03:
+            continue
+        t = min(1.0, t)
+        dst[x, y] = (17, 17, 17, int(round(255 * t)))
+        if t > 0.4:
+            if x < x0: x0 = x
+            if y < y0: y0 = y
+            if x > x1: x1 = x
+            if y > y1: y1 = y
+if x1 > x0 and y1 > y0:
+    pad = 5
+    box = (max(0, x0 - pad), max(0, y0 - pad), min(w, x1 + pad + 1), min(h, y1 + pad + 1))
+    out.crop(box).resize((96, 96), Image.LANCZOS).save(dst_path)
+    print('ICON', dst_path, box)
+else:
+    print('ICON skipped')
+PYICON
+ok "flow_icon.png"
+
+bench --site "$SITE" migrate >/tmp/flow_migrate.log 2>&1 || { warn "migrate  ( /tmp/flow_migrate.log)"; exit 1; }
+ok "migrate"
+
+say " "
+bench --site "$SITE" execute frappe.flow.v15_install.post_install 2>&1 | tail -3 || warn "post_install  "
+ok "post_install"
+bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
+
+sudo systemctl restart erpnext >/dev/null 2>&1 || true
+ok ""
+
+echo
 say "flow server daemon"
 if [ -d "$F/flow/harness" ]; then
   env/bin/pip install -q pyyaml python-multipart pillow markdownify textual pydantic > /tmp/flow_deps.log 2>&1 || warn "flow deps (see /tmp/flow_deps.log)"
@@ -599,58 +652,10 @@ bench flow-server status 2>&1 | tail -3 || warn "flow-server status failed"
 echo "--- flow-server.log ---"
 tail -30 logs/flow-server.log 2>/dev/null || true
 ok "flow server"
-say "flow icon without its background"
-env/bin/python - <<'PYICON'
-from PIL import Image
 
-src_path = 'apps/frappe/frappe/public/images/flow.png'
-dst_path = 'apps/frappe/frappe/public/images/flow_icon.png'
-# The Flow mark: a white chat glyph on a grey badge. Keep the glyph, drop the badge,
-# keep the anti-aliased edges so the small size stays sharp.
-im = Image.open(src_path).convert('RGBA')
-w, h = im.size
-src = im.load()
-out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-dst = out.load()
-BG, FG = 129.7, 255.0
-x0, y0, x1, y1 = w, h, 0, 0
-for y in range(h):
-    for x in range(w):
-        r, g, b, a = src[x, y]
-        if a < 8:
-            continue
-        lum = (r + g + b) / 3.0
-        t = (lum - BG) / (FG - BG)
-        if t <= 0.03:
-            continue
-        t = min(1.0, t)
-        dst[x, y] = (17, 17, 17, int(round(255 * t)))
-        if t > 0.4:
-            if x < x0: x0 = x
-            if y < y0: y0 = y
-            if x > x1: x1 = x
-            if y > y1: y1 = y
-if x1 > x0 and y1 > y0:
-    pad = 5
-    box = (max(0, x0 - pad), max(0, y0 - pad), min(w, x1 + pad + 1), min(h, y1 + pad + 1))
-    out.crop(box).resize((96, 96), Image.LANCZOS).save(dst_path)
-    print('ICON', dst_path, box)
-else:
-    print('ICON skipped')
-PYICON
-ok "flow_icon.png"
-
-bench --site "$SITE" migrate >/tmp/flow_migrate.log 2>&1 || { warn "migrate  ( /tmp/flow_migrate.log)"; exit 1; }
-ok "migrate"
-
-say " "
-bench --site "$SITE" execute frappe.flow.v15_install.post_install 2>&1 | tail -3 || warn "post_install  "
-ok "post_install"
-bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
-
-sudo systemctl restart erpnext >/dev/null 2>&1 || true
-ok ""
-
-echo
 echo "  $FLOW_LABEL   $SITE   /flow   $FLOW_LABEL    (  ERPNext)."
 echo "  : Flow Settings  Providers  /flow  Choose a provider  Gemini."
+
+echo "==> flow server state"
+bench flow-server status 2>&1 | tail -2
+tail -6 logs/flow-server.log 2>/dev/null
