@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  issues: write
 jobs:
   port:
     runs-on: ubuntu-24.04
@@ -106,6 +107,24 @@ jobs:
           git add -A
           git commit -m "ci: flow port on v15"
           git push origin HEAD:refs/heads/flow-port-diag --force
+          python3 - <<'PYISSUE'
+          import json, os, urllib.request
+          tok = os.environ.get("GITHUB_TOKEN", "")
+          repo = os.environ.get("GITHUB_REPOSITORY", "")
+          body = open("/tmp/port.txt", encoding="utf-8", errors="replace").read()[:60000]
+          req = urllib.request.Request(
+              "https://api.github.com/repos/%s/issues" % repo,
+              method="POST",
+              data=json.dumps({"title": "flow-port diag", "body": body}).encode(),
+              headers={"Authorization": "token " + tok, "Accept": "application/vnd.github+json",
+                       "Content-Type": "application/json"},
+          )
+          try:
+              with urllib.request.urlopen(req) as r:
+                  print("ISSUE", r.status, json.loads(r.read()).get("number"))
+          except Exception as e:
+              print("ISSUE_FAIL", type(e).__name__, str(e)[:200])
+          PYISSUE
           cat /tmp/port.txt
       - name: keepalive
         run: sleep 3600
