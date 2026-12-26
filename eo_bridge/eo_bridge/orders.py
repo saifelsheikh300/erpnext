@@ -171,22 +171,23 @@ def _customer_group(settings):
 
 
 def _warehouse(settings):
-	"""المستودع من الإعدادات، وإلا الافتراضي بتاع الشركة، وإلا أول مستودع مش Transit."""
+	"""المستودع من الإعدادات، وإلا الافتراضي في Stock Settings، وإلا أول مستودع مش Transit."""
 	configured = settings.get("warehouse") if hasattr(settings, "get") else None
 	if configured and frappe.db.exists("Warehouse", configured):
 		return configured
+
+	wh = frappe.db.get_single_value("Stock Settings", "default_warehouse")
+	if wh and frappe.db.exists("Warehouse", wh):
+		return wh
+
 	company = settings.get("company") if hasattr(settings, "get") else None
 	if not company:
 		company = frappe.defaults.get_global_default("company") or frappe.db.get_value("Company", {}, "name")
+	filters = {"is_group": 0, "warehouse_type": ["!=", "Transit"]}
 	if company:
-		wh = frappe.db.get_value("Company", company, "default_warehouse")
-		if wh and frappe.db.exists("Warehouse", wh):
-			return wh
-		rows = frappe.get_all("Warehouse", filters={"company": company, "is_group": 0,
-			"warehouse_type": ["!=", "Transit"]}, limit=1, pluck="name")
-		if rows:
-			return rows[0]
-	return None
+		filters["company"] = company
+	rows = frappe.get_all("Warehouse", filters=filters, limit=1, pluck="name")
+	return rows[0] if rows else None
 
 
 def _territory(settings):
