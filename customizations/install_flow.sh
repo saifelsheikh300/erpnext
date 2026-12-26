@@ -840,6 +840,7 @@ bench flow-server status 2>&1 | tail -2
 tail -6 logs/flow-server.log 2>/dev/null
 say "backup cycle test"
 if [ "${BACKUP_CYCLE:-1}" = "1" ]; then
+  set +e
   cat > apps/frappe/frappe/backup_probe.py <<'PROBE'
 import frappe
 
@@ -879,25 +880,26 @@ PROBE
   C0OUT=$(bench --site "$SITE" execute frappe.backup_probe.count 2>&1 | tail -2 | tr '\n' '|')
   echo "CYCLE_C0=$C0OUT"
   C0=$(printf '%s' "$C0OUT" | tr -dc '0-9' | head -c 6)
-  SEED=$(bench --site "$SITE" execute frappe.backup_probe.seed 2>&1 | tail -1)
-  C1=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -d '\n')
-  BKLOG=$(bench --site "$SITE" backup 2>&1 | tail -2 | tr '\n' '|')
+  SEED=$(bench --site "$SITE" execute frappe.backup_probe.seed 2>&1 | tail -2 | tr '\n' '|' || true)
+  C1=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -dc '0-9' | head -c 6 || true)
+  BKLOG=$(bench --site "$SITE" backup 2>&1 | tail -2 | tr '\n' '|' || true)
   BFILE=$(ls -t "sites/$SITE/private/backups/"*database*.sql.gz 2>/dev/null | head -1)
   BSIZE=$(stat -c%s "$BFILE" 2>/dev/null || echo 0)
-  DROP=$(bench --site "$SITE" execute frappe.backup_probe.drop 2>&1 | tail -1)
-  C2=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -d '\n')
-  RLOG=$(bench --site "$SITE" restore "$BFILE" --yes 2>&1 | tail -3 | tr '\n' '|')
+  DROP=$(bench --site "$SITE" execute frappe.backup_probe.drop 2>&1 | tail -2 | tr '\n' '|' || true)
+  C2=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -dc '0-9' | head -c 6 || true)
+  RLOG=$(bench --site "$SITE" restore "$BFILE" --yes 2>&1 | tail -3 | tr '\n' '|' || true)
   bench --site "$SITE" migrate >/dev/null 2>&1 || true
   bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
   sudo systemctl restart erpnext >/dev/null 2>&1 || true
   sleep 6
-  C3=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -d '\n')
+  C3=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -dc '0-9' | head -c 6 || true)
   echo "CYCLE_BEFORE=$C0 SEEDED=$C1 BROKEN=$C2 RESTORED=$C3"
   echo "CYCLE_FILE=$(basename "$BFILE" 2>/dev/null) SIZE=$BSIZE"
   echo "CYCLE_BACKUP_LOG=$BKLOG"
   echo "CYCLE_RESTORE_LOG=$RLOG"
   echo "CYCLE_SEED=$SEED"
   echo "CYCLE_DROP=$DROP"
+  set -e
 fi
 
 say "backup page"
