@@ -845,7 +845,10 @@ echo "AUDIT_SOCK=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://
 echo "AUDIT_ENABLED=$(ls /etc/nginx/sites-enabled 2>/dev/null | tr '\n' ',') AUDIT_UNIT=$(grep -o -- '--port [0-9]*' /etc/systemd/system/erpnext.service 2>/dev/null)"
 echo "AUDIT_ORIGIN=$(grep -c 'if (false)' apps/frappe/realtime/middlewares/authenticate.js 2>/dev/null) AUDIT_SVC=$(systemctl show -p ExecMainStartTimestamp --value erpnext-socketio 2>/dev/null)"
 
-bench flow-server restart >/tmp/flowrestart.log 2>&1 || bench flow-server start >/tmp/flowrestart.log 2>&1 || true
+bench flow-server restart >/tmp/flowrestart.log 2>&1 || true
+sleep 2
+# keep the daemon alive after this step exits: its own session, no controlling terminal
+setsid nohup bench flow-server start >/tmp/flowstart.log 2>&1 < /dev/null &
 sleep 3
 echo "AUDIT_FLOWSVC=$(bench flow-server status 2>&1 | tr '\n' '|' | cut -c1-140)"
 echo "AUDIT_FLOWPORT=$(ss -ltn 2>/dev/null | awk '{print $4}' | grep -oE ':(8002|8003|3000|9001)$' | sort -u | tr '\n' ',')"
