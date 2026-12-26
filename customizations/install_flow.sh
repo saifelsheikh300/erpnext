@@ -1,43 +1,43 @@
 #!/usr/bin/env bash
-# ÙØ±ÙÙØ¨ Ø§ÙÙØ³Ø§Ø¹Ø¯ (Flow â Ø§ÙÙAI Ø¨ØªØ§Ø¹ frappe v16) Ø¬ÙÙ frappe v15. Ø¢ÙÙ ÙÙ Ø§ØªØ´ØºÙÙ Ø£ÙØªØ± ÙÙ ÙØ±Ø©.
-# Ø§ÙØ§Ø³ØªØ®Ø¯Ø§Ù: bash customizations/install_flow.sh <site> [bench-dir]
+# ÃÂÃÂ±ÃÂÃÂÃÂ¨ ÃÂ§ÃÂÃÂÃÂ³ÃÂ§ÃÂ¹ÃÂ¯ (Flow Ã¢ÂÂ ÃÂ§ÃÂÃÂAI ÃÂ¨ÃÂªÃÂ§ÃÂ¹ frappe v16) ÃÂ¬ÃÂÃÂ frappe v15. ÃÂ¢ÃÂÃÂ ÃÂÃÂ ÃÂ§ÃÂªÃÂ´ÃÂºÃÂÃÂ ÃÂ£ÃÂÃÂªÃÂ± ÃÂÃÂ ÃÂÃÂ±ÃÂ©.
+# ÃÂ§ÃÂÃÂ§ÃÂ³ÃÂªÃÂ®ÃÂ¯ÃÂ§ÃÂ: bash customizations/install_flow.sh <site> [bench-dir]
 set -euo pipefail
 
 SITE="${1:?usage: install_flow.sh <site> [bench-dir]}"
 BENCH_DIR="${2:-$HOME/frappe/frappe-bench}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# ÙÙÙÙØª frappe v16 Ø§ÙÙØ«Ø¨ÙØª Ø§ÙÙÙ Ø¨ÙØ§Ø®Ø¯ ÙÙÙ flow
+# ÃÂÃÂÃÂÃÂÃÂª frappe v16 ÃÂ§ÃÂÃÂÃÂ«ÃÂ¨ÃÂÃÂª ÃÂ§ÃÂÃÂÃÂ ÃÂ¨ÃÂÃÂ§ÃÂ®ÃÂ¯ ÃÂÃÂÃÂ flow
 V16_SHA="${FLOW_V16_SHA:-1e59ebb8121933131de8bea83d58e8e6c80ac43b}"
 
-# Ø§ÙØ§Ø³Ù Ø§ÙÙÙ Ø¨ÙØ¸ÙØ± ÙÙÙØ³ØªØ®Ø¯Ù â Ø§ÙÙÙØ§Ù Ø§ÙÙØ­ÙØ¯ Ø§ÙÙÙ ÙØªØºÙØ± ÙÙÙ.
-# Ø§ÙØ£Ø³ÙØ§Ø¡ Ø§ÙØ¯Ø§Ø®ÙÙØ© (flow, Flow Provider, Flow Settings) ØªÙØ¶Ù Ø²Ù ÙØ§ ÙÙ.
-FLOW_LABEL="${FLOW_LABEL:-Ø§ÙÙØ³Ø§Ø¹Ø¯ Ø§ÙØ°ÙÙ}"
+# ÃÂ§ÃÂÃÂ§ÃÂ³ÃÂ ÃÂ§ÃÂÃÂÃÂ ÃÂ¨ÃÂÃÂ¸ÃÂÃÂ± ÃÂÃÂÃÂÃÂ³ÃÂªÃÂ®ÃÂ¯ÃÂ Ã¢ÂÂ ÃÂ§ÃÂÃÂÃÂÃÂ§ÃÂ ÃÂ§ÃÂÃÂÃÂ­ÃÂÃÂ¯ ÃÂ§ÃÂÃÂÃÂ ÃÂÃÂªÃÂºÃÂÃÂ± ÃÂÃÂÃÂ.
+# ÃÂ§ÃÂÃÂ£ÃÂ³ÃÂÃÂ§ÃÂ¡ ÃÂ§ÃÂÃÂ¯ÃÂ§ÃÂ®ÃÂÃÂÃÂ© (flow, Flow Provider, Flow Settings) ÃÂªÃÂÃÂ¶ÃÂ ÃÂ²ÃÂ ÃÂÃÂ§ ÃÂÃÂ.
+FLOW_LABEL="${FLOW_LABEL:-ÃÂ§ÃÂÃÂÃÂ³ÃÂ§ÃÂ¹ÃÂ¯ ÃÂ§ÃÂÃÂ°ÃÂÃÂ}"
 
 say() { printf '\n==> %s\n' "$*"; }
-warn() { printf '\nâ  %s\n' "$*" >&2; }
-ok() { printf '  â %s\n' "$*"; }
+warn() { printf '\nÃ¢ÂÂ  %s\n' "$*" >&2; }
+ok() { printf '  Ã¢ÂÂ %s\n' "$*"; }
 
 cd "$BENCH_DIR"
 
 if [ ! -d apps/frappe/frappe ]; then
-  warn "ÙÙÙØ´ apps/frappe Ø¬ÙÙ $BENCH_DIR"; exit 1
+  warn "ÃÂÃÂÃÂÃÂ´ apps/frappe ÃÂ¬ÃÂÃÂ $BENCH_DIR"; exit 1
 fi
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-say "ØªÙØ²ÙÙ frappe v16 ($V16_SHA)"
+say "ÃÂªÃÂÃÂ²ÃÂÃÂ frappe v16 ($V16_SHA)"
 if ! curl -fsSL -o "$TMP/f16.zip" "https://codeload.github.com/frappe/frappe/zip/$V16_SHA"; then
-  warn "ÙØ´ ÙØ§Ø¯Ø± Ø£ÙØ²ÙÙ frappe v16 â flow ÙØ´ ÙÙØªØ³Ø·ÙØ¨"; exit 1
+  warn "ÃÂÃÂ´ ÃÂÃÂ§ÃÂ¯ÃÂ± ÃÂ£ÃÂÃÂ²ÃÂÃÂ frappe v16 Ã¢ÂÂ flow ÃÂÃÂ´ ÃÂÃÂÃÂªÃÂ³ÃÂ·ÃÂÃÂ¨"; exit 1
 fi
 python3 -m zipfile -e "$TMP/f16.zip" "$TMP/x" >/dev/null
 F="$(ls -d "$TMP"/x/*/ | head -1)"
 F="${F%/}"
-[ -d "$F/frappe/flow" ] || { warn "Ø§ÙØ£Ø±Ø´ÙÙ ÙØ´ ÙÙÙ frappe/flow"; exit 1; }
-ok "Ø§ÙÙØµØ¯Ø± Ø¬Ø§ÙØ²"
+[ -d "$F/frappe/flow" ] || { warn "ÃÂ§ÃÂÃÂ£ÃÂ±ÃÂ´ÃÂÃÂ ÃÂÃÂ´ ÃÂÃÂÃÂ frappe/flow"; exit 1; }
+ok "ÃÂ§ÃÂÃÂÃÂµÃÂ¯ÃÂ± ÃÂ¬ÃÂ§ÃÂÃÂ²"
 
-say "ÙØ³Ø® ÙÙÙØ§Øª flow"
+say "ÃÂÃÂ³ÃÂ® ÃÂÃÂÃÂÃÂ§ÃÂª flow"
 rm -rf apps/frappe/frappe/flow
 cp -a "$F/frappe/flow" apps/frappe/frappe/flow
 mkdir -p apps/frappe/frappe/www
@@ -49,20 +49,20 @@ cp -a "$F/ui/island/host.js" apps/frappe/ui/island/host.js
 cp -a "$F/frappe/public/js/flow_launcher.bundle.js" apps/frappe/frappe/public/js/flow_launcher.bundle.js
 mkdir -p apps/frappe/frappe/public/images
 cp -a "$F/frappe/public/images/flow.png" apps/frappe/frappe/public/images/flow.png
-ok "flow + www/flow + discovery + host + launcher + Ø§ÙÙÙØ¬Ù"
+ok "flow + www/flow + discovery + host + launcher + ÃÂ§ÃÂÃÂÃÂÃÂ¬ÃÂ"
 
 M="apps/frappe/frappe/modules.txt"
 if [ -s "$M" ] && [ -n "$(tail -c1 "$M")" ]; then echo >> "$M"; fi
 grep -qxF "Flow" "$M" || echo "Flow" >> "$M"
-ok "ÙÙØ¯ÙÙÙ Flow ÙØ³Ø¬Ù"
+ok "ÃÂÃÂÃÂ¯ÃÂÃÂÃÂ Flow ÃÂÃÂ³ÃÂ¬ÃÂ"
 
 say "flow_harness"
 SP="$(ls -d env/lib/python*/site-packages | head -1)"
 rm -rf "$SP/flow_harness"
 cp -a "$F/flow/harness/src/flow_harness" "$SP/"
-ok "flow_harness ÙÙ $SP"
+ok "flow_harness ÃÂÃÂ $SP"
 
-say "Ø´ÙÙ frappe v15"
+say "ÃÂ´ÃÂÃÂ frappe v15"
 if ! grep -q "flow backport shim" apps/frappe/frappe/utils/safe_exec.py; then
 cat >> apps/frappe/frappe/utils/safe_exec.py <<'PYSAFE'
 
@@ -106,7 +106,7 @@ def _print_format_doc_or_none(print_format, doctype=None):
 PYSHIM
 fi
 python3 -m py_compile apps/frappe/frappe/utils/safe_exec.py apps/frappe/frappe/utils/print_utils.py
-ok "Ø§ÙØ´ÙÙ Ø§ØªØ¸Ø¨Ø·"
+ok "ÃÂ§ÃÂÃÂ´ÃÂÃÂ ÃÂ§ÃÂªÃÂ¸ÃÂ¨ÃÂ·"
 
 say "hooks"
 python3 - <<'PYHOOKS'
@@ -128,11 +128,11 @@ print('HOOKS', add)
 PYHOOKS
 ok "after_request + app_include_js + after_migrate + app_include_css"
 
-say "Ø§Ø³Ù Ø§ÙÙØ³Ø§Ø¹Ø¯ + ÙÙØ§ÙÙ Ø¬ÙÙ Ø§ÙØªÙØ§ÙÙØ§Øª"
+say "ÃÂ§ÃÂ³ÃÂ ÃÂ§ÃÂÃÂÃÂ³ÃÂ§ÃÂ¹ÃÂ¯ + ÃÂÃÂÃÂ§ÃÂÃÂ ÃÂ¬ÃÂÃÂ ÃÂ§ÃÂÃÂªÃÂÃÂ§ÃÂÃÂÃÂ§ÃÂª"
 cat > apps/frappe/frappe/flow/v15_install.py <<PYV15
 # -*- coding: utf-8 -*-
-# Ø§Ø³Ù Ø§ÙÙØ³Ø§Ø¹Ø¯ Ø§ÙØ¸Ø§ÙØ± + ÙÙØ§ÙÙ ÙÙ Ø§ÙØ¯ÙØ³Ù. Ø§ÙØ¨Ø§ÙØ«ÙÙ Ø¯Ù Ø¨ÙØªØ¹ÙÙ ÙÙ install_flow.shØ
-# ÙØ§ÙØ§Ø³Ù ÙÙÙ ÙÙØ§ ÙÙÙ flow_nav_button.js ÙØµÙØ­Ø© /flow ÙÙÙ Ø¬Ø§ÙÙ ÙÙ Ø³Ø·Ø± ÙØ§Ø­Ø¯ ÙÙ Ø§ÙØ³ÙØ±Ø¨Øª.
+# ÃÂ§ÃÂ³ÃÂ ÃÂ§ÃÂÃÂÃÂ³ÃÂ§ÃÂ¹ÃÂ¯ ÃÂ§ÃÂÃÂ¸ÃÂ§ÃÂÃÂ± + ÃÂÃÂÃÂ§ÃÂÃÂ ÃÂÃÂ ÃÂ§ÃÂÃÂ¯ÃÂÃÂ³ÃÂ. ÃÂ§ÃÂÃÂ¨ÃÂ§ÃÂÃÂ«ÃÂÃÂ ÃÂ¯ÃÂ ÃÂ¨ÃÂÃÂªÃÂ¹ÃÂÃÂ ÃÂÃÂ install_flow.shÃÂ
+# ÃÂÃÂ§ÃÂÃÂ§ÃÂ³ÃÂ ÃÂÃÂÃÂ ÃÂÃÂÃÂ§ ÃÂÃÂÃÂ flow_nav_button.js ÃÂÃÂµÃÂÃÂ­ÃÂ© /flow ÃÂÃÂÃÂ ÃÂ¬ÃÂ§ÃÂÃÂ ÃÂÃÂ ÃÂ³ÃÂ·ÃÂ± ÃÂÃÂ§ÃÂ­ÃÂ¯ ÃÂÃÂ ÃÂ§ÃÂÃÂ³ÃÂÃÂ±ÃÂ¨ÃÂª.
 import frappe
 
 FLOW_LABEL = u"$FLOW_LABEL"
@@ -141,7 +141,7 @@ FLOW_PARENT = "Integrations"
 
 
 def post_install():
-    """ÙØ³ÙÙÙ ÙÙØ±Ù Ø³Ø¨ÙØ³ Flow Ø¨Ø§ÙØ§Ø³Ù Ø§ÙØ¸Ø§ÙØ± ÙÙØ­Ø·Ù Ø¬ÙÙ Ø§ÙØªÙØ§ÙÙØ§Øª Ø¨Ø¯Ù ÙØ§ ÙØ¨ÙÙ Ø¨ÙØ¯ ÙØ³ØªÙÙ."""
+    """ÃÂÃÂ³ÃÂÃÂÃÂ ÃÂÃÂÃÂ±ÃÂ ÃÂ³ÃÂ¨ÃÂÃÂ³ Flow ÃÂ¨ÃÂ§ÃÂÃÂ§ÃÂ³ÃÂ ÃÂ§ÃÂÃÂ¸ÃÂ§ÃÂÃÂ± ÃÂÃÂÃÂ­ÃÂ·ÃÂ ÃÂ¬ÃÂÃÂ ÃÂ§ÃÂÃÂªÃÂÃÂ§ÃÂÃÂÃÂ§ÃÂª ÃÂ¨ÃÂ¯ÃÂ ÃÂÃÂ§ ÃÂÃÂ¨ÃÂÃÂ ÃÂ¨ÃÂÃÂ¯ ÃÂÃÂ³ÃÂªÃÂÃÂ."""
     out = {"label": FLOW_LABEL}
     try:
         if frappe.db.exists("Workspace", FLOW_WORKSPACE):
@@ -167,7 +167,7 @@ def post_install():
                 ws.save(ignore_permissions=True)
             out["workspace"] = ws.name
             out["parent_page"] = ws.get("parent_page")
-        # Ø§ÙØªØ±Ø¬ÙØ©: ÙÙ migrate Ø£Ø¹Ø§Ø¯ Ø¶Ø¨Ø· Ø§ÙÙÙØ¨Ù Ø§ÙØ¥ÙØ¬ÙÙØ²ÙØ Ø§ÙØ¹Ø±Ø¨ÙØ© ØªÙØ¶Ù Ø¸Ø§ÙØ±Ø©
+        # ÃÂ§ÃÂÃÂªÃÂ±ÃÂ¬ÃÂÃÂ©: ÃÂÃÂ migrate ÃÂ£ÃÂ¹ÃÂ§ÃÂ¯ ÃÂ¶ÃÂ¨ÃÂ· ÃÂ§ÃÂÃÂÃÂÃÂ¨ÃÂ ÃÂ§ÃÂÃÂ¥ÃÂÃÂ¬ÃÂÃÂÃÂ²ÃÂÃÂ ÃÂ§ÃÂÃÂ¹ÃÂ±ÃÂ¨ÃÂÃÂ© ÃÂªÃÂÃÂ¶ÃÂ ÃÂ¸ÃÂ§ÃÂÃÂ±ÃÂ©
         try:
             name = frappe.db.get_value(
                 "Translation", {"source_text": "Flow", "language": "ar"}
@@ -198,17 +198,17 @@ PYV15
 python3 -m py_compile apps/frappe/frappe/flow/v15_install.py
 ok "v15_install.py"
 
-say "ØµÙØ­Ø© /flow: ÙÙØ¬Ù ERPNext + ØªØ§Ø¨Ø§Øª ÙÙÙ"
+say "ÃÂµÃÂÃÂ­ÃÂ© /flow: ÃÂÃÂÃÂ¬ÃÂ ERPNext + ÃÂªÃÂ§ÃÂ¨ÃÂ§ÃÂª ÃÂÃÂÃÂ"
 cat > "$TMP/flow_header.html" <<HDR
 <div class="flow-topbar" dir="rtl">
 <a class="flow-brand" href="/app"><img src="/assets/erpnext/images/erpnext-logo.svg" alt="ERPNext" onerror="this.onerror=null;this.src='/assets/frappe/images/frappe-framework-logo.svg'"><span>$FLOW_LABEL</span></a>
 <nav class="flow-tabs">
-<a class="active" href="/flow">Ø§ÙÙØ­Ø§Ø¯Ø«Ø§Øª</a>
-<a href="/app/flow-agent">Ø§ÙÙÙÙØ§Ø¡</a>
-<a href="/app/flow-knowledge-base">Ø§ÙÙØ¹Ø±ÙØ©</a>
-<a href="/app/flow-settings">Ø§ÙØ¥Ø¹Ø¯Ø§Ø¯Ø§Øª</a>
+<a class="active" href="/flow">ÃÂ§ÃÂÃÂÃÂ­ÃÂ§ÃÂ¯ÃÂ«ÃÂ§ÃÂª</a>
+<a href="/app/flow-agent">ÃÂ§ÃÂÃÂÃÂÃÂÃÂ§ÃÂ¡</a>
+<a href="/app/flow-knowledge-base">ÃÂ§ÃÂÃÂÃÂ¹ÃÂ±ÃÂÃÂ©</a>
+<a href="/app/flow-settings">ÃÂ§ÃÂÃÂ¥ÃÂ¹ÃÂ¯ÃÂ§ÃÂ¯ÃÂ§ÃÂª</a>
 </nav>
-<a class="flow-close" href="/app" title="Ø±Ø¬ÙØ¹ ÙÙØ¯ÙØ³Ù">â</a>
+<a class="flow-close" href="/app" title="ÃÂ±ÃÂ¬ÃÂÃÂ¹ ÃÂÃÂÃÂ¯ÃÂÃÂ³ÃÂ">Ã¢ÂÂ</a>
 </div>
 HDR
 HDR_FILE="$TMP/flow_header.html" FLOW_LABEL="$FLOW_LABEL" python3 - <<'PYHTML'
@@ -249,9 +249,9 @@ s = s.replace('alt="Flow"', 'alt="' + label + '"')
 io.open(p, 'w', encoding='utf-8').write(s)
 print('HTML topbar:', 'flow-topbar' in s, '| title:', '<title>' + label in s)
 PYHTML
-ok "index.html Ø§ØªØ¸Ø¨Ø·"
+ok "index.html ÃÂ§ÃÂªÃÂ¸ÃÂ¨ÃÂ·"
 
-say "Ø²Ø±Ø§Ø± Ø§ÙØ¯ÙØ³Ù"
+say "ÃÂ²ÃÂ±ÃÂ§ÃÂ± ÃÂ§ÃÂÃÂ¯ÃÂÃÂ³ÃÂ"
 cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
 // Adds the assistant's launcher button to the Desk navbar: Flow's own logo with a small label
 // under it, placed right next to the ERPNext logo so it shows on every /app page. Flow's launcher
@@ -373,7 +373,7 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
 PYNAVJS
 sed -i "s|__FLOW_LABEL__|$FLOW_LABEL|" apps/frappe/frappe/public/js/flow_nav_button.js
 grep -q "$FLOW_LABEL" apps/frappe/frappe/public/js/flow_nav_button.js
-ok "flow_nav_button.js (Ø¬ÙØ¨ Ø§ÙÙÙØ¬Ù)"
+ok "flow_nav_button.js (ÃÂ¬ÃÂÃÂ¨ ÃÂ§ÃÂÃÂÃÂÃÂ¬ÃÂ)"
 
 say "sidebar menus: smooth open"
 mkdir -p apps/frappe/frappe/public/css
@@ -396,11 +396,11 @@ cat > apps/frappe/frappe/public/css/sidebar_smooth.css <<'CSSSMOOTH'
 CSSSMOOTH
 ok "sidebar_smooth.css"
 
-say "ÙÙØªØ¨Ø§Øª Ø¨Ø§ÙØ«ÙÙ"
+say "ÃÂÃÂÃÂªÃÂ¨ÃÂ§ÃÂª ÃÂ¨ÃÂ§ÃÂÃÂ«ÃÂÃÂ"
 env/bin/pip install -q httpx pdfplumber python-docx sqlite-vec orjson redis fastapi uvicorn
-ok "Ø§ÙÙÙØªØ¨Ø§Øª Ø§ØªØ«Ø¨ØªØª"
+ok "ÃÂ§ÃÂÃÂÃÂÃÂªÃÂ¨ÃÂ§ÃÂª ÃÂ§ÃÂªÃÂ«ÃÂ¨ÃÂªÃÂª"
 
-say "ÙØ§Ø¬ÙØ© flow Ø§ÙÙØ¨ÙÙØ©"
+say "ÃÂÃÂ§ÃÂ¬ÃÂÃÂ© flow ÃÂ§ÃÂÃÂÃÂ¨ÃÂÃÂÃÂ©"
 mkdir -p sites/assets/frappe/dist/flow
 cp -a "$HERE"/frappe_flow/dist/. sites/assets/frappe/dist/flow/
 HERE="$HERE" python3 - <<'PYASSETS'
@@ -413,21 +413,47 @@ d.update(keys)
 json.dump(d, open(p, 'w'), indent=1)
 print('ASSETS', keys)
 PYASSETS
-ok "Ø§ÙÙØ§Ø¬ÙØ© ÙÙÙØ§ØªÙØ­ assets.json"
+ok "ÃÂ§ÃÂÃÂÃÂ§ÃÂ¬ÃÂÃÂ© ÃÂÃÂÃÂÃÂ§ÃÂªÃÂÃÂ­ assets.json"
 
-say "Ø¨ÙØ§Ø¡ Ùmigrate"
-bench build >/tmp/flow_build.log 2>&1 || warn "bench build Ø±Ø¬ÙØ¹ ØªØ­Ø°ÙØ± (Ø´ÙÙ /tmp/flow_build.log)"
-bench --site "$SITE" migrate >/tmp/flow_migrate.log 2>&1 || { warn "migrate ÙØ´Ù (Ø´ÙÙ /tmp/flow_migrate.log)"; exit 1; }
+say "ÃÂ¨ÃÂÃÂ§ÃÂ¡ ÃÂmigrate"
+bench build >/tmp/flow_build.log 2>&1 || warn "bench build ÃÂ±ÃÂ¬ÃÂÃÂ¹ ÃÂªÃÂ­ÃÂ°ÃÂÃÂ± (ÃÂ´ÃÂÃÂ /tmp/flow_build.log)"
+say "flow server daemon"
+if [ -d "$F/flow/harness" ]; then
+  env/bin/pip install -q pyyaml python-multipart pillow markdownify textual pydantic > /tmp/flow_deps.log 2>&1 || warn "flow deps (see /tmp/flow_deps.log)"
+  env/bin/pip install -q --ignore-requires-python "$F/flow/harness" > /tmp/flow_harness.log 2>&1 || warn "harness install (see /tmp/flow_harness.log)"
+  tail -3 /tmp/flow_harness.log
+fi
+python3 - <<'PYCMDS'
+import io
+p = 'apps/frappe/frappe/commands/__init__.py'
+s = io.open(p, encoding='utf-8').read()
+if 'flow_commands' not in s:
+    s = s.replace('commands = get_commands()', '''commands = get_commands()
+try:
+    from ..flow.commands import commands as flow_commands
+
+    commands = commands + flow_commands
+except Exception:
+    pass''')
+    io.open(p, 'w', encoding='utf-8').write(s)
+print('CMD_PATCH', 'flow_commands' in io.open(p, encoding='utf-8').read())
+PYCMDS
+bench --site "$SITE" execute frappe.flow.daemon.lifecycle.provision_site 2>&1 | tail -2 || warn "provision failed"
+bench flow-server setup 2>&1 | tail -8 || warn "flow-server setup failed"
+bench flow-server status 2>&1 | tail -3 || warn "flow-server status failed"
+ok "flow server"
+
+bench --site "$SITE" migrate >/tmp/flow_migrate.log 2>&1 || { warn "migrate ÃÂÃÂ´ÃÂ (ÃÂ´ÃÂÃÂ /tmp/flow_migrate.log)"; exit 1; }
 ok "migrate"
 
-say "Ø§ÙØ§Ø³Ù ÙØ§ÙÙÙØ§Ù"
-bench --site "$SITE" execute frappe.flow.v15_install.post_install 2>&1 | tail -3 || warn "post_install Ø±Ø¬ÙØ¹ ØªØ­Ø°ÙØ±"
+say "ÃÂ§ÃÂÃÂ§ÃÂ³ÃÂ ÃÂÃÂ§ÃÂÃÂÃÂÃÂ§ÃÂ"
+bench --site "$SITE" execute frappe.flow.v15_install.post_install 2>&1 | tail -3 || warn "post_install ÃÂ±ÃÂ¬ÃÂÃÂ¹ ÃÂªÃÂ­ÃÂ°ÃÂÃÂ±"
 ok "post_install"
 bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
 
 sudo systemctl restart erpnext >/dev/null 2>&1 || true
-ok "ØªÙ"
+ok "ÃÂªÃÂ"
 
 echo
-echo "  $FLOW_LABEL Ø¬Ø§ÙØ² Ø¹ÙÙ $SITE â Ø§ÙØªØ­ /flow Ø£Ù Ø²Ø±Ø§Ø± $FLOW_LABEL ÙÙ Ø´Ø±ÙØ· Ø§ÙØ¯ÙØ³Ù (Ø¬ÙØ¨ ÙÙØ¬Ù ERPNext)."
-echo "  Ø§ÙÙÙØªØ§Ø­: Flow Settings â ProvidersØ Ø£Ù /flow â Choose a provider â Gemini."
+echo "  $FLOW_LABEL ÃÂ¬ÃÂ§ÃÂÃÂ² ÃÂ¹ÃÂÃÂ $SITE Ã¢ÂÂ ÃÂ§ÃÂÃÂªÃÂ­ /flow ÃÂ£ÃÂ ÃÂ²ÃÂ±ÃÂ§ÃÂ± $FLOW_LABEL ÃÂÃÂ ÃÂ´ÃÂ±ÃÂÃÂ· ÃÂ§ÃÂÃÂ¯ÃÂÃÂ³ÃÂ (ÃÂ¬ÃÂÃÂ¨ ÃÂÃÂÃÂ¬ÃÂ ERPNext)."
+echo "  ÃÂ§ÃÂÃÂÃÂÃÂªÃÂ§ÃÂ­: Flow Settings Ã¢ÂÂ ProvidersÃÂ ÃÂ£ÃÂ /flow Ã¢ÂÂ Choose a provider Ã¢ÂÂ Gemini."
