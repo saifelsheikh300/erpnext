@@ -1,0 +1,65 @@
+name: flow-probe
+on:
+  push:
+    paths:
+      - '.github/workflows/flow-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: install v15
+        run: |
+          set +e
+          printf 'DBPASS=CiDbPass123\nADMINPASS=CiAdmin123\n' > $HOME/erpnext-passwords.txt
+          bash install-bench-ubuntu.sh > /tmp/inst.log 2>&1
+          echo "INSTALL_RC=$?" > /tmp/probe.txt
+          tail -5 /tmp/inst.log >> /tmp/probe.txt
+      - name: graft frappe v16 flow into the v15 bench
+        run: |
+          set +e
+          curl -sL -o /tmp/f16.zip https://codeload.github.com/frappe/frappe/zip/refs/heads/version-16
+          python3 -m zipfile -e /tmp/f16.zip /tmp/f16 >/dev/null 2>&1
+          B=$HOME/frappe/frappe-bench
+          F=/tmp/f16/frappe-version-16
+          echo "V16_FILES=$(find $F/frappe/flow -name '*.py' | wc -l)" >> /tmp/probe.txt
+          cp -a $F/frappe/flow $B/apps/frappe/frappe/flow
+          cp -a $F/frappe/www/flow $B/apps/frappe/frappe/www/flow
+          grep -qxF "Flow" $B/apps/frappe/frappe/modules.txt || echo "Flow" >> $B/apps/frappe/frappe/modules.txt
+          echo "MODULES_TAIL=$(tail -3 $B/apps/frappe/frappe/modules.txt | tr '\n' ' ')" >> /tmp/probe.txt
+          echo "=== import test ===" >> /tmp/probe.txt
+          cd $B
+          bench --site site1.local execute frappe.flow.api.api.is_enabled >> /tmp/probe.txt 2>&1
+          echo "IMPORT_RC=$?" >> /tmp/probe.txt
+      - name: migrate with the flow doctypes
+        run: |
+          set +e
+          B=$HOME/frappe/frappe-bench
+          cd $B
+          bench --site site1.local migrate > /tmp/mig.log 2>&1
+          echo "MIGRATE_RC=$?" >> /tmp/probe.txt
+          grep -iE "error|traceback|exception" /tmp/mig.log | head -20 >> /tmp/probe.txt
+          echo "=== flow doctypes created ===" >> /tmp/probe.txt
+          bench --site site1.local execute frappe.db.count --args '["DocType", {"module": "Flow"}]' >> /tmp/probe.txt 2>&1
+          echo "=== is_enabled after migrate ===" >> /tmp/probe.txt
+          bench --site site1.local execute frappe.flow.api.api.is_enabled >> /tmp/probe.txt 2>&1
+          echo "ISENABLED_RC=$?" >> /tmp/probe.txt
+          echo "=== boot() ===" >> /tmp/probe.txt
+          bench --site site1.local execute frappe.flow.api.api.boot >> /tmp/probe.txt 2>&1
+          echo "BOOT_RC=$?" >> /tmp/probe.txt
+      - name: publish
+        run: |
+          set +e
+          mkdir -p "$GITHUB_WORKSPACE/.diag"
+          cp /tmp/probe.txt "$GITHUB_WORKSPACE/.diag/probe.txt"
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "saifelsheikh300"
+          git config user.email "saifelsheikh300@users.noreply.github.com"
+          git add -A
+          git commit -m "ci: flow probe on v15"
+          git push origin HEAD:refs/heads/flow-probe-diag --force
+          head -c 4000 /tmp/probe.txt
