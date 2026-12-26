@@ -344,7 +344,7 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
     btn.setAttribute("aria-label", LABEL);
     btn.style.cssText =
       "display:flex;flex-direction:column;align-items:center;justify-content:center;" +
-      "gap:1px;padding:1px 5px;line-height:1";
+      "gap:1px;padding:2px 6px;line-height:1;border:1px solid rgba(128,128,128,.28);border-radius:7px";
     // A thin outline mark drawn with the button's own colour, so it carries the same weight as
     // the bar's other line icons on the light and the dark theme alike. A filled raster mask
     // read as a solid dark blob next to them.
@@ -876,7 +876,9 @@ def drop():
     frappe.db.commit()
     return {"dropped": dropped, "count": frappe.db.count("Item")}
 PROBE
-  C0=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -d '\n')
+  C0OUT=$(bench --site "$SITE" execute frappe.backup_probe.count 2>&1 | tail -2 | tr '\n' '|')
+  echo "CYCLE_C0=$C0OUT"
+  C0=$(printf '%s' "$C0OUT" | tr -dc '0-9' | head -c 6)
   SEED=$(bench --site "$SITE" execute frappe.backup_probe.seed 2>&1 | tail -1)
   C1=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -d '\n')
   BKLOG=$(bench --site "$SITE" backup 2>&1 | tail -2 | tr '\n' '|')
