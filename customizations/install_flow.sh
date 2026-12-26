@@ -304,11 +304,20 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
   function place() {
     var header = document.querySelector("header.navbar");
     if (!header) return false;
-    var brand = header.querySelector("a.navbar-brand");
-    if (!brand || !brand.parentNode) return false;
     if (header.querySelector(".flow-nav-item")) return true;
-    brand.parentNode.insertBefore(build(), brand.nextSibling);
-    return true;
+    var li = build();
+    // the Desk's tools sit in the right hand list, next to the notifications bell
+    var tools = header.querySelector(".navbar-collapse ul.navbar-nav");
+    if (tools) {
+      tools.insertBefore(li, tools.firstChild);
+      return true;
+    }
+    var brand = header.querySelector("a.navbar-brand");
+    if (brand && brand.parentNode) {
+      brand.parentNode.insertBefore(li, brand.nextSibling);
+      return true;
+    }
+    return false;
   }
 
   function watch() {
