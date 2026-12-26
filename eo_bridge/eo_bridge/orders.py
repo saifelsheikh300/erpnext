@@ -170,6 +170,23 @@ def _customer_group(settings):
 	return groups[0] if groups else None
 
 
+def _warehouse(settings):
+	"""المستودع من الإعدادات، وإلا الافتراضي بتاع الشركة، وإلا أول مستودع مش Transit."""
+	configured = settings.get("warehouse") if hasattr(settings, "get") else None
+	if configured and frappe.db.exists("Warehouse", configured):
+		return configured
+	company = settings.get("company") if hasattr(settings, "get") else None
+	if company:
+		wh = frappe.db.get_value("Company", company, "default_warehouse")
+		if wh and frappe.db.exists("Warehouse", wh):
+			return wh
+		rows = frappe.get_all("Warehouse", filters={"company": company, "is_group": 0,
+			"warehouse_type": ["!=", "Transit"]}, limit=1, pluck="name")
+		if rows:
+			return rows[0]
+	return None
+
+
 def _territory(settings):
 	def _leaf(name):
 		if not name:
@@ -250,7 +267,7 @@ def _build_items(payload, settings):
 				"item_code": item_code,
 				"qty": quantity,
 				"rate": as_float(row.get("price")),
-				"warehouse": settings.warehouse,
+				"warehouse": _warehouse(settings),
 			}
 		)
 
@@ -265,7 +282,7 @@ def _build_items(payload, settings):
 				"item_code": settings.shipping_item,
 				"qty": 1,
 				"rate": shipping,
-				"warehouse": settings.warehouse,
+				"warehouse": _warehouse(settings),
 			}
 		)
 
@@ -371,7 +388,7 @@ def _create_sales_order(payload, settings, customer, items, delivery_date, statu
 	sales_order.company = settings.company
 	sales_order.delivery_date = delivery_date
 	sales_order.po_no = payload.get("id")
-	sales_order.set_warehouse = settings.warehouse
+	sales_order.set_warehouse = _warehouse(settings)
 
 	price_list = _selling_price_list(settings)
 	if not price_list:

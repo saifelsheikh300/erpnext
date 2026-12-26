@@ -1,0 +1,309 @@
+INSTALL_RC=0
+=== install tail ===
+=== fresh login shell PATH ===
+BENCH=/home/runner/.local/bin/bench
+NODE=/usr/local/bin/node
+v18.20.8
+=== bench build in a fresh shell, no exports ===
+BUILD_RC=0
+MO file already up to date at /home/runner/frappe/frappe-bench/sites/assets/locale/lt/LC_MESSAGES/hrms.mo
+MO file already up to date at /home/runner/frappe/frappe-bench/sites/assets/locale/ar/LC_MESSAGES/hrms.mo
+Compiling translations for restore_app
+Compiling translations for eo_theme
+Compiling translations for plex_theme
+=== apps.txt ===
+frappe
+eta_compliance
+shipping_custody
+accounting_extras
+erpnext
+eo_bridge
+hrms
+restore_app
+eo_theme
+plex_theme
+--- list-apps ---
+
+frappe            15.132.1 version-15
+erpnext           15.129.5 version-15
+eo_bridge         0.1.0    UNVERSIONED
+accounting_extras 0.1.0    UNVERSIONED
+shipping_custody  0.1.0    UNVERSIONED
+eta_compliance    0.1.0    UNVERSIONED
+hrms              15.64.14 HEAD
+restore_app       0.0.1    UNVERSIONED
+eo_theme          0.0.1    UNVERSIONED
+plex_theme        0.0.1    UNVERSIONED
+
+=== apps dirs ===
+accounting_extras
+eo_bridge
+eo_theme
+erpnext
+eta_compliance
+frappe
+hrms
+plex_theme
+restore_app
+shipping_custody
+=== services ===
+UNIT erpnext enabled=enabled active=active wanted=erpnext-worker.service multi-user.target erpnext-scheduler.service
+UNIT erpnext-redis enabled=enabled active=active wanted=erpnext.service erpnext-worker.service multi-user.target erpnext-scheduler.service
+UNIT erpnext-worker enabled=enabled active=active wanted=multi-user.target
+UNIT erpnext-scheduler enabled=enabled active=active wanted=multi-user.target
+DEFAULT_TARGET=graphical.target
+MULTIUSER_HAS=4
+=== boot extras ===
+no crontab for runner
+ls: cannot access '/etc/rc.local': No such file or directory
+=== port 8000 ===
+HTTP=200
+=== disk ===
+/dev/root       145G   65G   80G  45% /
+LVM_EXPAND_IN_INSTALLER=2
+DISK_GATE=3
+NODE_BLOCK=8
+BENCH_SYMLINK=2
+=== systemd units ===
+/etc/systemd/system/erpnext-redis.service
+/etc/systemd/system/erpnext-scheduler.service
+/etc/systemd/system/erpnext-worker.service
+/etc/systemd/system/erpnext.service
+erpnext-redis.service                        enabled         enabled
+erpnext-scheduler.service                    enabled         enabled
+erpnext-worker.service                       enabled         enabled
+erpnext.service                              enabled         enabled
+=== doctor ===
+DOCTOR_RC=1
+  ℹ مفيش Company على الموقع — شاشة الإعداد الأولى لسه ما اتعملتش. ده طبيعي على تركيب جديد.
+  ℹ الشريط العلوي بيظهر بعد ما تخلّص الإعداد من http://localhost:8000 (أو تنشئ شركة).
+
+==> 9) الوصول من بره (Serve/Funnel)
+
+════════════════════════════════════════════════════════
+  فحوصات (doctor.sh)
+════════════════════════════════════════════════════════
+  ✔ systemd
+  ✔ خدمة ERPNext
+  ✔ MariaDB و redis
+  ✔ التطبيقات
+  ✔ التشغيل التلقائي
+  ✔ البايند على 8000
+  ✔ أصول الواجهة (assets)
+  ℹ إكمال الإعداد (setup_complete) — لسه (طبيعي)
+  ✖ الوصول من بره (Serve/Funnel)
+════════════════════════════════════════════════════════
+  محتاج مراجعة
+════════════════════════════════════════════════════════
+  ✖ الوصول من بره (Serve/Funnel)
+     الحل: Serve/Funnel مش مفعّل — لو محتاجه: فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg 8000 (أو funnel --bg 8000 للوصول العام)
+════════════════════════════════════════════════════════
+  فيه بنود محتاجة إيدك (فوق). الباقي شغال.
+════════════════════════════════════════════════════════
+=== arabic ===
+605
+"ar"
+=== bench version ===
+5.32.0
+=== bench new-site --help ===
+Usage: bench  new-site [OPTIONS] SITE
+
+  Create a new site
+
+Options:
+  --db-name TEXT                  Database name
+  --db-password TEXT              Database password
+  --db-type [mariadb|postgres]    Optional "postgres" or "mariadb". Default is
+                                  "mariadb"
+  --db-host TEXT                  Database Host
+  --db-port INTEGER               Database Port
+  --db-root-username, --mariadb-root-username TEXT
+                                  Root username for MariaDB or PostgreSQL,
+                                  Default is "root"
+  --db-root-password, --mariadb-root-password TEXT
+                                  Root password for MariaDB or PostgreSQL
+  --db-socket, --mariadb-db-socket TEXT
+                                  Database socket for MariaDB or folder
+                                  containing database socket for PostgreSQL
+  --no-mariadb-socket             DEPRECATED: Set MariaDB host to % and use
+                                  TCP/IP Socket instead of using the UNIX
+                                  Socket
+  --mariadb-user-host-login-scope TEXT
+                                  Set the mariadb host for the user login
+                                  scope if you don't want to use the current
+                                  host as login scope which typically is
+                                  ''@'localhost' - may be used when
+                                  initializing a user on a remote host. See
+                                  the mariadb docs on account names for more
+                                  info.
+  --admin-password TEXT           Administrator password for new site
+  --verbose                       Verbose
+  --force                         Force restore if site/database already
+                                  exists
+  --source-sql, --source_sql TEXT
+                                  Initiate database with a SQL file
+  --install-app TEXT              Install app after installation
+  --set-default                   Set the new site as default site
+  --setup-db / --no-setup-db      Create user and database in
+                                  mariadb/postgres; only bootstrap if false
+  --help                          Show this message and exit.
+=== bench restore --help ===
+Usage: bench  restore [OPTIONS] SQL_FILE_PATH
+
+  Restore site database from an sql file
+
+Options:
+  --db-root-username, --mariadb-root-username TEXT
+                                  Root username for MariaDB or PostgreSQL,
+                                  Default is "root"
+  --db-root-password, --mariadb-root-password TEXT
+                                  Root password for MariaDB or PostgreSQL
+  --db-name TEXT                  Database name for site in case it is a new
+                                  one
+  --admin-password TEXT           Administrator password for new site
+  --install-app TEXT              Install app after installation
+  --with-public-files TEXT        Restores the public files of the site, given
+                                  path to its tar file
+  --with-private-files TEXT       Restores the private files of the site,
+                                  given path to its tar file
+  --force                         Ignore the validations and downgrade
+                                  warnings. This action is not recommended
+  --encryption-key TEXT           Backup encryption key  [env var:
+                                  FRAPPE_BACKUP_ENCRYPTION_KEY]
+  --non-interactive               Fail instead of prompting for a missing
+                                  encryption key
+  --help                          Show this message and exit.
+=== fc.out ===
+=== masters counts (before setup.run) ===
+3
+=== setup.run (masters) ===
+/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/setup/workspace/integrations/integrations.json missing
+{'fields': 0, 'scripts': 3, 'groups': {'created': [], 'coded': [], 'same_code_left_alone': []}, 'workspaces': {'masters': {'created': [], 'existing': ['All Customer Groups', 'Individual', 'Commercial', 'All Supplier Groups', 'Local', 'International', 'All Territories', 'Egypt', 'All Item Groups', 'Products', 'Consumable', 'Transit', 'Receiving', 'Dispatch'], 'errors': [], 'uoms': {'created': [], 'existing': ['Nos', 'Unit', 'Kg', 'Meter', 'Box', 'Pair']}}, 'names': {'النسخ الاحتياطية': {'title': 'النسخ الاحتياطية', 'label': 'النسخ الاحتياطية'}}, 'translations': {'Integrations': 'التكاملات', 'Shipping Custody': 'الشحن والعهد', 'HR': 'الموارد البشرية', 'Payroll': 'الرواتب', 'Leaves': 'الإجازات', 'Expense Claims': 'مطالبات المصروفات', 'Performance': 'الأداء', 'Recruitment': 'التوظيف', 'Shift & Attendance': 'الورديات والحضور', 'Employee Lifecycle': 'دورة حياة الموظف', 'Salary Payout': 'صرف الرواتب', 'Tax & Benefits': 'الضرائب والمزايا'}, 'integrations': 'خطأ: Could not find Row #22: Link To: EasyOrders Settings, Row #23: Link To: EasyOrders Order, Row #24: Link To: EasyOrders Item Map, Row #25: Link To: EasyOrders Log', 'accounting': {'added': []}}, 'languages': {'system_settings': 'ar', 'users': {'count': 1, 'sample': ['Administrator']}}, 'guide': {'ok': True, 'source': '/home/runner/work/erpnext-15/erpnext-15/integration-api.md', 'sha256': '953c431c8f91b4ffa42d099d0f02180aed15f242b445a9d56832da75cd52e818', 'bytes': 69257}, 'backup_guide': {'ok': True, 'source': '/home/runner/work/erpnext-15/erpnext-15/docs/BACKUP-RESTORE.md', 'sha256': '057db82ff4d894708e4049e7b578e99982a228e604458d169f27d91350cec406', 'bytes': 7633}, 'translations': {'rows': 178, 'labels': 0}, 'ui_strings': {'added': 0, 'total': 427}}
+{"fields": 0, "scripts": 3, "groups": {"created": [], "coded": [], "same_code_left_alone": []}, "workspaces": {"masters": {"created": [], "existing": ["All Customer Groups", "Individual", "Commercial", "All Supplier Groups", "Local", "International", "All Territories", "Egypt", "All Item Groups", "Products", "Consumable", "Transit", "Receiving", "Dispatch"], "errors": [], "uoms": {"created": [], "existing": ["Nos", "Unit", "Kg", "Meter", "Box", "Pair"]}}, "names": {"\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629": {"title": "\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629", "label": "\u0627\u0644\u0646\u0633\u062e \u0627\u0644\u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629"}}, "translations": {"Integrations": "\u0627\u0644\u062a\u0643\u0627\u0645\u0644\u0627\u062a", "Shipping Custody": "\u0627\u0644\u0634\u062d\u0646 \u0648\u0627\u0644\u0639\u0647\u062f", "HR": "\u0627\u0644\u0645\u0648\u0627\u0631\u062f \u0627\u0644\u0628\u0634\u0631\u064a\u0629", "Payroll": "\u0627\u0644\u0631\u0648\u0627\u062a\u0628", "Leaves": "\u0627\u0644\u0625\u062c\u0627\u0632\u0627\u062a", "Expense Claims": "\u0645\u0637\u0627\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u0635\u0631\u0648\u0641\u0627\u062a", "Performance": "\u0627\u0644\u0623\u062f\u0627\u0621", "Recruitment": "\u0627\u0644\u062a\u0648\u0638\u064a\u0641", "Shift & Attendance": "\u0627\u0644\u0648\u0631\u062f\u064a\u0627\u062a \u0648\u0627\u0644\u062d\u0636\u0648\u0631", "Employee Lifecycle": "\u062f\u0648\u0631\u0629 \u062d\u064a\u0627\u0629 \u0627\u0644\u0645\u0648\u0638\u0641", "Salary Payout": "\u0635\u0631\u0641 \u0627\u0644\u0631\u0648\u0627\u062a\u0628", "Tax & Benefits": "\u0627\u0644\u0636\u0631\u0627\u0626\u0628 \u0648\u0627\u0644\u0645\u0632\u0627\u064a\u0627"}, "integrations": "\u062e\u0637\u0623: Could not find Row #22: Link To: EasyOrders Settings, Row #23: Link To: EasyOrders Order, Row #24: Link To: EasyOrders Item Map, Row #25: Link To: EasyOrders Log", "accounting": {"added": []}}, "languages": {"system_settings": "ar", "users": {"count": 1, "sample": ["Administrator"]}}, "guide": {"ok": true, "source": "/home/runner/work/erpnext-15/erpnext-15/integration-api.md", "sha256": "953c431c8f91b4ffa42d099d0f02180aed15f242b445a9d56832da75cd52e818", "bytes": 69257}, "backup_guide": {"ok": true, "source": "/home/runner/work/erpnext-15/erpnext-15/docs/BACKUP-RESTORE.md", "sha256": "057db82ff4d894708e4049e7b578e99982a228e604458d169f27d91350cec406", "bytes": 7633}, "translations": {"rows": 178, "labels": 0}, "ui_strings": {"added": 0, "total": 427}}
+=== functional areas ===
+Traceback (most recent call last):
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 6, in area
+    msg = fn()
+          ^^^^
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 96, in sale
+    si.submit()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/utils/typing_validations.py", line 32, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1255, in submit
+    return self._submit()
+           ^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1238, in _submit
+    return self.save()
+           ^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 500, in save
+    return self._save(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 553, in _save
+    self.run_post_save_methods()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1340, in run_post_save_methods
+    self.run_method("on_submit")
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1169, in run_method
+    out = Document.hook(fn)(self, *args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1533, in composer
+    return composed(self, method, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1515, in runner
+    add_to_return_value(self, fn(self, *args, **kwargs))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1166, in fn
+    return method_object(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/accounts/doctype/sales_invoice/sales_invoice.py", line 571, in on_submit
+    self.update_stock_ledger()
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/controllers/selling_controller.py", line 842, in update_stock_ledger
+    self.make_sl_entries(sl_entries, allow_negative_stock=allow_negative_stock)
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/controllers/stock_controller.py", line 1420, in make_sl_entries
+    make_sl_entries(sl_entries, allow_negative_stock, via_landed_cost_voucher)
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/stock/stock_ledger.py", line 186, in make_sl_entries
+    repost_current_voucher(args, allow_negative_stock, via_landed_cost_voucher)
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/stock/stock_ledger.py", line 228, in repost_current_voucher
+    update_entries_after(
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/stock/stock_ledger.py", line 762, in __init__
+    self.build()
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/stock/stock_ledger.py", line 867, in build
+    self.raise_exceptions()
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/stock/stock_ledger.py", line 2447, in raise_exceptions
+    frappe.throw(message, NegativeStockError, title=_("Insufficient Stock"))
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 620, in throw
+    msgprint(
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 585, in msgprint
+    _raise_exception()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 536, in _raise_exception
+    raise exc
+erpnext.stock.stock_ledger.NegativeStockError: <strong>2.0</strong> units of <a href="/app/Form/Item/CI-ITEM-1" style="font-weight: bold;">Item CI-ITEM-1: CI Item</a> needed in <a href="/app/Form/Warehouse/Finished%20Goods%20-%20CTC" style="font-weight: bold;">Warehouse Finished Goods - CTC</a> to complete this transaction.
+Traceback (most recent call last):
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 6, in area
+    msg = fn()
+          ^^^^
+  File "/home/runner/frappe/frappe-bench/apps/plex_theme/plex_theme/ci_check.py", line 161, in eo_bridge
+    res = handle_order_created(ev.name, payload)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/eo_bridge/eo_bridge/orders.py", line 46, in handle_order_created
+    sales_order = _create_sales_order(payload, settings, customer, items, delivery_date, status)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/eo_bridge/eo_bridge/orders.py", line 423, in _create_sales_order
+    sales_order.insert()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 431, in insert
+    self.run_before_save_methods()
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/controllers/stock_controller.py", line 1972, in run_before_save_methods
+    super().run_before_save_methods()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1300, in run_before_save_methods
+    self.run_method("validate")
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1169, in run_method
+    out = Document.hook(fn)(self, *args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1533, in composer
+    return composed(self, method, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1515, in runner
+    add_to_return_value(self, fn(self, *args, **kwargs))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/document.py", line 1166, in fn
+    return method_object(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/selling/doctype/sales_order/sales_order.py", line 256, in validate
+    self.validate_warehouse()
+  File "/home/runner/frappe/frappe-bench/apps/erpnext/erpnext/selling/doctype/sales_order/sales_order.py", line 434, in validate_warehouse
+    frappe.throw(
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 620, in throw
+    msgprint(
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 585, in msgprint
+    _raise_exception()
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 536, in _raise_exception
+    raise exc
+erpnext.selling.doctype.sales_order.sales_order.WarehouseRequired: Source warehouse required for stock item CI-ITEM-1
+AREA setup: PASS company=CI Test Co currency=EGP warehouse=Finished Goods - CTC cg=Commercial sg=International ig=Consumable terr=Egypt
+AREA sale: FAIL <strong>2.0</strong> units of <a href="/app/Form/Item/CI-ITEM-1" style="font-weight: bold;">Item CI-ITEM-1: CI Item</a> needed in <a href="/app/Form/Warehouse/Finished%20Goods%20-%20CTC" style="font-weight: bold;">Warehouse Finished Goods - CTC</a> to complete this transaction.
+AREA purchase: PASS MAT-PRE-2026-00001 docstatus=1 SLE qty=5.0
+AREA stock: PASS MAT-STE-2026-00001 qty 5.0 -> 4.0
+AREA accounting: PASS debit=278.78 credit=278.78 gl_rows=4
+AREA eo_bridge: FAIL Source warehouse required for stock item CI-ITEM-1
+AREAS_OK 4/6
+FC_RC=0
+=== backup ===
+BACKUP_RC=0
+BACKUP_FILE=/home/runner/frappe/frappe-bench/sites/site1.local/private/backups/20261226_091422-site1_local-database.sql.gz
+NEWSITE_RC=0 NEWSITE_FORCE_RC=0
+RESTORE_RC=0 RESTORE_FORCE_RC=0
+AREA backup_restore: source_invoices={"sales_invoices": 1, "gl_entries": 4, "items": 1} restored_invoices={"sales_invoices": 1, "gl_entries": 4, "items": 1}
+=== ns.log ===
+Warning: MariaDB version ['10.11', '14'] is more than 10.8 which is not yet tested with Frappe Framework.
+
+Installing frappe...
+Updating DocTypes for frappe.............................................................................................................................................................................................................................................................................................................................................................
+Updating Dashboard for frappe
+*** Scheduler is disabled ***
+=== rs.log ===
+Warning: MariaDB version ['10.11', '14'] is more than 10.8 which is not yet tested with Frappe Framework.
+App frappe already installed
+*** Scheduler is disabled ***
+Site restore.local has been restored
+FC_FAILS=2
+FC_AREAS=7
