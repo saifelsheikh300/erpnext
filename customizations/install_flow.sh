@@ -873,6 +873,14 @@ def seed(tag="x"):
     return made
 
 
+def cleanup():
+    codes = frappe.get_all("Item", filters={"item_code": ["like", "PROBE-%"]}, pluck="name")
+    for code in codes:
+        frappe.delete_doc("Item", code, force=True, ignore_permissions=True)
+    frappe.db.commit()
+    return len(codes)
+
+
 def drop(tag="x"):
     dropped = 0
     for i in range(1, 3):
@@ -899,7 +907,10 @@ PROBE
     D1=$(ex frappe.backup_probe.drop --args "[\"$TAG\"]")
     C2=$(num "$(ex frappe.backup_probe.count)")
     T2=$(num "$(ex frappe.backup_probe.count_tag --args "[\"$TAG\"]")")
-    RL=$(timeout 900 bench --site "$SITE" restore "$BFILE" --yes --mariadb-root-password "${DBPASS:-CiDbPass123}" </dev/null 2>&1 | tail -3 | tr '\n' '|')
+    RPW=$(python3 -c "import json;c=json.load(open('sites/common_site_config.json'));print(c.get('root_password') or c.get('mariadb_root_password') or '')" 2>/dev/null)
+    RARGS=(--force)
+    [ -n "$RPW" ] && RARGS+=(--mariadb-root-password "$RPW")
+    RL=$(timeout 900 bench --site "$SITE" restore "$BFILE" "${RARGS[@]}" </dev/null 2>&1 | tail -3 | tr '\n' '|')
     bench --site "$SITE" migrate >/dev/null 2>&1
     bench --site "$SITE" clear-cache >/dev/null 2>&1
     sudo systemctl restart erpnext >/dev/null 2>&1
@@ -912,6 +923,7 @@ PROBE
     cy "CYCLE${N}_BACKUP_LOG=$BK"
     cy "CYCLE${N}_RESTORE_LOG=$RL"
   done
+  cy "CLEANUP=$(ex frappe.backup_probe.cleanup)"
   set -e
 fi
 
