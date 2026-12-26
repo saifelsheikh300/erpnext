@@ -1240,6 +1240,10 @@ sleep 6
 echo "FLOW_AFTER=$(pgrep -af 'flow-server' | head -1 | cut -c1-120)"
 echo "FLOW_LOG=$(tail -3 /tmp/flowrestart.log 2>/dev/null | tr '\n' '|' | cut -c1-200)"
 
+say "لوج flow-server"
+echo "FLOWLS=$(ls flow-server 2>/dev/null | tr '\n' ',' | cut -c1-160)"
+echo "FLOWLOG=$(tail -30 flow-server/*.log 2>/dev/null | tr '\n' '|' | cut -c1-900)"
+
 say "ملخص الاختبارات (آخر سطور التشغيل)"
 echo "SUMMARY_CYCLES=$(grep -E '^CYCLE[0-9] ' /tmp/cycle_report.txt 2>/dev/null | tr '\n' '|' | cut -c1-900)"
 echo "SUMMARY_END"
