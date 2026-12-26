@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# يركّب Flow (الـAI بتاع frappe v16) جوه frappe v15. آمن لو اتشغّل أكتر من مرة.
+# يركّب المساعد (Flow — الـAI بتاع frappe v16) جوه frappe v15. آمن لو اتشغّل أكتر من مرة.
 # الاستخدام: bash customizations/install_flow.sh <site> [bench-dir]
 set -euo pipefail
 
@@ -9,6 +9,10 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # كوميت frappe v16 المثبّت اللي بناخد منه flow
 V16_SHA="${FLOW_V16_SHA:-1e59ebb8121933131de8bea83d58e8e6c80ac43b}"
+
+# الاسم اللي بيظهر للمستخدم — المكان الوحيد اللي يتغير منه.
+# الأسماء الداخلية (flow, Flow Provider, Flow Settings) تفضل زي ما هي.
+FLOW_LABEL="${FLOW_LABEL:-المساعد الذكي}"
 
 say() { printf '\n==> %s\n' "$*"; }
 warn() { printf '\n⚠ %s\n' "$*" >&2; }
@@ -43,7 +47,9 @@ cp -a "$F/frappe/api/discovery.py" apps/frappe/frappe/api/discovery.py
 mkdir -p apps/frappe/ui/island
 cp -a "$F/ui/island/host.js" apps/frappe/ui/island/host.js
 cp -a "$F/frappe/public/js/flow_launcher.bundle.js" apps/frappe/frappe/public/js/flow_launcher.bundle.js
-ok "flow + www/flow + discovery + host + launcher"
+mkdir -p apps/frappe/frappe/public/images
+cp -a "$F/frappe/public/images/flow.png" apps/frappe/frappe/public/images/flow.png
+ok "flow + www/flow + discovery + host + launcher + اللوجو"
 
 M="apps/frappe/frappe/modules.txt"
 if [ -s "$M" ] && [ -n "$(tail -c1 "$M")" ]; then echo >> "$M"; fi
@@ -112,15 +118,213 @@ if 'frappe.flow.launcher.add_to_page' not in s:
     add.append('after_request = (after_request or []) + ["frappe.flow.launcher.add_to_page"]')
 if 'flow_nav_button.js' not in s:
     add.append('app_include_js = (app_include_js or []) + ["/assets/frappe/js/flow_nav_button.js"]')
+if 'frappe.flow.v15_install.post_install' not in s:
+    add.append('after_migrate = (after_migrate or []) + ["frappe.flow.v15_install.post_install"]')
 if add:
     io.open(p, 'w', encoding='utf-8').write(s.rstrip() + '\n\n' + '\n'.join(add) + '\n')
 print('HOOKS', add)
 PYHOOKS
-ok "after_request + app_include_js"
+ok "after_request + app_include_js + after_migrate"
+
+say "اسم المساعد + مكانه جوه التكاملات"
+cat > apps/frappe/frappe/flow/v15_install.py <<PYV15
+# -*- coding: utf-8 -*-
+# اسم المساعد الظاهر + مكانه فى الديسك. البايثون ده بيتعمل من install_flow.sh،
+# والاسم فوق هنا وفى flow_nav_button.js وصفحة /flow كله جايى من سطر واحد فى السكربت.
+import frappe
+
+FLOW_LABEL = u"$FLOW_LABEL"
+FLOW_WORKSPACE = "Flow"
+FLOW_PARENT = "Integrations"
+
+
+def post_install():
+    """يسمّى وورك سبيس Flow بالاسم الظاهر ويحطه جوه التكاملات بدل ما يبقى بند مستقل."""
+    out = {"label": FLOW_LABEL}
+    try:
+        if frappe.db.exists("Workspace", FLOW_WORKSPACE):
+            ws = frappe.get_doc("Workspace", FLOW_WORKSPACE)
+            changed = False
+            if ws.label != FLOW_LABEL:
+                ws.label = FLOW_LABEL
+                changed = True
+            if ws.title != FLOW_LABEL:
+                ws.title = FLOW_LABEL
+                changed = True
+            if frappe.db.exists("Workspace", FLOW_PARENT) and ws.get("parent_page") != FLOW_PARENT:
+                ws.parent_page = FLOW_PARENT
+                changed = True
+            if ws.is_hidden:
+                ws.is_hidden = 0
+                changed = True
+            if not ws.public:
+                ws.public = 1
+                changed = True
+            if changed:
+                ws.flags.ignore_links = True
+                ws.save(ignore_permissions=True)
+            out["workspace"] = ws.name
+            out["parent_page"] = ws.get("parent_page")
+        # الترجمة: لو migrate أعاد ضبط الليبل الإنجليزى، العربية تفضل ظاهرة
+        try:
+            name = frappe.db.get_value(
+                "Translation", {"source_text": "Flow", "language": "ar"}
+            )
+            if name:
+                tr = frappe.get_doc("Translation", name)
+                if tr.translated_text != FLOW_LABEL:
+                    tr.translated_text = FLOW_LABEL
+                    tr.save(ignore_permissions=True)
+            else:
+                tr = frappe.new_doc("Translation")
+                tr.language = "ar"
+                tr.source_text = "Flow"
+                tr.translated_text = FLOW_LABEL
+                tr.save(ignore_permissions=True)
+            from frappe.translate import clear_cache
+
+            clear_cache()
+            out["translation"] = FLOW_LABEL
+        except Exception as e:
+            out["translation_error"] = str(e)[:200]
+        frappe.db.commit()
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "flow v15 post_install")
+        out["error"] = frappe.get_traceback()[-500:]
+    return out
+PYV15
+python3 -m py_compile apps/frappe/frappe/flow/v15_install.py
+ok "v15_install.py"
+
+say "صفحة /flow: لوجو ERPNext + تابات فوق"
+cat > "$TMP/flow_header.html" <<HDR
+<div class="flow-topbar" dir="rtl">
+<a class="flow-brand" href="/app"><img src="/assets/erpnext/images/erpnext-logo.svg" alt="ERPNext" onerror="this.onerror=null;this.src='/assets/frappe/images/frappe-framework-logo.svg'"><span>$FLOW_LABEL</span></a>
+<nav class="flow-tabs">
+<a class="active" href="/flow">المحادثات</a>
+<a href="/app/flow-agent">الوكلاء</a>
+<a href="/app/flow-knowledge-base">المعرفة</a>
+<a href="/app/flow-settings">الإعدادات</a>
+</nav>
+<a class="flow-close" href="/app" title="رجوع للديسك">✕</a>
+</div>
+HDR
+HDR_FILE="$TMP/flow_header.html" FLOW_LABEL="$FLOW_LABEL" python3 - <<'PYHTML'
+import io, os
+
+p = 'apps/frappe/frappe/www/flow/index.html'
+s = io.open(p, encoding='utf-8').read()
+label = os.environ['FLOW_LABEL']
+hdr = io.open(os.environ['HDR_FILE'], encoding='utf-8').read().strip()
+
+style = """
+\t\t<style>
+\t\t\thtml, body { height: 100%; margin: 0; overflow: hidden; }
+\t\t\t#app { height: calc(100vh - 52px); }
+\t\t\t.flow-topbar { display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 14px;
+\t\t\t\tbackground: #fff; border-bottom: 1px solid var(--gray-200, #e2e2e2);
+\t\t\t\tfont-family: Inter, system-ui, -apple-system, sans-serif; font-size: 13px; box-sizing: border-box; }
+\t\t\t.flow-brand { display: flex; align-items: center; gap: 8px; text-decoration: none;
+\t\t\t\tcolor: var(--ink-gray-9, #171717); font-weight: 600; }
+\t\t\t.flow-brand img { height: 24px; width: auto; display: block; }
+\t\t\t.flow-tabs { display: flex; gap: 4px; margin-inline-start: 10px; }
+\t\t\t.flow-tabs a { padding: 6px 12px; border-radius: 8px; text-decoration: none;
+\t\t\t\tcolor: var(--ink-gray-6, #525252); white-space: nowrap; }
+\t\t\t.flow-tabs a:hover { background: var(--gray-100, #f4f4f4); color: var(--ink-gray-9, #171717); }
+\t\t\t.flow-tabs a.active { background: var(--gray-200, #ededed); color: var(--ink-gray-9, #171717); font-weight: 600; }
+\t\t\t.flow-close { margin-inline-start: auto; color: var(--ink-gray-5, #8d8d8d);
+\t\t\t\ttext-decoration: none; font-size: 16px; padding: 2px 8px; border-radius: 6px; }
+\t\t\t.flow-close:hover { background: var(--gray-100, #f4f4f4); color: var(--ink-gray-9, #171717); }
+\t\t</style>
+"""
+
+if 'flow-topbar' not in s:
+    s = s.replace('<body>', '<body>\n' + hdr + '\n', 1)
+if 'flow-topbar' in s and '.flow-topbar {' not in s:
+    s = s.replace('</head>', style + '\t</head>', 1)
+s = s.replace('<title>Flow</title>', '<title>' + label + '</title>')
+s = s.replace('alt="Flow"', 'alt="' + label + '"')
+io.open(p, 'w', encoding='utf-8').write(s)
+print('HTML topbar:', 'flow-topbar' in s, '| title:', '<title>' + label in s)
+PYHTML
+ok "index.html اتظبط"
 
 say "زرار الديسك"
-cp "$HERE/frappe_flow/flow_nav_button.js" apps/frappe/frappe/public/js/flow_nav_button.js
-ok "flow_nav_button.js"
+cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
+// Adds the assistant's launcher button to the Desk navbar: Flow's own logo with a small label
+// under it, placed right next to the ERPNext logo so it shows on every /app page. Flow's launcher
+// (from frappe v16) opens the side panel on a click on any [data-flow-toggle] element, so this
+// only has to place the button and keep it there across Desk route changes.
+(function () {
+  var LABEL = "__FLOW_LABEL__";
+  var LOGO = "/assets/frappe/images/flow.png";
+
+  function build() {
+    var li = document.createElement("li");
+    li.className = "nav-item flow-nav-item";
+    li.style.cssText = "list-style:none;margin-inline-start:4px;margin-inline-end:10px";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-reset nav-link";
+    btn.setAttribute("data-flow-toggle", "");
+    btn.setAttribute("title", LABEL + " (Ctrl+I)");
+    btn.setAttribute("aria-label", LABEL);
+    btn.style.cssText =
+      "display:flex;flex-direction:column;align-items:center;justify-content:center;" +
+      "gap:1px;padding:2px 8px;line-height:1";
+    var img = document.createElement("img");
+    img.src = LOGO;
+    img.width = 18;
+    img.height = 18;
+    img.alt = "";
+    img.style.cssText = "display:block;border-radius:4px";
+    var label = document.createElement("span");
+    label.textContent = LABEL;
+    label.style.cssText = "font-size:9px;font-weight:500;white-space:nowrap";
+    btn.appendChild(img);
+    btn.appendChild(label);
+    li.appendChild(btn);
+    return li;
+  }
+
+  function place() {
+    var header = document.querySelector("header.navbar");
+    if (!header) return false;
+    var brand = header.querySelector("a.navbar-brand");
+    if (!brand || !brand.parentNode) return false;
+    if (header.querySelector(".flow-nav-item")) return true;
+    brand.parentNode.insertBefore(build(), brand.nextSibling);
+    return true;
+  }
+
+  function watch() {
+    if (!place()) {
+      setTimeout(watch, 300);
+      return;
+    }
+    var header = document.querySelector("header.navbar");
+    if (header) {
+      new MutationObserver(place).observe(header, { childList: true, subtree: true });
+    }
+    // Desk swaps the whole header on some route changes; a slow tick keeps the button there.
+    setInterval(place, 2000);
+    if (window.frappe && frappe.router && frappe.router.on) {
+      frappe.router.on("change", function () {
+        setTimeout(place, 100);
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", watch);
+  } else {
+    watch();
+  }
+})();
+PYNAVJS
+sed -i "s|__FLOW_LABEL__|$FLOW_LABEL|" apps/frappe/frappe/public/js/flow_nav_button.js
+grep -q "$FLOW_LABEL" apps/frappe/frappe/public/js/flow_nav_button.js
+ok "flow_nav_button.js (جنب اللوجو)"
 
 say "مكتبات بايثون"
 env/bin/pip install -q httpx pdfplumber python-docx sqlite-vec orjson redis fastapi uvicorn
@@ -144,9 +348,15 @@ ok "الواجهة ومفاتيح assets.json"
 say "بناء وmigrate"
 bench build >/tmp/flow_build.log 2>&1 || warn "bench build رجّع تحذير (شوف /tmp/flow_build.log)"
 bench --site "$SITE" migrate >/tmp/flow_migrate.log 2>&1 || { warn "migrate فشل (شوف /tmp/flow_migrate.log)"; exit 1; }
+ok "migrate"
+
+say "الاسم والمكان"
+bench --site "$SITE" execute frappe.flow.v15_install.post_install 2>&1 | tail -3 || warn "post_install رجّع تحذير"
+ok "post_install"
+
 sudo systemctl restart erpnext >/dev/null 2>&1 || true
 ok "تم"
 
 echo
-echo "  Flow جاهز على $SITE — افتح /flow أو زرار Flow في شريط الديسك."
+echo "  $FLOW_LABEL جاهز على $SITE — افتح /flow أو زرار $FLOW_LABEL فى شريط الديسك (جنب لوجو ERPNext)."
 echo "  المفتاح: Flow Settings → Providers، أو /flow → Choose a provider → Gemini."
