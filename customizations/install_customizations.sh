@@ -131,3 +131,14 @@ cat <<'MSG'
   /app/item-group       -> every group has a code in "كود المجموعة"
   /app/shipping-settings, /app/shipment, /app/rep-custody -> شركات الشحن وعهدة المناديب (قسم 10 في SETUP.md)
 MSG
+
+say "8/8 Flow (الـAI بتاع frappe v16)"
+if [ -f "$HERE/install_flow.sh" ]; then
+  if bash "$HERE/install_flow.sh" "$SITE" "$BENCH_DIR"; then
+    echo "  ✔ Flow اتسطّب — افتح /flow أو زرار Flow في شريط الديسك"
+  else
+    echo "  ⚠ تسطيب Flow رجّع خطأ؛ باقي التخصيصات شغالة. تقدر تشغّله لوحده: bash $HERE/install_flow.sh $SITE $BENCH_DIR" >&2
+  fi
+else
+  echo "  install_flow.sh مش موجود — اتخطّى"
+fi
