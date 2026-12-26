@@ -12,113 +12,96 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
-      - name: add the ai_bridge files to plex_theme
+      - name: fix the ai_bridge layout inside plex_theme
         run: |
           set -euo pipefail
-          base64 -d > /tmp/aib.tgz <<'AIBB64'
-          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
-          AIBB64
-          tar xzf /tmp/aib.tgz -C customizations/apps/plex_theme/plex_theme
-          ls customizations/apps/plex_theme/plex_theme/ai_bridge customizations/apps/plex_theme/plex_theme/page/ai
-          python3 - <<'PYPATCH'
-          import io
-          p = 'customizations/apps/plex_theme/plex_theme/hooks.py'
-          s = io.open(p, encoding='utf-8').read()
-          if 'ai_bridge.css' not in s:
-              old = 'app_include_css = "/assets/plex_theme/css/plex.css"'
-              new = 'app_include_css = ["/assets/plex_theme/css/plex.css", "/assets/plex_theme/css/ai_bridge.css"]'
-              if old in s:
-                  s = s.replace(old, new)
-              else:
-                  s = s.rstrip() + chr(10) + chr(10) + 'app_include_css = ["/assets/plex_theme/css/plex.css", "/assets/plex_theme/css/ai_bridge.css"]' + chr(10)
-              io.open(p, 'w', encoding='utf-8').write(s)
-          print('HOOKS_OK', 'ai_bridge.css' in io.open(p, encoding='utf-8').read())
-          PYPATCH
+          python3 - <<'PYFIX'
+          import io, os, shutil, json
+          A = 'customizations/apps/plex_theme/plex_theme'
+          p = A + '/modules.txt'
+          mods = [l.strip() for l in io.open(p, encoding='utf-8').read().splitlines() if l.strip()]
+          if 'AI Bridge' not in mods:
+              mods.append('AI Bridge')
+          io.open(p, 'w', encoding='utf-8').write('\n'.join(mods) + '\n')
+          print('MODULES', mods)
+          src = A + '/page/ai'
+          dst = A + '/ai_bridge/page/ai'
+          if os.path.isdir(src):
+              os.makedirs(A + '/ai_bridge/page', exist_ok=True)
+              if os.path.isdir(dst):
+                  shutil.rmtree(dst)
+              shutil.move(src, dst)
+              shutil.rmtree(A + '/page', ignore_errors=True)
+          print('PAGE_FILES', sorted(os.listdir(dst)))
+          jp = dst + '/ai.json'
+          j = json.load(io.open(jp, encoding='utf-8'))
+          j['module'] = 'AI Bridge'
+          json.dump(j, io.open(jp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+          dp = A + '/ai_bridge/doctype/ai_bridge_settings/ai_bridge_settings.json'
+          d = json.load(io.open(dp, encoding='utf-8'))
+          d['module'] = 'AI Bridge'
+          json.dump(d, io.open(dp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+          print('JSON_MODULE', j['module'], d['module'])
+          os.makedirs(A + '/public/js', exist_ok=True)
+          shutil.copyfile(dst + '/ai.js', A + '/public/js/ai_bridge.js')
+          print('JS_BYTES', os.path.getsize(A + '/public/js/ai_bridge.js'))
+          inst = A + '/ai_bridge/install.py'
+          io.open(inst, 'w', encoding='utf-8').write('''import frappe
+
+
+          def after_migrate():
+              try:
+                  frappe.reload_doc("ai_bridge", "doctype", "ai_bridge_settings", force=True)
+                  frappe.reload_doc("ai_bridge", "page", "ai", force=True)
+              except Exception as e:
+                  print("AFTER_MIGRATE_ERR", e)
+
+
+          def diag():
+              print("PAGE_EXISTS", frappe.db.exists("Page", "ai") or "NO")
+              print("DOCTYPE_EXISTS", frappe.db.exists("DocType", "AI Bridge Settings") or "NO")
+              print("SETUP_COMPLETE", frappe.is_setup_complete())
+              print("COMPANIES", frappe.get_all("Company", pluck="name"))
+              print("APPS", frappe.get_installed_apps())
+
+
+          def make_company():
+              from frappe.desk.page.setup_wizard.setup_wizard import setup_complete
+              if frappe.db.exists("Company", "Demo Co"):
+                  print("COMPANY_ALREADY Demo Co")
+                  return
+              args = {
+                  "language": "en",
+                  "country": "Egypt",
+                  "timezone": "Africa/Cairo",
+                  "currency": "EGP",
+                  "company_name": "Demo Co",
+                  "company_abbr": "DEMO",
+                  "chart_of_accounts": "Standard",
+                  "domain": "Distribution",
+                  "fy_start_date": "2026-01-01",
+                  "fy_end_date": "2026-12-31",
+              }
+              res = setup_complete(args)
+              print("SETUP_RESULT", res)
+              print("COMPANY_NOW", frappe.get_all("Company", pluck="name"))
+          ''')
+          h = io.open(A + '/hooks.py', encoding='utf-8').read()
+          if 'ai_bridge.js' not in h:
+              h = h.rstrip() + '\n\napp_include_js = ["/assets/plex_theme/js/ai_bridge.js"]\n'
+          if 'plex_theme.ai_bridge.install.after_migrate' not in h:
+              h = h.rstrip() + '\nafter_migrate = (after_migrate or []) + ["plex_theme.ai_bridge.install.after_migrate"]\n'
+          io.open(A + '/hooks.py', 'w', encoding='utf-8').write(h)
+          print('HOOKS_OK', 'ai_bridge.js' in h, 'install.after_migrate' in h)
+          PYFIX
       - name: install v15 with known passwords
         run: |
           set +e
           printf 'DBPASS=CiDbPass123\nADMINPASS=CiAdmin123\n' > $HOME/erpnext-passwords.txt
           bash install-bench-ubuntu.sh > /tmp/inst.log 2>&1
           echo "INSTALL_RC=$?" > /tmp/ai_diag.txt
-          tail -20 /tmp/inst.log >> /tmp/ai_diag.txt
-      - name: put the patched app in place and migrate
+          tail -6 /tmp/inst.log >> /tmp/ai_diag.txt
+      - name: sync app, migrate, restart and prove
         run: |
           set +e
           B=$HOME/frappe/frappe-bench
@@ -127,13 +110,18 @@ jobs:
           bench --site site1.local migrate > /tmp/mig.log 2>&1
           echo "MIGRATE_RC=$?" >> /tmp/ai_diag.txt
           bench --site site1.local clear-cache >> /tmp/ai_diag.txt 2>&1
-          echo "=== page exists ===" >> /tmp/ai_diag.txt
-          bench --site site1.local execute frappe.db.exists --args '["Page", "ai"]' >> /tmp/ai_diag.txt 2>&1
-          echo "=== doctype exists ===" >> /tmp/ai_diag.txt
-          bench --site site1.local execute frappe.db.exists --args '["DocType", "AI Bridge Settings"]' >> /tmp/ai_diag.txt 2>&1
-          echo "=== status api ===" >> /tmp/ai_diag.txt
-          bench --site site1.local execute plex_theme.ai_bridge.api.status >> /tmp/ai_diag.txt 2>&1
+          sudo systemctl restart erpnext
+          sleep 10
+          echo "=== make company ===" >> /tmp/ai_diag.txt
+          bench --site site1.local execute plex_theme.ai_bridge.install.make_company >> /tmp/ai_diag.txt 2>&1
+          echo "=== diag ===" >> /tmp/ai_diag.txt
+          bench --site site1.local execute plex_theme.ai_bridge.install.diag >> /tmp/ai_diag.txt 2>&1
           echo "HTTP_AI=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/app/ai)" >> /tmp/ai_diag.txt
+          echo "HTTP_JS=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/assets/plex_theme/js/ai_bridge.js)" >> /tmp/ai_diag.txt
+          echo "HTTP_CSS=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/assets/plex_theme/css/ai_bridge.css)" >> /tmp/ai_diag.txt
+          echo "HTTP_STATUS=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/method/plex_theme.ai_bridge.api.status)" >> /tmp/ai_diag.txt
+          echo "=== migrate tail ===" >> /tmp/ai_diag.txt
+          tail -25 /tmp/mig.log >> /tmp/ai_diag.txt
       - name: tunnel
         run: |
           set +e
@@ -150,7 +138,7 @@ jobs:
           git config user.name "saifelsheikh300"
           git config user.email "saifelsheikh300@users.noreply.github.com"
           git add -A
-          git commit -m "ci: ai_bridge screen for v15" || true
+          git commit -m "ci: ai_bridge screen for v15 (module layout fix)" || true
           git pull --rebase --autostash || true
           git push || true
           cat /tmp/ai_diag.txt
