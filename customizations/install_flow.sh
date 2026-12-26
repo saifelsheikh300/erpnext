@@ -1233,5 +1233,5 @@ echo "AUDIT_FLOWLOG=$(tail -5 flow-server/flow.log 2>/dev/null | tr '\n' '|' | c
 echo "AUDIT_WEBLOG=$(tail -5 logs/web.log 2>/dev/null | tr '\n' '|' | cut -c1-320)"
 
 say "ملخص الاختبارات (آخر سطور التشغيل)"
-echo "SUMMARY=$(tr '\n' '|' < /tmp/cycle_report.txt 2>/dev/null | cut -c1-900)"
+echo "SUMMARY_CYCLES=$(grep -E '^CYCLE[0-9] ' /tmp/cycle_report.txt 2>/dev/null | tr '\n' '|' | cut -c1-900)"
 echo "SUMMARY_END"
