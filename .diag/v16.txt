@@ -5,10 +5,14 @@ INSTALL16_RC=0
     - الوصول من بره: Tailscale مش متصل — سجّل الدخول وبعدها: sudo tailscale serve --bg 8000
 
 /home/runner/frappe/frappe-bench/apps/frappe/frappe/flow
-WARN: Command not being executed in bench directory
-Usage: bench [OPTIONS] COMMAND [ARGS]...
-Try 'bench --help' for help.
-
-Error: No such option: --site
+20
 HTTP_FLOW=301
-TUNNEL=
+2026-12-26T10:34:49Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=ee20173c-d249-42d3-9cc1-f7bbf9b42f0a status=pass target=region1.v2.argotunnel.com
+2026-12-26T10:34:49Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=ee20173c-d249-42d3-9cc1-f7bbf9b42f0a status=pass target=region2.v2.argotunnel.com
+2026-12-26T10:34:49Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=ee20173c-d249-42d3-9cc1-f7bbf9b42f0a status=pass target=region1.v2.argotunnel.com
+2026-12-26T10:34:49Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=ee20173c-d249-42d3-9cc1-f7bbf9b42f0a status=pass target=region2.v2.argotunnel.com
+2026-12-26T10:34:49Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=ee20173c-d249-42d3-9cc1-f7bbf9b42f0a status=pass target=region1.v2.argotunnel.com
+2026-12-26T10:34:49Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=ee20173c-d249-42d3-9cc1-f7bbf9b42f0a status=pass target=region2.v2.argotunnel.com
+2026-12-26T10:34:49Z INF precheck component="Cloudflare API" details="API is reachable" run_id=ee20173c-d249-42d3-9cc1-f7bbf9b42f0a status=pass target=api.cloudflare.com:443
+2026-12-26T10:34:49Z INF precheck complete hard_fail=false run_id=ee20173c-d249-42d3-9cc1-f7bbf9b42f0a suggested_protocol=quic
+TUNNEL=https://basically-elimination-hardware-reasoning.trycloudflare.com
