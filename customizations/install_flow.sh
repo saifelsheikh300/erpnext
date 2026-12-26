@@ -350,15 +350,15 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
     // read as a solid dark blob next to them.
     var icon = document.createElement("span");
     icon.setAttribute("aria-hidden", "true");
-    icon.style.cssText = "display:block;width:16px;height:16px;line-height:0;opacity:.95";
+    icon.style.cssText = "display:block;width:17px;height:17px;line-height:0";
     icon.innerHTML =
-      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"' +
-      ' stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"' +
+      ' stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M6.75 9.6A2.85 2.85 0 0 1 9.6 6.75h4.8a2.85 2.85 0 0 1 2.85 2.85v3.3a2.85 2.85 0 0 1-2.85 2.85h-3.2l-2.85 2.2v-2.35a2.85 2.85 0 0 1-1.6-2.6z"/>' +
       "</svg>";
     var label = document.createElement("span");
     label.textContent = LABEL;
-    label.style.cssText = "font-size:8px;font-weight:400;letter-spacing:.1px;opacity:.85;white-space:nowrap";
+    label.style.cssText = "font-size:8.5px;font-weight:500;letter-spacing:.1px;white-space:nowrap";
     btn.appendChild(icon);
     btn.appendChild(label);
     li.appendChild(btn);
@@ -485,10 +485,88 @@ cat > apps/frappe/frappe/public/css/sidebar_smooth.css <<'CSSSMOOTH'
 CSSSMOOTH
 ok "sidebar_smooth.css"
 cat > apps/frappe/frappe/public/js/sidebar_smooth.js <<'JSSMOOTH'
-// Sidebar sub menus open and close with the Desk's own instant toggle.
-// The slide animation that used to live here could freeze the page when a menu was
-// clicked, so it is switched off until it can be made safe. Keep the file so the
-// hooks entry stays valid.
+// Opens and closes the Desk sidebar's sub menus with a short slide instead of a jump.
+// The busy flag stays set until our own class change has reached the observer, otherwise
+// close() sees its own "hidden" and starts again, and the page locks up.
+(function () {
+  var DUR = 200;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var EASE = "cubic-bezier(.2, .8, .2, 1)";
+
+  function release(el) {
+    clearTimeout(el._eoTimer);
+    el._eoTimer = setTimeout(function () { el._eoBusy = false; }, 0);
+  }
+
+  function run(el, from, to, done) {
+    el.style.overflow = "hidden";
+    el.style.height = from + "px";
+    var finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      clearTimeout(el._eoWatch);
+      done();
+    }
+    var a = el.animate(
+      [{ height: from + "px", opacity: from ? 1 : 0 }, { height: to + "px", opacity: to ? 1 : 0 }],
+      { duration: DUR, easing: EASE }
+    );
+    a.onfinish = finish;
+    a.oncancel = finish;
+    clearTimeout(el._eoWatch);
+    el._eoWatch = setTimeout(finish, DUR + 500);
+  }
+
+  function open(el) {
+    if (el._eoBusy) return;
+    var h = el.scrollHeight;
+    if (!h) return;
+    el._eoBusy = true;
+    run(el, 0, h, function () {
+      el.style.overflow = "";
+      el.style.height = "";
+      release(el);
+    });
+  }
+
+  function close(el) {
+    if (el._eoBusy) return;
+    el._eoBusy = true;
+    // the class that hides it is already on, so measure with it lifted: a hidden element
+    // reports no height and the slide would jump straight to nothing
+    el.classList.remove("hidden");
+    var h = el.getBoundingClientRect().height || el.scrollHeight;
+    if (!h) {
+      el.classList.add("hidden");
+      release(el);
+      return;
+    }
+    run(el, h, 0, function () {
+      el.classList.add("hidden");
+      el.style.overflow = "";
+      el.style.height = "";
+      release(el);
+    });
+  }
+
+  function watch() {
+    document.querySelectorAll(".sidebar-child-item.nested-container").forEach(function (el) {
+      if (el.dataset.eoSmooth) return;
+      el.dataset.eoSmooth = "1";
+      new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          if (muts[i].attributeName !== "class" || el._eoBusy) continue;
+          if (el.classList.contains("hidden")) close(el);
+          else open(el);
+        }
+      }).observe(el, { attributes: true, attributeFilter: ["class"] });
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch);
+  else watch();
+  setInterval(watch, 1000);
+})();
 JSSMOOTH
 ok "sidebar_smooth.js"
 
