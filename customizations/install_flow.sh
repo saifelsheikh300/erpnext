@@ -130,6 +130,8 @@ if 'sidebar_smooth.js' not in s:
     add.append('app_include_js = (app_include_js or []) + ["/assets/frappe/js/sidebar_smooth.js"]')
 if 'sidebar_smooth.css' not in s:
     add.append('app_include_css = (app_include_css or []) + ["/assets/frappe/css/sidebar_smooth.css"]')
+if 'desk_light.js' not in s:
+    add.append('app_include_js = (app_include_js or []) + ["/assets/frappe/js/desk_light.js"]')
 if add:
     io.open(p, 'w', encoding='utf-8').write(s.rstrip() + '\n\n' + '\n'.join(add) + '\n')
 print('HOOKS', add)
@@ -344,7 +346,7 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
     btn.setAttribute("aria-label", LABEL);
     btn.style.cssText =
       "display:flex;flex-direction:column;align-items:center;justify-content:center;" +
-      "gap:1px;padding:2px 6px;line-height:1;border:1px solid rgba(128,128,128,.28);border-radius:7px";
+      "gap:2px;padding:3px 8px;line-height:1;border:1px solid var(--border-color,#e3e6ea);border-radius:8px;background:var(--fg-color,#fff);box-shadow:0 1px 2px rgba(16,24,40,.07)";
     // A thin outline mark drawn with the button's own colour, so it carries the same weight as
     // the bar's other line icons on the light and the dark theme alike. A filled raster mask
     // read as a solid dark blob next to them.
@@ -358,7 +360,7 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
       "</svg>";
     var label = document.createElement("span");
     label.textContent = LABEL;
-    label.style.cssText = "font-size:8.5px;font-weight:500;letter-spacing:.1px;white-space:nowrap";
+    label.style.cssText = "font-size:9.5px;font-weight:500;letter-spacing:.1px;white-space:nowrap";
     btn.appendChild(icon);
     btn.appendChild(label);
     li.appendChild(btn);
@@ -838,7 +840,7 @@ ok "realtime"
 echo "==> flow server state"
 bench flow-server status 2>&1 | tail -2
 tail -6 logs/flow-server.log 2>/dev/null
-say "backup cycle test"
+say "backup cycle test (3 دورات كاملة)"
 if [ "${BACKUP_CYCLE:-1}" = "1" ]; then
   set +e
   cat > apps/frappe/frappe/backup_probe.py <<'PROBE'
@@ -849,10 +851,14 @@ def count():
     return frappe.db.count("Item")
 
 
-def seed():
-    made = []
+def count_tag(tag="x"):
+    return frappe.db.count("Item", {"item_code": ["like", "PROBE-%s-%%" % tag]})
+
+
+def seed(tag="x"):
+    made = 0
     for i in range(1, 4):
-        code = "PROBE-%d" % i
+        code = "PROBE-%s-%d" % (tag, i)
         if not frappe.db.exists("Item", code):
             doc = frappe.get_doc({
                 "doctype": "Item",
@@ -862,44 +868,279 @@ def seed():
                 "stock_uom": "Nos",
             })
             doc.insert(ignore_permissions=True)
-            made.append(code)
+            made += 1
     frappe.db.commit()
-    return {"made": made, "count": frappe.db.count("Item")}
+    return made
 
 
-def drop():
-    dropped = []
+def drop(tag="x"):
+    dropped = 0
     for i in range(1, 3):
-        code = "PROBE-%d" % i
+        code = "PROBE-%s-%d" % (tag, i)
         if frappe.db.exists("Item", code):
             frappe.delete_doc("Item", code, force=True, ignore_permissions=True)
-            dropped.append(code)
+            dropped += 1
     frappe.db.commit()
-    return {"dropped": dropped, "count": frappe.db.count("Item")}
+    return dropped
 PROBE
-  C0OUT=$(bench --site "$SITE" execute frappe.backup_probe.count 2>&1 | tail -2 | tr '\n' '|')
-  echo "CYCLE_C0=$C0OUT"
-  C0=$(printf '%s' "$C0OUT" | tr -dc '0-9' | head -c 6)
-  SEED=$(bench --site "$SITE" execute frappe.backup_probe.seed 2>&1 | tail -2 | tr '\n' '|' || true)
-  C1=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -dc '0-9' | head -c 6 || true)
-  BKLOG=$(bench --site "$SITE" backup 2>&1 | tail -2 | tr '\n' '|' || true)
-  BFILE=$(ls -t "sites/$SITE/private/backups/"*database*.sql.gz 2>/dev/null | head -1)
-  BSIZE=$(stat -c%s "$BFILE" 2>/dev/null || echo 0)
-  DROP=$(bench --site "$SITE" execute frappe.backup_probe.drop 2>&1 | tail -2 | tr '\n' '|' || true)
-  C2=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -dc '0-9' | head -c 6 || true)
-  RLOG=$(bench --site "$SITE" restore "$BFILE" --yes 2>&1 | tail -3 | tr '\n' '|' || true)
-  bench --site "$SITE" migrate >/dev/null 2>&1 || true
-  bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
-  sudo systemctl restart erpnext >/dev/null 2>&1 || true
-  sleep 6
-  C3=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -dc '0-9' | head -c 6 || true)
-  echo "CYCLE_BEFORE=$C0 SEEDED=$C1 BROKEN=$C2 RESTORED=$C3"
-  echo "CYCLE_FILE=$(basename "$BFILE" 2>/dev/null) SIZE=$BSIZE"
-  echo "CYCLE_BACKUP_LOG=$BKLOG"
-  echo "CYCLE_RESTORE_LOG=$RLOG"
-  echo "CYCLE_SEED=$SEED"
-  echo "CYCLE_DROP=$DROP"
+  num() { printf '%s' "$1" | tr -dc '0-9' | head -c 7; }
+  ex() { bench --site "$SITE" execute "$@" 2>&1 | tail -2 | tr '\n' '|'; }
+  for N in 1 2 3; do
+    TAG="c$N"
+    C0=$(num "$(ex frappe.backup_probe.count)")
+    S1=$(ex frappe.backup_probe.seed --args "[\"$TAG\"]")
+    C1=$(num "$(ex frappe.backup_probe.count)")
+    T1=$(num "$(ex frappe.backup_probe.count_tag --args "[\"$TAG\"]")")
+    BK=$(bench --site "$SITE" backup 2>&1 | tail -2 | tr '\n' '|')
+    BFILE=$(ls -t "sites/$SITE/private/backups/"*database*.sql.gz 2>/dev/null | head -1)
+    BSIZE=$(stat -c%s "$BFILE" 2>/dev/null || echo 0)
+    D1=$(ex frappe.backup_probe.drop --args "[\"$TAG\"]")
+    C2=$(num "$(ex frappe.backup_probe.count)")
+    T2=$(num "$(ex frappe.backup_probe.count_tag --args "[\"$TAG\"]")")
+    RL=$(timeout 900 bench --site "$SITE" restore "$BFILE" --yes --mariadb-root-password "${DBPASS:-CiDbPass123}" </dev/null 2>&1 | tail -3 | tr '\n' '|')
+    bench --site "$SITE" migrate >/dev/null 2>&1
+    bench --site "$SITE" clear-cache >/dev/null 2>&1
+    sudo systemctl restart erpnext >/dev/null 2>&1
+    sleep 8
+    C3=$(num "$(ex frappe.backup_probe.count)")
+    T3=$(num "$(ex frappe.backup_probe.count_tag --args "[\"$TAG\"]")")
+    echo "CYCLE$N BEFORE=$C0 SEEDED=$C1 TAG_SEED=$T1 BROKEN=$C2 TAG_BROKEN=$T2 RESTORED=$C3 TAG_RESTORED=$T3"
+    echo "CYCLE${N}_FILE=$(basename "$BFILE" 2>/dev/null) SIZE=$BSIZE"
+    echo "CYCLE${N}_SEED=$S1 DROP=$D1"
+    echo "CYCLE${N}_BACKUP_LOG=$BK"
+    echo "CYCLE${N}_RESTORE_LOG=$RL"
+  done
   set -e
+fi
+
+say "الأوضاع الغامقة ملغية + لوحة النسخ جوه أدوات"
+cat > apps/frappe/frappe/public/js/desk_light.js <<'JSLIGHT'
+// الأوضاع الغامقة ملغية بالكامل: الواجهة فاتحة دايمًا، وخيار «تبديل المظهر» متشال
+// من قائمة المستخدم. البوت بيحمّل اللي المستخدم اختاره قبل كده، فبنعيد الفاتح كل شوية.
+(function () {
+  var HIDE = "تبديل المظهر";
+  function tidy() {
+    var root = document.documentElement;
+    if (root.getAttribute("data-theme") !== "light") {
+      root.setAttribute("data-theme", "light");
+    }
+    var nodes = document.querySelectorAll(".dropdown-menu .dropdown-item, .dropdown-menu a, .dropdown-menu button");
+    for (var i = 0; i < nodes.length; i++) {
+      var text = (nodes[i].textContent || "").replace(/\s+/g, " ").trim();
+      if (text === HIDE) nodes[i].style.display = "none";
+    }
+  }
+  function watch() {
+    tidy();
+    new MutationObserver(tidy).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    new MutationObserver(tidy).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch);
+  else watch();
+  setInterval(tidy, 1500);
+})();
+JSLIGHT
+ok "desk_light.js"
+
+if [ -d apps/restore_app/restore_app ]; then
+  mkdir -p apps/restore_app/restore_app/restore_app/page/download_backups
+  cat > apps/restore_app/restore_app/api.py <<'PYAPI'
+import os
+
+import frappe
+from frappe.utils import get_bench_path
+
+
+def _dir():
+	return os.path.join(get_bench_path(), "sites", frappe.local.site, "private", "backups")
+
+
+def _size_label(size):
+	if size >= 1048576:
+		return "%.1f MB" % (size / 1048576.0)
+	if size >= 1024:
+		return "%.0f KB" % (size / 1024.0)
+	return "%d B" % size
+
+
+def _rows():
+	out = []
+	folder = _dir()
+	if not os.path.isdir(folder):
+		return out
+	for name in os.listdir(folder):
+		path = os.path.join(folder, name)
+		if not os.path.isfile(path):
+			continue
+		if name.endswith(".sql.gz"):
+			kind = "database"
+		elif name.endswith(".tar") or name.endswith(".tgz"):
+			kind = "files"
+		else:
+			continue
+		stat = os.stat(path)
+		out.append({
+			"name": name,
+			"kind": kind,
+			"size": stat.st_size,
+			"size_label": _size_label(stat.st_size),
+			"modified": frappe.utils.format_datetime(
+				frappe.utils.get_datetime(stat.st_mtime), "dd-MM-yyyy HH:mm"
+			),
+		})
+	out.sort(key=lambda row: row["modified"], reverse=True)
+	return out
+
+
+@frappe.whitelist()
+def list_backups():
+	frappe.only_for(["System Manager", "Administrator"])
+	return _rows()
+
+
+@frappe.whitelist()
+def download_backup(name=None):
+	frappe.only_for(["System Manager", "Administrator"])
+	name = os.path.basename(name or "")
+	path = os.path.join(_dir(), name)
+	if not name or not os.path.isfile(path):
+		frappe.throw("الملف مش موجود على السيرفر")
+	with open(path, "rb") as handle:
+		content = handle.read()
+	frappe.local.response.filename = name
+	frappe.local.response.filecontent = content
+	frappe.local.response.type = "download"
+
+
+@frappe.whitelist()
+def create_backup():
+	frappe.only_for(["System Manager", "Administrator"])
+	from frappe.utils.backups import new_backup
+
+	new_backup(ignore_files=False, force=True)
+	return _rows()
+PYAPI
+  cat > apps/restore_app/restore_app/restore_app/page/download_backups/download_backups.json <<'PYJSON'
+{
+ "content": null,
+ "doctype": "Page",
+ "module": "Restore App",
+ "name": "download_backups",
+ "page_name": "download_backups",
+ "roles": [],
+ "standard": "Yes",
+ "system_page": 0,
+ "title": "تحميل النسخ"
+}
+PYJSON
+  cat > apps/restore_app/restore_app/restore_app/page/download_backups/download_backups.js <<'PYJS'
+frappe.pages["download_backups"].on_page_load = function (wrapper) {
+	const page = frappe.ui.make_app_page({
+		parent: wrapper,
+		title: "تحميل النسخ",
+		single_column: true,
+	});
+	const $body = $(page.body);
+	$body.html('<div class="text-muted" style="padding:1rem">بيتحمّل…</div>');
+
+	function render() {
+		frappe.call({
+			method: "restore_app.api.list_backups",
+			callback(r) {
+				const rows = r.message || [];
+				if (!rows.length) {
+					$body.html('<div class="text-muted" style="padding:1rem">مفيش نسخ على السيرفر. اضغط «نسخة جديدة» فوق.</div>');
+					return;
+				}
+				let html = '<table class="table table-bordered" style="max-width:900px"><thead><tr>' +
+					'<th>الملف</th><th>التاريخ</th><th>الحجم</th><th></th></tr></thead><tbody>';
+				rows.forEach(function (row) {
+					const url = "/api/method/restore_app.api.download_backup?name=" + encodeURIComponent(row.name);
+					html += '<tr><td dir="ltr" style="text-align:left">' + frappe.utils.escape_html(row.name) + '</td>' +
+						'<td>' + frappe.utils.escape_html(row.modified) + '</td>' +
+						'<td>' + frappe.utils.escape_html(row.size_label) + '</td>' +
+						'<td><a class="btn btn-xs btn-default" href="' + url + '">تحميل</a></td></tr>';
+				});
+				html += '</tbody></table>' +
+					'<p class="text-muted" style="max-width:900px;line-height:1.9">' +
+					'نزّل ملف قاعدة البيانات <code>*-database.sql.gz</code> ومعاه ملف المرفقات <code>*-files.tar</code>. ' +
+					'الملفين بيتنزلوا مع بعض، ولو نزّلت واحد بس المرفقات بتضيع. ' +
+					'وعشان ترجّع الداتا: افتح «استيراد النسخة» وارفع ملف قاعدة البيانات.</p>';
+				$body.html(html);
+			},
+		});
+	}
+
+	page.add_inner_button("نسخة جديدة", function () {
+		frappe.show_alert({ message: "بنعمل نسخة…", indicator: "orange" });
+		frappe.call({
+			method: "restore_app.api.create_backup",
+			callback() {
+				render();
+				frappe.show_alert({ message: "النسخة جاهزة", indicator: "green" });
+			},
+		});
+	});
+	page.add_inner_button("استيراد النسخة", function () {
+		frappe.set_route("restore_backups");
+	});
+	render();
+};
+PYJS
+  cat > apps/restore_app/restore_app/panel.py <<'PYPANEL'
+import frappe
+
+PAGES = (("download_backups", "تحميل النسخ"), ("restore_backups", "استيراد النسخة"))
+
+
+def ensure_panel():
+	"""بندان جوه «أدوات» بس: تحميل النسخ واستيراد النسخة. مفيش بند جديد في القايمة الجانبية."""
+	for page, title in PAGES:
+		frappe.reload_doc("restore_app", "page", page, force=True)
+		if frappe.db.exists("Page", page):
+			frappe.db.set_value("Page", page, "title", title, update_modified=False)
+	frappe.db.commit()
+
+	if frappe.db.exists("Workspace", "النسخ الاحتياطية"):
+		frappe.db.set_value("Workspace", "النسخ الاحتياطية", {"is_hidden": 1, "public": 0}, update_modified=False)
+
+	ws = frappe.get_doc("Workspace", "Integrations")
+	pos = None
+	for index, row in enumerate(ws.links):
+		if row.type == "Card Break" and (row.label or "").strip().lower() == "backup":
+			pos = index + 1
+			break
+	if pos is None:
+		ws.append("links", {"type": "Card Break", "label": "Backup", "link_count": len(PAGES),
+				    "hidden": 0, "onboard": 0, "is_query_report": 0})
+		pos = len(ws.links)
+	have = {(row.label, row.link_to) for row in ws.links if row.type == "Link"}
+	added = []
+	for offset, (page, title) in enumerate(PAGES):
+		if (title, page) in have:
+			continue
+		row = ws.append("links", {"type": "Link", "label": title, "link_to": page, "link_type": "Page",
+					  "is_query_report": 0, "dependencies": "", "hidden": 0, "onboard": 0})
+		ws.links.remove(row)
+		ws.links.insert(pos + offset, row)
+		added.append(title)
+	if added:
+		ws.flags.ignore_permissions = True
+		ws.save()
+	frappe.db.commit()
+
+	rows = frappe.get_doc("Workspace", "Integrations").links
+	pages = [row.label + "->" + (row.link_to or "") for row in rows if row.type == "Link" and row.link_type == "Page"]
+	print("PANEL_ADDED=" + ",".join(added))
+	print("PANEL_PAGES=" + ",".join(pages))
+	return {"added": added, "pages": pages}
+PYPANEL
+  bench --site "$SITE" execute restore_app.panel.ensure_panel 2>&1 | tail -4
+  bench build --app restore_app >/tmp/rapp_build.log 2>&1 || warn "restore_app build   ( /tmp/rapp_build.log)"
+  bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
+  ok "أدوات: تحميل النسخ + استيراد النسخة"
+else
+  warn "apps/restore_app مش موجود — لوحة النسخ ما اتركبتش"
 fi
 
 say "backup page"
