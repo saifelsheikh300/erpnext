@@ -464,7 +464,13 @@ say "flow server daemon"
 if [ -d "$F/flow/harness" ]; then
   env/bin/pip install -q pyyaml python-multipart pillow markdownify textual pydantic > /tmp/flow_deps.log 2>&1 || warn "flow deps (see /tmp/flow_deps.log)"
   env/bin/pip install -q --ignore-requires-python "$F/flow/harness" > /tmp/flow_harness.log 2>&1 || warn "harness install (see /tmp/flow_harness.log)"
-  tail -3 /tmp/flow_harness.log
+  tail -6 /tmp/flow_harness.log
+  if [ ! -x env/bin/flow ]; then
+    printf '#!/usr/bin/env bash\nexec "%s/python" -c "from flow_harness.cli.main import main; main()" "$@"\n' "$PWD/env/bin" > env/bin/flow
+    chmod +x env/bin/flow
+    echo "FLOW_BIN=wrapper" >> /tmp/flow_harness.log
+  fi
+  env/bin/flow --version 2>&1 | tail -3
 fi
 python3 - <<'PYCMDS'
 import io
@@ -482,7 +488,7 @@ except Exception:
 print('CMD_PATCH', 'flow_commands' in io.open(p, encoding='utf-8').read())
 PYCMDS
 bench --site "$SITE" execute frappe.flow.daemon.lifecycle.provision_site 2>&1 | tail -2 || warn "provision failed"
-bench flow-server setup 2>&1 | tail -8 || warn "flow-server setup failed"
+bench flow-server setup 2>&1 | tail -40 || warn "flow-server setup failed"
 bench flow-server status 2>&1 | tail -3 || warn "flow-server status failed"
 ok "flow server"
 say "flow icon without its background"
