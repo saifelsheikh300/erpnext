@@ -736,12 +736,6 @@ SOCKUNIT
   sudo systemctl daemon-reload
   sudo systemctl enable erpnext-socketio >/dev/null 2>&1 || true
   sudo systemctl restart erpnext-socketio >/dev/null 2>&1 || true
-  sudo tee /etc/nginx/conf.d/erpnext-sock-host.conf >/dev/null <<'NGXMAP'
-map $http_origin $erp_sock_host {
-  default $host;
-  "~^https?://(?<ohost>[^/:]+)" $ohost;
-}
-NGXMAP
   sudo tee /etc/nginx/sites-available/erpnext-flow >/dev/null <<'NGXFLOW'
 server {
   listen 8000 default_server;
@@ -755,7 +749,8 @@ server {
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
-    proxy_set_header Host $erp_sock_host;
+    proxy_set_header Host $host;
+    proxy_set_header Origin $scheme://$host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Frappe-Site-Name __SITE__;
   }
@@ -825,4 +820,4 @@ echo "AUDIT_NGINX=$(systemctl is-active nginx 2>/dev/null) AUDIT_SOCKIO=$(system
 echo "AUDIT_LISTEN=$(ss -ltn 2>/dev/null | awk '{print $4}' | grep -oE ':(8000|8001|9000)$' | sort -u | tr '\n' ',')"
 echo "AUDIT_SOCK=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://localhost:8000/socket.io/?EIO=4&transport=polling') AUDIT_SOCK9000=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://127.0.0.1:9000/socket.io/?EIO=4&transport=polling') AUDIT_PING=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://localhost:8000/api/method/ping)"
 echo "AUDIT_ENABLED=$(ls /etc/nginx/sites-enabled 2>/dev/null | tr '\n' ',') AUDIT_UNIT=$(grep -o -- '--port [0-9]*' /etc/systemd/system/erpnext.service 2>/dev/null)"
-echo "AUDIT_MAP=$(test -f /etc/nginx/conf.d/erpnext-sock-host.conf && echo yes || echo no) AUDIT_ORIGIN=$(grep -c 'if (false)' apps/frappe/realtime/middlewares/authenticate.js 2>/dev/null)"
+echo "AUDIT_ORIGIN=$(grep -c 'if (false)' apps/frappe/realtime/middlewares/authenticate.js 2>/dev/null) AUDIT_SVC=$(systemctl show -p ExecMainStartTimestamp --value erpnext-socketio 2>/dev/null)"
