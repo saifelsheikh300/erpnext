@@ -1,0 +1,1361 @@
+name: fix-v15k
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-v15k.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: write the arabic strings
+        run: |
+          mkdir -p customizations/apps/plex_theme/plex_theme
+          cat > customizations/apps/plex_theme/plex_theme/ui_strings_ar.json <<'UIJSON'
+          {
+           "(Company Currency)": "(بعملة الشركة)",
+           "1 filter applied": "فلتر واحد مطبّق",
+           "A bill to a customer for what you sold.": "فاتورة للعميل عن اللي بعته.",
+           "A company or person you buy goods or services from.": "شركة أو شخص بتشتري منه سلع أو خدمات.",
+           "A company or person you sell goods or services to.": "شركة أو شخص بتبيع له سلع أو خدمات.",
+           "A customer's confirmed order.": "أمر مؤكد من العميل.",
+           "A direct entry in your books, for anything without its own form.": "قيد مباشر في دفاترك لأي حاجة ملهاش شاشة خاصة.",
+           "A legal entity with its own books, like your business or a subsidiary.": "كيان قانوني له دفاتره، زي شركتك أو شركة تابعة.",
+           "A product or service you buy, sell or keep in stock.": "منتج أو خدمة بتشتريها أو بتبيعها أو بتحتفظ بها في المخزون.",
+           "AI Agents": "وكلاء الذكاء الاصطناعي",
+           "API Base URL": "عنوان الـ API",
+           "API Base URL (testing)": "عنوان الـ API (اختبار)",
+           "Access": "الوصول",
+           "Account Head": "رأس الحساب",
+           "Accounting": "المحاسبة",
+           "Accounting Extras Settings": "إعدادات المحاسبة الإضافية",
+           "Accounts and Transaction Details": "الحسابات وتفاصيل الحركات",
+           "Active Customers": "عملاء نشطون",
+           "Active Employees": "موظفون نشطون",
+           "Active RQ Worker": "عامل RQ نشط",
+           "Active Suppliers": "موردون نشطون",
+           "Activity Code": "كود النشاط",
+           "Add User": "إضافة مستخدم",
+           "Add attachment": "إرفاق ملف",
+           "Additional Allowed MCP Roles": "أدوار MCP الإضافية المسموحة",
+           "Administrator": "مدير النظام",
+           "Africa/Cairo": "أفريقيا/القاهرة",
+           "Agent Instructions": "تعليمات الوكيل",
+           "Agents": "الوكلاء",
+           "All apps": "كل التطبيقات",
+           "Allow Negative Stock": "السماح بمخزون سالب",
+           "Allowed Doctypes for Guest Uploads": "أنواع المستندات المسموح للزائر برفعها",
+           "An order you place with a supplier.": "أمر بتعمله مع مورد.",
+           "Annual Purchase": "المشتريات السنوية",
+           "Annual Sales": "المبيعات السنوية",
+           "Appraisal Overview": "نظرة عامة على التقييم",
+           "Appraisals (This Year)": "التقييمات (هذا العام)",
+           "Approved Claims (This Month)": "مطالبات معتمدة (هذا الشهر)",
+           "Asset": "أصل",
+           "Asset Value": "قيمة الأصول",
+           "Assets": "الأصول",
+           "Attempts": "المحاولات",
+           "Attendance": "الحضور",
+           "Automatic Cancel / Refund": "الإلغاء والاسترجاع التلقائي",
+           "Background Job Activity": "نشاط المهام في الخلفية",
+           "Background Task": "مهمة في الخلفية",
+           "Background color": "لون الخلفية",
+           "Backup Guide": "دليل النسخ الاحتياطي",
+           "Backup Settings": "إعدادات النسخ الاحتياطي",
+           "Benefit Claims": "مطالبات المزايا",
+           "Benefit Claims (This Month)": "مطالبات المزايا (هذا الشهر)",
+           "Branch ID": "رقم الفرع",
+           "Breadcrumb": "مسار التنقل",
+           "Buying": "المشتريات",
+           "By weight": "حسب الوزن",
+           "CRM": "إدارة العملاء",
+           "Cash on Delivery": "الدفع عند الاستلام",
+           "Check the link, or open one from the dashboard list.": "اتأكد من اللينك، أو افتح لوحة من قائمة اللوحات.",
+           "Cheque": "شيك",
+           "Cheque Balances": "أرصدة الشيكات",
+           "Cheque Log": "سجل الشيكات",
+           "Cheque Reference": "مرجع الشيك",
+           "Cheques Due Soon": "شيكات مستحقة قريبًا",
+           "Claims by Type": "المطالبات حسب النوع",
+           "Classic": "كلاسيكي",
+           "Clear Link": "مسح الربط",
+           "Clear all filters": "مسح كل الفلاتر",
+           "Clear the filters to see all records.": "امسح الفلاتر عشان تشوف كل السجلات.",
+           "Collapse sidebar": "طي القائمة الجانبية",
+           "Collected": "محصّل",
+           "Company": "الشركة",
+           "Company Currency": "بعملة الشركة",
+           "Company Letterhead - Grey": "ترويسة الشركة - رمادي",
+           "Complete Work Order Based On": "أمر العمل مكتمل بناءً على",
+           "Completed Projects": "مشاريع مكتملة",
+           "Connect MCP clients to": "وصّل عملاء MCP بـ",
+           "Conversations": "المحادثات",
+           "Create Missing Customers": "إنشاء العملاء الناقصين",
+           "Create Missing Items (not recommended)": "إنشاء الأصناف الناقصة (غير مستحسن)",
+           "Created By": "أنشأه",
+           "Created On": "تاريخ الإنشاء",
+           "Customer Phone": "تليفون العميل",
+           "Customers": "العملاء",
+           "Daily Sync Hour": "ساعة المزامنة اليومية",
+           "Dashboard List": "قائمة لوحات التحكم",
+           "Database Restore": "استرجاع النسخ الاحتياطية",
+           "Delivery Lead Days": "أيام التوصيل",
+           "Department Wise Employee Count": "عدد الموظفين حسب الإدارة",
+           "Department wise Expense Claims": "مطالبات المصروفات حسب الإدارة",
+           "Desktop Icons": "أيقونات سطح المكتب",
+           "Discount To": "الخصم إلى",
+           "Document Naming": "تسمية المستندات",
+           "EO Bridge Settings": "إعدادات إيزي أوردرز",
+           "EO Order Link": "أوردرات إيزي أوردرز",
+           "EO Payment Map": "ربط طرق الدفع",
+           "EO Stock Sync Item": "ربط أصناف المخزون",
+           "EO Stock Sync Log": "سجل مزامنة المخزون",
+           "EO Webhook Event": "أحداث الـ webhook",
+           "ERPNext Defaults": "الافتراضيات في ERPNext",
+           "ERPNext Documents": "مستندات ERPNext",
+           "ETA Settings": "إعدادات الفاتورة الإلكترونية",
+           "ETA Submission Log": "سجل الإرسال للمصلحة",
+           "ETA Tax Map": "خريطة الضرائب",
+           "EasyOrders": "إيزي أوردرز",
+           "EasyOrders API Key (read)": "مفتاح الـ API بتاع إيزي أوردرز (قراءة)",
+           "EasyOrders Code": "كود إيزي أوردرز",
+           "EasyOrders Item Map": "ربط أصناف إيزي أوردرز",
+           "EasyOrders Log": "سجل إيزي أوردرز",
+           "EasyOrders Order": "أوردر إيزي أوردرز",
+           "EasyOrders Order ID": "رقم الأوردر في إيزي أوردرز",
+           "EasyOrders Payment Method": "طريقة الدفع في إيزي أوردرز",
+           "EasyOrders Product ID": "رقم الصنف في إيزي أوردرز",
+           "EasyOrders Product Taager Code": "كود التاجر للمنتج في إيزي أوردرز",
+           "EasyOrders SKU": "كود SKU في إيزي أوردرز",
+           "EasyOrders Settings": "إعدادات إيزي أوردرز",
+           "EasyOrders Shipping": "الشحن في إيزي أوردرز",
+           "EasyOrders Status": "حالة إيزي أوردرز",
+           "EasyOrders Store ID": "رقم المتجر في إيزي أوردرز",
+           "EasyOrders Total": "الإجمالي في إيزي أوردرز",
+           "EasyOrders Variant ID": "رقم المتغير في إيزي أوردرز",
+           "EasyOrders Variant Taager Code": "كود التاجر للمتغير في إيزي أوردرز",
+           "Email Activity": "نشاط البريد",
+           "Employee CTC Break-up": "تفصيل إجمالي تكلفة الموظف",
+           "Employee Exits (This Year)": "خروج الموظفين (هذا العام)",
+           "Employees Joining (This Quarter)": "موظفون يلتحقون (هذا الربع)",
+           "Employees Relieving (This Quarter)": "موظفون يتركون العمل (هذا الربع)",
+           "Employees by Age": "الموظفون حسب السن",
+           "Employment": "العمل والوظيفة",
+           "Enable Combobox Fields (Beta)": "تفعيل حقول القوائم المنسدلة (تجريبي)",
+           "Enable MCP": "تفعيل MCP",
+           "Enable Snapshot Reports": "تفعيل تقارير اللقطات",
+           "Endpoint": "نقطة الاتصال",
+           "Error Logs": "سجلات الأخطاء",
+           "Event Key": "مفتاح الحدث",
+           "Expense Claims": "مطالبات المصروفات",
+           "Expense Claims (This Month)": "مطالبات المصروفات (هذا الشهر)",
+           "Expenses": "المصروفات",
+           "Failed Attempts": "محاولات فاشلة",
+           "Failed Scheduled Jobs": "وظائف مجدولة فاشلة",
+           "Financial Reports": "التقارير المالية",
+           "Flat per shipment": "مبلغ ثابت لكل شحنة",
+           "Flow": "التدفق",
+           "Flow Agent": "وكيل التدفق",
+           "Flow Knowledge Base": "قاعدة معرفة التدفق",
+           "Flow Knowledge Settings": "إعدادات معرفة التدفق",
+           "Flow Knowledge Source": "مصدر معرفة التدفق",
+           "Flow Model": "نموذج تدفق",
+           "Flow Provider": "مزوّد تدفق",
+           "Flow Run": "تشغيل تدفق",
+           "Flow Session": "جلسة تدفق",
+           "Flow Skill": "مهارة تدفق",
+           "Flow Tool": "أداة التدفق",
+           "Flow Trigger": "مشغّل التدفق",
+           "Font size": "حجم الخط",
+           "Geo": "الموقع الجغرافي",
+           "Get Advances Received": "جلب الدفعات المقدمة المستلمة",
+           "Goals In Progress": "أهداف قيد التنفيذ",
+           "Good afternoon": "مساء الخير",
+           "Good afternoon, {0}": "مساء الخير، {0}",
+           "Good evening": "مساء الخير",
+           "Good evening, {0}": "مساء الخير، {0}",
+           "Good morning": "صباح الخير",
+           "Good morning, {0}": "صباح الخير، {0}",
+           "Guest": "زائر",
+           "HR Setup": "الموارد البشرية",
+           "HTTP Status": "حالة الـ HTTP",
+           "Hiring Pipeline": "مسار التوظيف",
+           "Hiring vs Attrition Count": "التعيينات مقابل الاستقالات",
+           "Holiday List Assignment": "إسناد قائمة الأجازات",
+           "Holidays in this month": "أجازات هذا الشهر",
+           "How far along your open projects are.": "مشاريعك المفتوحة وصلت لفين.",
+           "How many inspections you run each month.": "كام فحص بتعمله كل شهر.",
+           "Human Resource": "الموارد البشرية",
+           "Idempotency-Key": "مفتاح منع التكرار",
+           "Identity URL": "عنوان الهوية",
+           "In transit": "في الطريق",
+           "In {0}, {1} is required in every row": "في {0}، {1} مطلوب في كل صف.",
+           "In {0}, {1} is required in every row.": "في {0}، {1} مطلوب في كل صف.",
+           "Inbound": "وارد",
+           "Income": "الإيرادات",
+           "Integration Guide": "دليل التكامل",
+           "Integrations": "التكاملات",
+           "Internal ID": "المعرّف الداخلي",
+           "Invite your team": "ادعُ فريقك",
+           "Invoicing": "الفوترة",
+           "Issues Opened": "المشاكل المفتوحة",
+           "Item": "صنف",
+           "Job Applicant Pipeline": "مسار المتقدمين",
+           "Job Offers (This Month)": "عروض العمل (هذا الشهر)",
+           "Job Openings": "وظائف شاغرة",
+           "Job Portal": "بوابة الوظائف",
+           "Knowledge": "المعرفة",
+           "Last Attempt": "آخر محاولة",
+           "Last Attempt At": "وقت آخر محاولة",
+           "Last Edited By": "آخر تعديل بواسطة",
+           "Last Edited By You": "آخر تعديل بواسطتك",
+           "Last Edited On": "آخر تعديل في",
+           "Last Error": "آخر خطأ",
+           "Last Event At": "وقت آخر حدث",
+           "Last Failure Reason": "سبب آخر فشل",
+           "Last Push": "آخر إرسال",
+           "Last Pushed Qty": "آخر كمية مُرسلة",
+           "Last Status": "آخر حالة",
+           "Last Successful Sync": "آخر مزامنة ناجحة",
+           "Last Synced At": "وقت آخر مزامنة",
+           "Last Updated On": "آخر تحديث",
+           "Leave Applications by Type": "طلبات الإجازة حسب النوع",
+           "Leave Setup": "إعداد الإجازات",
+           "Leaves": "الإجازات",
+           "Linked DocType": "نوع المستند المرتبط",
+           "Linked Document": "المستند المرتبط",
+           "Load more": "المزيد",
+           "Login": "تسجيل الدخول",
+           "Login Activity": "نشاط الدخول",
+           "Long ID": "المعرّف الطويل",
+           "Manufactured Items Value": "قيمة الأصناف المصنّعة",
+           "Manufacturing": "التصنيع",
+           "Masters": "البيانات الأساسية",
+           "Max Bulk Print Documents": "أقصى عدد مستندات للطباعة المجمّعة",
+           "Max Concurrent Bulk Exports Per User": "أقصى عدد تصدير مجمّع متزامن للمستخدم",
+           "Max Pushes per Run": "أقصى عدد إرسالات في المرة",
+           "Max Retries": "أقصى عدد محاولات",
+           "Maximum number of documents that can be combined into a single bulk PDF export.": "أقصى عدد مستندات ممكن تتجمع في ملف PDF واحد.",
+           "Modes": "الأنماط",
+           "Modified By": "عدّله",
+           "Modified On": "تاريخ التعديل",
+           "Money you received or paid, matched against invoices.": "فلوس استلمتها أو دفعتها ومربوطة بالفواتير.",
+           "Monthly Completed Work Orders": "أوامر عمل مكتملة (شهريًا)",
+           "Monthly Total Work Orders": "إجمالي أوامر العمل (شهريًا)",
+           "More Options": "خيارات أكثر",
+           "Moves, receives, issues or manufactures stock.": "حركة أو استلام أو صرف أو تصنيع للمخزون.",
+           "Needs Review": "محتاج مراجعة",
+           "New Assets (This Year)": "أصول جديدة (هذا العام)",
+           "New Customer": "عميل جديد",
+           "New Hires (This Year)": "تعيينات جديدة (هذا العام)",
+           "New Item": "صنف جديد",
+           "New Journal Entry": "قيد يومية جديد",
+           "New Payment Entry": "قيد دفع جديد",
+           "New Status": "الحالة الجديدة",
+           "New leads coming in each week.": "عملاء محتملون جدد كل أسبوع.",
+           "New {0}": "{0} جديد",
+           "Next Retry At": "وقت المحاولة القادمة",
+           "No": "لا",
+           "No New Notifications": "مفيش إشعارات جديدة",
+           "No dashboard named Home": "مفيش لوحة تحكم اسمها الرئيسية",
+           "No data yet": "مفيش بيانات لسه",
+           "Non Completed Tasks": "مهام غير مكتملة",
+           "Not sent": "لم تُرسل",
+           "Notification categories": "أنواع الإشعارات",
+           "Notifications By Type": "الإشعارات حسب النوع",
+           "Number of Employees on Leave (This Month)": "الموظفون في أجازة (هذا الشهر)",
+           "Number of Employees on Leave (Today)": "الموظفون في أجازة (النهاردة)",
+           "Old Status": "الحالة القديمة",
+           "Ongoing Appraisal Cycles": "دورات تقييم جارية",
+           "Open Issues": "مشاكل مفتوحة",
+           "Open Non Conformances": "حالات عدم مطابقة مفتوحة",
+           "Open Projects": "مشاريع مفتوحة",
+           "Open Quality Actions": "إجراءات جودة مفتوحة",
+           "Open Quality Reviews": "مراجعات جودة مفتوحة",
+           "Open ToDos": "مهام مفتوحة",
+           "Open Work Orders": "أوامر عمل مفتوحة",
+           "Orders to Bill": "أوامر بانتظار الفوترة",
+           "Orders to Deliver": "أوامر بانتظار التسليم",
+           "Outbound": "صادر",
+           "Overdue Issues": "مشاكل متأخرة",
+           "Overdue Sales Invoices": "فواتير مبيعات متأخرة",
+           "Owner": "المالك",
+           "Paid Amount": "المبلغ المدفوع",
+           "Partner": "شريك",
+           "Partner Equity": "حقوق الشريك",
+           "Payload": "البيانات المُرسلة",
+           "Payload Hash": "بصمة البيانات",
+           "Payload Retention (days)": "مدة الاحتفاظ بالبيانات (أيام)",
+           "Payment Method Map": "ربط طرق الدفع",
+           "Payments": "المدفوعات",
+           "Payments Made": "الدفعات المصروفة",
+           "Payments Received": "الدفعات المستلمة",
+           "Payroll": "الرواتب",
+           "Pending Idempotency Key": "مفتاح منع التكرار المعلّق",
+           "Percent of invoice value": "نسبة من قيمة الفاتورة",
+           "Performance": "الأداء",
+           "Please fill the following mandatory fields before saving:": "من فضلك كمّل الحقول المطلوبة دي قبل الحفظ:",
+           "Print the PDF": "اطبع الـPDF",
+           "Processed At": "وقت المعالجة",
+           "Product Taager Code": "كود المنتج عند تاجر",
+           "Profiles": "الملفات الشخصية",
+           "Profit Distribution": "توزيع الأرباح",
+           "Profit Share": "حصة الشريك",
+           "Profit and Loss": "الأرباح والخسائر",
+           "Project": "مشروع",
+           "Projects": "المشاريع",
+           "Promotions (This Month)": "الترقيات (هذا الشهر)",
+           "Published Web Forms": "نماذج منشورة",
+           "Published Web Pages": "صفحات منشورة",
+           "Purchase Orders Count": "عدد أوامر الشراء",
+           "Purchase Orders to Bill": "أوامر شراء بانتظار الفوترة",
+           "Purchase Orders to Receive": "أوامر شراء بانتظار الاستلام",
+           "Purchases Billed": "المشتريات المفوترة",
+           "Purchases to Bill": "مشتريات بانتظار الفوترة",
+           "Purchases to Receive": "مشتريات بانتظار الاستلام",
+           "Push Stock Quantities to EasyOrders": "إرسال كميات المخزون لإيزي أوردرز",
+           "Pushed At": "وقت الإرسال",
+           "Pushed Qty": "الكمية المُرسلة",
+           "Quality": "الجودة",
+           "Quality Inspections": "فحوصات الجودة",
+           "Quarantine Reason": "سبب الحجز",
+           "Quotation": "عرض سعر",
+           "Raw Payload": "البيانات الخام",
+           "Receive": "استلام",
+           "Received Amount": "المبلغ المستلم",
+           "Received At": "وقت الاستلام",
+           "Reconcile Open Orders Daily": "مطابقة الأوردرات المفتوحة يوميًا",
+           "Recruitment": "التوظيف",
+           "Rejected Claims (This Month)": "مطالبات مرفوضة (هذا الشهر)",
+           "Rep Custody": "عهدة المندوب",
+           "Rep Custody Item": "صنف عهدة المندوب",
+           "Rep Custody On Hand": "عهدة المندوب المتاحة",
+           "Request": "الطلب",
+           "Resolved Issues": "مشاكل تم حلها",
+           "Review Reason": "سبب المراجعة",
+           "Sales Invoiced": "فواتير المبيعات",
+           "Sales Order Submit Mode": "طريقة ترحيل أمر البيع",
+           "Sales Orders Count": "عدد أوامر البيع",
+           "Sales Orders to Bill": "أوامر بيع بانتظار الفوترة",
+           "Sales Orders to Deliver": "أوامر بيع بانتظار التسليم",
+           "Sales Team": "فريق البيع",
+           "Sales orders still waiting to be delivered or billed.": "أوامر بيع مستنية التسليم أو الفوترة.",
+           "Sandbox": "بيئة الاختبار",
+           "Scheduled Jobs": "الوظائف المجدولة",
+           "Search": "بحث",
+           "Secret Verified": "السر متأكد",
+           "Selling": "المبيعات",
+           "Server Name": "اسم السيرفر",
+           "Shift & Attendance": "الورديات",
+           "Shift and Attendance": "الورديات والحضور",
+           "Shipment": "الشحنة",
+           "Shipment Follow Up": "متابعة الشحنات",
+           "Shipping Company": "شركة الشحن",
+           "Shipping Custody": "الشحن والعهد",
+           "Shipping Item": "صنف الشحن",
+           "Shipping Settings": "إعدادات الشحن",
+           "Shipping Settlement": "تسوية الشحن",
+           "Shipping Settlement Line": "بند تسوية الشحن",
+           "Shipping Settlement Summary": "ملخص تسويات الشحن",
+           "Show Organizational Chart to All Employees": "إظهار الهيكل التنظيمي لكل الموظفين",
+           "Sidebar Menu": "قائمة الشريط الجانبي",
+           "Snapshot Reports": "تقارير اللقطات",
+           "Sort": "ترتيب",
+           "Stock": "المخزون",
+           "Stock Sync (ERPNext to EasyOrders)": "مزامنة المخزون (من ERPNext لإيزي أوردرز)",
+           "Stock Value by Item Group": "قيمة المخزون حسب مجموعة الأصناف",
+           "Store ID": "رقم المتجر",
+           "Subcontracting Order": "أمر تصنيع لدى الغير",
+           "Submission Queue Timeout": "مهلة طابور الإرسال",
+           "Submission UUID": "معرّف الإرسال (UUID)",
+           "Suppliers": "الموردون",
+           "Support": "الدعم",
+           "Support issues opened each month.": "مشاكل الدعم المفتوحة كل شهر.",
+           "Sync Interval (minutes)": "فاصل المزامنة (دقائق)",
+           "Sync Mode": "نمط المزامنة",
+           "Sync Status": "حالة المزامنة",
+           "Sync Timeout (Seconds)": "مهلة المزامنة (ثانية)",
+           "System": "إعدادات النظام",
+           "System User": "مستخدم نظام",
+           "Tax & Benefits": "الضرائب والمزايا",
+           "Tax Exemption Proofs (This Year)": "إثباتات الإعفاء الضريبي (هذا العام)",
+           "Text color": "لون النص",
+           "Text style": "نمط النص",
+           "The EasyOrders API allows 40 requests per minute per key.": "واجهة إيزي أوردرز بتسمح بـ 40 طلب في الدقيقة لكل مفتاح.",
+           "These roles can connect to MCP in addition to Desk User.": "الأدوار دي تقدر تتصل بـMCP بالإضافة لمستخدم سطح المكتب.",
+           "Timesheet Activity Breakup": "تفصيل نشاط الجدول الزمني",
+           "Timesheet Working Hours": "ساعات العمل المسجلة",
+           "Today": "النهاردة",
+           "Tools": "أدوات",
+           "Total Absent (This Month)": "الغياب (هذا الشهر)",
+           "Total Active Items": "إجمالي الأصناف النشطة",
+           "Total Applicants (This Month)": "إجمالي المتقدمين (هذا الشهر)",
+           "Total Applicants (This month)": "إجمالي المتقدمين (هذا الشهر)",
+           "Total Assets": "إجمالي الأصول",
+           "Total Employees": "إجمالي الموظفين",
+           "Total Incentive Given(Last month)": "إجمالي الحوافز الممنوحة (الشهر الماضي)",
+           "Total Incoming Bills": "إجمالي فواتير الشراء",
+           "Total Incoming Payment": "إجمالي الدفعات الواردة",
+           "Total Outgoing Bills": "إجمالي فواتير البيع",
+           "Total Outgoing Payment": "إجمالي الدفعات الصادرة",
+           "Total Outgoing Salary(Last month)": "إجمالي الرواتب المصروفة (الشهر الماضي)",
+           "Total Outstanding Amount": "إجمالي المبلغ المستحق",
+           "Total Present (This Month)": "الحضور (هذا الشهر)",
+           "Total Purchase Amount": "إجمالي المشتريات",
+           "Total Salary Structure": "إجمالي هياكل الرواتب",
+           "Total Sales Amount": "إجمالي المبيعات",
+           "Total Stock Value": "إجمالي قيمة المخزون",
+           "Total System Users": "إجمالي مستخدمي النظام",
+           "Total Warehouses": "عدد المخازن",
+           "Total Website Users": "إجمالي مستخدمي الموقع",
+           "Try it": "جرّبه",
+           "Try the new navigation": "جرّب التنقل الجديد",
+           "Under Collection": "تحت التحصيل",
+           "Update Auto Repeat Reference": "تحديث مرجع التكرار التلقائي",
+           "Update Rate and Availability": "تحديث السعر والتوافر",
+           "Use Classic Charts": "استخدم الرسوم الكلاسيكية",
+           "User": "مستخدم",
+           "Users": "المستخدمون",
+           "Variant Taager Code": "كود المتغير عند تاجر",
+           "View Documentation": "عرض التوثيق",
+           "View List": "عرض القائمة",
+           "Webhook Secret - New Orders": "سر الـ webhook — الأوردرات الجديدة",
+           "Webhook Secret - Order Status": "سر الـ webhook — حالة الأوردر",
+           "Webpage Views": "مشاهدات الصفحات",
+           "Website": "الموقع الإلكتروني",
+           "Website Themes": "قوالب الموقع",
+           "Website User": "مستخدم موقع",
+           "What your assets are worth, year by year.": "قيمة أصولك سنة بسنة.",
+           "When unchecked, only users who can read all employees, such as HR, see the chart": "لو مش مفعّل، بس اللي يقدر يقرأ كل الموظفين (زي HR) بيشوف المخطط",
+           "Where your purchase orders stand: to receive, to bill, or done.": "أوامر الشراء وصلت لفين: للاستلام، للفوترة، أو خلصت.",
+           "You have no new notifications": "مفيش إشعارات جديدة عندك",
+           "Your customers, ranked by what you deliver to them.": "عملاؤك مرتبين حسب اللي بتوصله لهم.",
+           "Your income and expenses over the year, and what's left as profit.": "إيراداتك ومصروفاتك على مدار السنة، والمتبقي كربح.",
+           "Your work orders by status, from planned to completed.": "أوامر العمل حسب الحالة من التخطيط للإنهاء.",
+           "a grid of icons you can arrange, which is what you use today.": "شبكة أيقونات بتظبطها زي ما تحب، وهي اللي بتستخدمها النهاردة.",
+           "and 1 more": "وواحد كمان",
+           "is required in row {0}": "مطلوب في الصف {0}",
+           "order-status-update": "تحديث حالة الأوردر",
+           "wkhtmltopdf is deprecated and will be removed in version 17.": "wkhtmltopdf قديم وهيتشال في الإصدار 17.",
+           "your modules sit in a dock, and each one has its own sidebar.": "الموديولات بتاعتك بتقعد في شريط جانبي، وكل واحد ليه قائمته الخاصة.",
+           "{0} of {1} done · {2} skipped": "تم {0} من {1} · واتخطى {2}",
+           "{0} of {1} steps done": "تم {0} من {1} خطوة"
+          }
+          UIJSON
+      - name: write the patch script
+        run: |
+          cat > /tmp/fixar2.py <<'FARPY'
+          # -*- coding: utf-8 -*-
+          """يوصل قاموس ترجمات الواجهة (ui_strings_ar.json) بـsetup.run."""
+          import io, os
+          P = 'customizations/apps/plex_theme/plex_theme/setup.py'
+          s = io.open(P, encoding='utf-8').read()
+          if 'def ui_strings(' not in s:
+              fn = """
+
+          def ui_strings():
+              \"\"\"ترجمات الواجهة اللي مش في ملفات .po — نفس القاموس اللي في v16.\"\"\"
+              import json as _json
+              path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui_strings_ar.json")
+              if not os.path.exists(path):
+                  return {"skipped": "no ui_strings_ar.json"}
+              data = _json.loads(open(path, encoding="utf-8").read())
+              added = 0
+              for src, ar in data.items():
+                  if not src or not ar:
+                      continue
+                  nm = frappe.db.get_value("Translation", {"language": "ar", "source_text": src})
+                  if nm:
+                      if frappe.db.get_value("Translation", nm, "translated_text") != ar:
+                          frappe.db.set_value("Translation", nm, "translated_text", ar, update_modified=False)
+                  else:
+                      frappe.get_doc({"doctype": "Translation", "language": "ar",
+                                      "source_text": src, "translated_text": ar}).insert(ignore_permissions=True)
+                      added += 1
+              frappe.db.commit()
+              return {"added": added, "total": len(data)}
+          """
+              s = s.rstrip('\n') + fn
+          if '"ui_strings": ui_strings()' not in s:
+              s = s.replace('"translations": translations(repo)}', '"translations": translations(repo), "ui_strings": ui_strings()}')
+          io.open(P, 'w', encoding='utf-8').write(s)
+          print('PATCH_OK', 'def ui_strings(' in io.open(P, encoding='utf-8').read())
+
+          FARPY
+      - name: apply the arabic patch
+        run: |
+          set -euo pipefail
+          python3 /tmp/fixar2.py
+          python3 -m py_compile customizations/apps/plex_theme/plex_theme/setup.py
+          echo PATCH_OK
+      - name: write the arabic strings
+        run: |
+          mkdir -p customizations/apps/plex_theme/plex_theme
+          cat > customizations/apps/plex_theme/plex_theme/ui_strings_ar.json <<'UIJSON'
+          {
+           "(Company Currency)": "(بعملة الشركة)",
+           "1 filter applied": "فلتر واحد مطبّق",
+           "A bill to a customer for what you sold.": "فاتورة للعميل عن اللي بعته.",
+           "A company or person you buy goods or services from.": "شركة أو شخص بتشتري منه سلع أو خدمات.",
+           "A company or person you sell goods or services to.": "شركة أو شخص بتبيع له سلع أو خدمات.",
+           "A customer's confirmed order.": "أمر مؤكد من العميل.",
+           "A direct entry in your books, for anything without its own form.": "قيد مباشر في دفاترك لأي حاجة ملهاش شاشة خاصة.",
+           "A legal entity with its own books, like your business or a subsidiary.": "كيان قانوني له دفاتره، زي شركتك أو شركة تابعة.",
+           "A product or service you buy, sell or keep in stock.": "منتج أو خدمة بتشتريها أو بتبيعها أو بتحتفظ بها في المخزون.",
+           "AI Agents": "وكلاء الذكاء الاصطناعي",
+           "API Base URL": "عنوان الـ API",
+           "API Base URL (testing)": "عنوان الـ API (اختبار)",
+           "Access": "الوصول",
+           "Account Head": "رأس الحساب",
+           "Accounting": "المحاسبة",
+           "Accounting Extras Settings": "إعدادات المحاسبة الإضافية",
+           "Accounts and Transaction Details": "الحسابات وتفاصيل الحركات",
+           "Active Customers": "عملاء نشطون",
+           "Active Employees": "موظفون نشطون",
+           "Active RQ Worker": "عامل RQ نشط",
+           "Active Suppliers": "موردون نشطون",
+           "Activity Code": "كود النشاط",
+           "Add User": "إضافة مستخدم",
+           "Add attachment": "إرفاق ملف",
+           "Additional Allowed MCP Roles": "أدوار MCP الإضافية المسموحة",
+           "Administrator": "مدير النظام",
+           "Africa/Cairo": "أفريقيا/القاهرة",
+           "Agent Instructions": "تعليمات الوكيل",
+           "Agents": "الوكلاء",
+           "All apps": "كل التطبيقات",
+           "Allow Negative Stock": "السماح بمخزون سالب",
+           "Allowed Doctypes for Guest Uploads": "أنواع المستندات المسموح للزائر برفعها",
+           "An order you place with a supplier.": "أمر بتعمله مع مورد.",
+           "Annual Purchase": "المشتريات السنوية",
+           "Annual Sales": "المبيعات السنوية",
+           "Appraisal Overview": "نظرة عامة على التقييم",
+           "Appraisals (This Year)": "التقييمات (هذا العام)",
+           "Approved Claims (This Month)": "مطالبات معتمدة (هذا الشهر)",
+           "Asset": "أصل",
+           "Asset Value": "قيمة الأصول",
+           "Assets": "الأصول",
+           "Attempts": "المحاولات",
+           "Attendance": "الحضور",
+           "Automatic Cancel / Refund": "الإلغاء والاسترجاع التلقائي",
+           "Background Job Activity": "نشاط المهام في الخلفية",
+           "Background Task": "مهمة في الخلفية",
+           "Background color": "لون الخلفية",
+           "Backup Guide": "دليل النسخ الاحتياطي",
+           "Backup Settings": "إعدادات النسخ الاحتياطي",
+           "Benefit Claims": "مطالبات المزايا",
+           "Benefit Claims (This Month)": "مطالبات المزايا (هذا الشهر)",
+           "Branch ID": "رقم الفرع",
+           "Breadcrumb": "مسار التنقل",
+           "Buying": "المشتريات",
+           "By weight": "حسب الوزن",
+           "CRM": "إدارة العملاء",
+           "Cash on Delivery": "الدفع عند الاستلام",
+           "Check the link, or open one from the dashboard list.": "اتأكد من اللينك، أو افتح لوحة من قائمة اللوحات.",
+           "Cheque": "شيك",
+           "Cheque Balances": "أرصدة الشيكات",
+           "Cheque Log": "سجل الشيكات",
+           "Cheque Reference": "مرجع الشيك",
+           "Cheques Due Soon": "شيكات مستحقة قريبًا",
+           "Claims by Type": "المطالبات حسب النوع",
+           "Classic": "كلاسيكي",
+           "Clear Link": "مسح الربط",
+           "Clear all filters": "مسح كل الفلاتر",
+           "Clear the filters to see all records.": "امسح الفلاتر عشان تشوف كل السجلات.",
+           "Collapse sidebar": "طي القائمة الجانبية",
+           "Collected": "محصّل",
+           "Company": "الشركة",
+           "Company Currency": "بعملة الشركة",
+           "Company Letterhead - Grey": "ترويسة الشركة - رمادي",
+           "Complete Work Order Based On": "أمر العمل مكتمل بناءً على",
+           "Completed Projects": "مشاريع مكتملة",
+           "Connect MCP clients to": "وصّل عملاء MCP بـ",
+           "Conversations": "المحادثات",
+           "Create Missing Customers": "إنشاء العملاء الناقصين",
+           "Create Missing Items (not recommended)": "إنشاء الأصناف الناقصة (غير مستحسن)",
+           "Created By": "أنشأه",
+           "Created On": "تاريخ الإنشاء",
+           "Customer Phone": "تليفون العميل",
+           "Customers": "العملاء",
+           "Daily Sync Hour": "ساعة المزامنة اليومية",
+           "Dashboard List": "قائمة لوحات التحكم",
+           "Database Restore": "استرجاع النسخ الاحتياطية",
+           "Delivery Lead Days": "أيام التوصيل",
+           "Department Wise Employee Count": "عدد الموظفين حسب الإدارة",
+           "Department wise Expense Claims": "مطالبات المصروفات حسب الإدارة",
+           "Desktop Icons": "أيقونات سطح المكتب",
+           "Discount To": "الخصم إلى",
+           "Document Naming": "تسمية المستندات",
+           "EO Bridge Settings": "إعدادات إيزي أوردرز",
+           "EO Order Link": "أوردرات إيزي أوردرز",
+           "EO Payment Map": "ربط طرق الدفع",
+           "EO Stock Sync Item": "ربط أصناف المخزون",
+           "EO Stock Sync Log": "سجل مزامنة المخزون",
+           "EO Webhook Event": "أحداث الـ webhook",
+           "ERPNext Defaults": "الافتراضيات في ERPNext",
+           "ERPNext Documents": "مستندات ERPNext",
+           "ETA Settings": "إعدادات الفاتورة الإلكترونية",
+           "ETA Submission Log": "سجل الإرسال للمصلحة",
+           "ETA Tax Map": "خريطة الضرائب",
+           "EasyOrders": "إيزي أوردرز",
+           "EasyOrders API Key (read)": "مفتاح الـ API بتاع إيزي أوردرز (قراءة)",
+           "EasyOrders Code": "كود إيزي أوردرز",
+           "EasyOrders Item Map": "ربط أصناف إيزي أوردرز",
+           "EasyOrders Log": "سجل إيزي أوردرز",
+           "EasyOrders Order": "أوردر إيزي أوردرز",
+           "EasyOrders Order ID": "رقم الأوردر في إيزي أوردرز",
+           "EasyOrders Payment Method": "طريقة الدفع في إيزي أوردرز",
+           "EasyOrders Product ID": "رقم الصنف في إيزي أوردرز",
+           "EasyOrders Product Taager Code": "كود التاجر للمنتج في إيزي أوردرز",
+           "EasyOrders SKU": "كود SKU في إيزي أوردرز",
+           "EasyOrders Settings": "إعدادات إيزي أوردرز",
+           "EasyOrders Shipping": "الشحن في إيزي أوردرز",
+           "EasyOrders Status": "حالة إيزي أوردرز",
+           "EasyOrders Store ID": "رقم المتجر في إيزي أوردرز",
+           "EasyOrders Total": "الإجمالي في إيزي أوردرز",
+           "EasyOrders Variant ID": "رقم المتغير في إيزي أوردرز",
+           "EasyOrders Variant Taager Code": "كود التاجر للمتغير في إيزي أوردرز",
+           "Email Activity": "نشاط البريد",
+           "Employee CTC Break-up": "تفصيل إجمالي تكلفة الموظف",
+           "Employee Exits (This Year)": "خروج الموظفين (هذا العام)",
+           "Employees Joining (This Quarter)": "موظفون يلتحقون (هذا الربع)",
+           "Employees Relieving (This Quarter)": "موظفون يتركون العمل (هذا الربع)",
+           "Employees by Age": "الموظفون حسب السن",
+           "Employment": "العمل والوظيفة",
+           "Enable Combobox Fields (Beta)": "تفعيل حقول القوائم المنسدلة (تجريبي)",
+           "Enable MCP": "تفعيل MCP",
+           "Enable Snapshot Reports": "تفعيل تقارير اللقطات",
+           "Endpoint": "نقطة الاتصال",
+           "Error Logs": "سجلات الأخطاء",
+           "Event Key": "مفتاح الحدث",
+           "Expense Claims": "مطالبات المصروفات",
+           "Expense Claims (This Month)": "مطالبات المصروفات (هذا الشهر)",
+           "Expenses": "المصروفات",
+           "Failed Attempts": "محاولات فاشلة",
+           "Failed Scheduled Jobs": "وظائف مجدولة فاشلة",
+           "Financial Reports": "التقارير المالية",
+           "Flat per shipment": "مبلغ ثابت لكل شحنة",
+           "Flow": "التدفق",
+           "Flow Agent": "وكيل التدفق",
+           "Flow Knowledge Base": "قاعدة معرفة التدفق",
+           "Flow Knowledge Settings": "إعدادات معرفة التدفق",
+           "Flow Knowledge Source": "مصدر معرفة التدفق",
+           "Flow Model": "نموذج تدفق",
+           "Flow Provider": "مزوّد تدفق",
+           "Flow Run": "تشغيل تدفق",
+           "Flow Session": "جلسة تدفق",
+           "Flow Skill": "مهارة تدفق",
+           "Flow Tool": "أداة التدفق",
+           "Flow Trigger": "مشغّل التدفق",
+           "Font size": "حجم الخط",
+           "Geo": "الموقع الجغرافي",
+           "Get Advances Received": "جلب الدفعات المقدمة المستلمة",
+           "Goals In Progress": "أهداف قيد التنفيذ",
+           "Good afternoon": "مساء الخير",
+           "Good afternoon, {0}": "مساء الخير، {0}",
+           "Good evening": "مساء الخير",
+           "Good evening, {0}": "مساء الخير، {0}",
+           "Good morning": "صباح الخير",
+           "Good morning, {0}": "صباح الخير، {0}",
+           "Guest": "زائر",
+           "HR Setup": "الموارد البشرية",
+           "HTTP Status": "حالة الـ HTTP",
+           "Hiring Pipeline": "مسار التوظيف",
+           "Hiring vs Attrition Count": "التعيينات مقابل الاستقالات",
+           "Holiday List Assignment": "إسناد قائمة الأجازات",
+           "Holidays in this month": "أجازات هذا الشهر",
+           "How far along your open projects are.": "مشاريعك المفتوحة وصلت لفين.",
+           "How many inspections you run each month.": "كام فحص بتعمله كل شهر.",
+           "Human Resource": "الموارد البشرية",
+           "Idempotency-Key": "مفتاح منع التكرار",
+           "Identity URL": "عنوان الهوية",
+           "In transit": "في الطريق",
+           "In {0}, {1} is required in every row": "في {0}، {1} مطلوب في كل صف.",
+           "In {0}, {1} is required in every row.": "في {0}، {1} مطلوب في كل صف.",
+           "Inbound": "وارد",
+           "Income": "الإيرادات",
+           "Integration Guide": "دليل التكامل",
+           "Integrations": "التكاملات",
+           "Internal ID": "المعرّف الداخلي",
+           "Invite your team": "ادعُ فريقك",
+           "Invoicing": "الفوترة",
+           "Issues Opened": "المشاكل المفتوحة",
+           "Item": "صنف",
+           "Job Applicant Pipeline": "مسار المتقدمين",
+           "Job Offers (This Month)": "عروض العمل (هذا الشهر)",
+           "Job Openings": "وظائف شاغرة",
+           "Job Portal": "بوابة الوظائف",
+           "Knowledge": "المعرفة",
+           "Last Attempt": "آخر محاولة",
+           "Last Attempt At": "وقت آخر محاولة",
+           "Last Edited By": "آخر تعديل بواسطة",
+           "Last Edited By You": "آخر تعديل بواسطتك",
+           "Last Edited On": "آخر تعديل في",
+           "Last Error": "آخر خطأ",
+           "Last Event At": "وقت آخر حدث",
+           "Last Failure Reason": "سبب آخر فشل",
+           "Last Push": "آخر إرسال",
+           "Last Pushed Qty": "آخر كمية مُرسلة",
+           "Last Status": "آخر حالة",
+           "Last Successful Sync": "آخر مزامنة ناجحة",
+           "Last Synced At": "وقت آخر مزامنة",
+           "Last Updated On": "آخر تحديث",
+           "Leave Applications by Type": "طلبات الإجازة حسب النوع",
+           "Leave Setup": "إعداد الإجازات",
+           "Leaves": "الإجازات",
+           "Linked DocType": "نوع المستند المرتبط",
+           "Linked Document": "المستند المرتبط",
+           "Load more": "المزيد",
+           "Login": "تسجيل الدخول",
+           "Login Activity": "نشاط الدخول",
+           "Long ID": "المعرّف الطويل",
+           "Manufactured Items Value": "قيمة الأصناف المصنّعة",
+           "Manufacturing": "التصنيع",
+           "Masters": "البيانات الأساسية",
+           "Max Bulk Print Documents": "أقصى عدد مستندات للطباعة المجمّعة",
+           "Max Concurrent Bulk Exports Per User": "أقصى عدد تصدير مجمّع متزامن للمستخدم",
+           "Max Pushes per Run": "أقصى عدد إرسالات في المرة",
+           "Max Retries": "أقصى عدد محاولات",
+           "Maximum number of documents that can be combined into a single bulk PDF export.": "أقصى عدد مستندات ممكن تتجمع في ملف PDF واحد.",
+           "Modes": "الأنماط",
+           "Modified By": "عدّله",
+           "Modified On": "تاريخ التعديل",
+           "Money you received or paid, matched against invoices.": "فلوس استلمتها أو دفعتها ومربوطة بالفواتير.",
+           "Monthly Completed Work Orders": "أوامر عمل مكتملة (شهريًا)",
+           "Monthly Total Work Orders": "إجمالي أوامر العمل (شهريًا)",
+           "More Options": "خيارات أكثر",
+           "Moves, receives, issues or manufactures stock.": "حركة أو استلام أو صرف أو تصنيع للمخزون.",
+           "Needs Review": "محتاج مراجعة",
+           "New Assets (This Year)": "أصول جديدة (هذا العام)",
+           "New Customer": "عميل جديد",
+           "New Hires (This Year)": "تعيينات جديدة (هذا العام)",
+           "New Item": "صنف جديد",
+           "New Journal Entry": "قيد يومية جديد",
+           "New Payment Entry": "قيد دفع جديد",
+           "New Status": "الحالة الجديدة",
+           "New leads coming in each week.": "عملاء محتملون جدد كل أسبوع.",
+           "New {0}": "{0} جديد",
+           "Next Retry At": "وقت المحاولة القادمة",
+           "No": "لا",
+           "No New Notifications": "مفيش إشعارات جديدة",
+           "No dashboard named Home": "مفيش لوحة تحكم اسمها الرئيسية",
+           "No data yet": "مفيش بيانات لسه",
+           "Non Completed Tasks": "مهام غير مكتملة",
+           "Not sent": "لم تُرسل",
+           "Notification categories": "أنواع الإشعارات",
+           "Notifications By Type": "الإشعارات حسب النوع",
+           "Number of Employees on Leave (This Month)": "الموظفون في أجازة (هذا الشهر)",
+           "Number of Employees on Leave (Today)": "الموظفون في أجازة (النهاردة)",
+           "Old Status": "الحالة القديمة",
+           "Ongoing Appraisal Cycles": "دورات تقييم جارية",
+           "Open Issues": "مشاكل مفتوحة",
+           "Open Non Conformances": "حالات عدم مطابقة مفتوحة",
+           "Open Projects": "مشاريع مفتوحة",
+           "Open Quality Actions": "إجراءات جودة مفتوحة",
+           "Open Quality Reviews": "مراجعات جودة مفتوحة",
+           "Open ToDos": "مهام مفتوحة",
+           "Open Work Orders": "أوامر عمل مفتوحة",
+           "Orders to Bill": "أوامر بانتظار الفوترة",
+           "Orders to Deliver": "أوامر بانتظار التسليم",
+           "Outbound": "صادر",
+           "Overdue Issues": "مشاكل متأخرة",
+           "Overdue Sales Invoices": "فواتير مبيعات متأخرة",
+           "Owner": "المالك",
+           "Paid Amount": "المبلغ المدفوع",
+           "Partner": "شريك",
+           "Partner Equity": "حقوق الشريك",
+           "Payload": "البيانات المُرسلة",
+           "Payload Hash": "بصمة البيانات",
+           "Payload Retention (days)": "مدة الاحتفاظ بالبيانات (أيام)",
+           "Payment Method Map": "ربط طرق الدفع",
+           "Payments": "المدفوعات",
+           "Payments Made": "الدفعات المصروفة",
+           "Payments Received": "الدفعات المستلمة",
+           "Payroll": "الرواتب",
+           "Pending Idempotency Key": "مفتاح منع التكرار المعلّق",
+           "Percent of invoice value": "نسبة من قيمة الفاتورة",
+           "Performance": "الأداء",
+           "Please fill the following mandatory fields before saving:": "من فضلك كمّل الحقول المطلوبة دي قبل الحفظ:",
+           "Print the PDF": "اطبع الـPDF",
+           "Processed At": "وقت المعالجة",
+           "Product Taager Code": "كود المنتج عند تاجر",
+           "Profiles": "الملفات الشخصية",
+           "Profit Distribution": "توزيع الأرباح",
+           "Profit Share": "حصة الشريك",
+           "Profit and Loss": "الأرباح والخسائر",
+           "Project": "مشروع",
+           "Projects": "المشاريع",
+           "Promotions (This Month)": "الترقيات (هذا الشهر)",
+           "Published Web Forms": "نماذج منشورة",
+           "Published Web Pages": "صفحات منشورة",
+           "Purchase Orders Count": "عدد أوامر الشراء",
+           "Purchase Orders to Bill": "أوامر شراء بانتظار الفوترة",
+           "Purchase Orders to Receive": "أوامر شراء بانتظار الاستلام",
+           "Purchases Billed": "المشتريات المفوترة",
+           "Purchases to Bill": "مشتريات بانتظار الفوترة",
+           "Purchases to Receive": "مشتريات بانتظار الاستلام",
+           "Push Stock Quantities to EasyOrders": "إرسال كميات المخزون لإيزي أوردرز",
+           "Pushed At": "وقت الإرسال",
+           "Pushed Qty": "الكمية المُرسلة",
+           "Quality": "الجودة",
+           "Quality Inspections": "فحوصات الجودة",
+           "Quarantine Reason": "سبب الحجز",
+           "Quotation": "عرض سعر",
+           "Raw Payload": "البيانات الخام",
+           "Receive": "استلام",
+           "Received Amount": "المبلغ المستلم",
+           "Received At": "وقت الاستلام",
+           "Reconcile Open Orders Daily": "مطابقة الأوردرات المفتوحة يوميًا",
+           "Recruitment": "التوظيف",
+           "Rejected Claims (This Month)": "مطالبات مرفوضة (هذا الشهر)",
+           "Rep Custody": "عهدة المندوب",
+           "Rep Custody Item": "صنف عهدة المندوب",
+           "Rep Custody On Hand": "عهدة المندوب المتاحة",
+           "Request": "الطلب",
+           "Resolved Issues": "مشاكل تم حلها",
+           "Review Reason": "سبب المراجعة",
+           "Sales Invoiced": "فواتير المبيعات",
+           "Sales Order Submit Mode": "طريقة ترحيل أمر البيع",
+           "Sales Orders Count": "عدد أوامر البيع",
+           "Sales Orders to Bill": "أوامر بيع بانتظار الفوترة",
+           "Sales Orders to Deliver": "أوامر بيع بانتظار التسليم",
+           "Sales Team": "فريق البيع",
+           "Sales orders still waiting to be delivered or billed.": "أوامر بيع مستنية التسليم أو الفوترة.",
+           "Sandbox": "بيئة الاختبار",
+           "Scheduled Jobs": "الوظائف المجدولة",
+           "Search": "بحث",
+           "Secret Verified": "السر متأكد",
+           "Selling": "المبيعات",
+           "Server Name": "اسم السيرفر",
+           "Shift & Attendance": "الورديات",
+           "Shift and Attendance": "الورديات والحضور",
+           "Shipment": "الشحنة",
+           "Shipment Follow Up": "متابعة الشحنات",
+           "Shipping Company": "شركة الشحن",
+           "Shipping Custody": "الشحن والعهد",
+           "Shipping Item": "صنف الشحن",
+           "Shipping Settings": "إعدادات الشحن",
+           "Shipping Settlement": "تسوية الشحن",
+           "Shipping Settlement Line": "بند تسوية الشحن",
+           "Shipping Settlement Summary": "ملخص تسويات الشحن",
+           "Show Organizational Chart to All Employees": "إظهار الهيكل التنظيمي لكل الموظفين",
+           "Sidebar Menu": "قائمة الشريط الجانبي",
+           "Snapshot Reports": "تقارير اللقطات",
+           "Sort": "ترتيب",
+           "Stock": "المخزون",
+           "Stock Sync (ERPNext to EasyOrders)": "مزامنة المخزون (من ERPNext لإيزي أوردرز)",
+           "Stock Value by Item Group": "قيمة المخزون حسب مجموعة الأصناف",
+           "Store ID": "رقم المتجر",
+           "Subcontracting Order": "أمر تصنيع لدى الغير",
+           "Submission Queue Timeout": "مهلة طابور الإرسال",
+           "Submission UUID": "معرّف الإرسال (UUID)",
+           "Suppliers": "الموردون",
+           "Support": "الدعم",
+           "Support issues opened each month.": "مشاكل الدعم المفتوحة كل شهر.",
+           "Sync Interval (minutes)": "فاصل المزامنة (دقائق)",
+           "Sync Mode": "نمط المزامنة",
+           "Sync Status": "حالة المزامنة",
+           "Sync Timeout (Seconds)": "مهلة المزامنة (ثانية)",
+           "System": "إعدادات النظام",
+           "System User": "مستخدم نظام",
+           "Tax & Benefits": "الضرائب والمزايا",
+           "Tax Exemption Proofs (This Year)": "إثباتات الإعفاء الضريبي (هذا العام)",
+           "Text color": "لون النص",
+           "Text style": "نمط النص",
+           "The EasyOrders API allows 40 requests per minute per key.": "واجهة إيزي أوردرز بتسمح بـ 40 طلب في الدقيقة لكل مفتاح.",
+           "These roles can connect to MCP in addition to Desk User.": "الأدوار دي تقدر تتصل بـMCP بالإضافة لمستخدم سطح المكتب.",
+           "Timesheet Activity Breakup": "تفصيل نشاط الجدول الزمني",
+           "Timesheet Working Hours": "ساعات العمل المسجلة",
+           "Today": "النهاردة",
+           "Tools": "أدوات",
+           "Total Absent (This Month)": "الغياب (هذا الشهر)",
+           "Total Active Items": "إجمالي الأصناف النشطة",
+           "Total Applicants (This Month)": "إجمالي المتقدمين (هذا الشهر)",
+           "Total Applicants (This month)": "إجمالي المتقدمين (هذا الشهر)",
+           "Total Assets": "إجمالي الأصول",
+           "Total Employees": "إجمالي الموظفين",
+           "Total Incentive Given(Last month)": "إجمالي الحوافز الممنوحة (الشهر الماضي)",
+           "Total Incoming Bills": "إجمالي فواتير الشراء",
+           "Total Incoming Payment": "إجمالي الدفعات الواردة",
+           "Total Outgoing Bills": "إجمالي فواتير البيع",
+           "Total Outgoing Payment": "إجمالي الدفعات الصادرة",
+           "Total Outgoing Salary(Last month)": "إجمالي الرواتب المصروفة (الشهر الماضي)",
+           "Total Outstanding Amount": "إجمالي المبلغ المستحق",
+           "Total Present (This Month)": "الحضور (هذا الشهر)",
+           "Total Purchase Amount": "إجمالي المشتريات",
+           "Total Salary Structure": "إجمالي هياكل الرواتب",
+           "Total Sales Amount": "إجمالي المبيعات",
+           "Total Stock Value": "إجمالي قيمة المخزون",
+           "Total System Users": "إجمالي مستخدمي النظام",
+           "Total Warehouses": "عدد المخازن",
+           "Total Website Users": "إجمالي مستخدمي الموقع",
+           "Try it": "جرّبه",
+           "Try the new navigation": "جرّب التنقل الجديد",
+           "Under Collection": "تحت التحصيل",
+           "Update Auto Repeat Reference": "تحديث مرجع التكرار التلقائي",
+           "Update Rate and Availability": "تحديث السعر والتوافر",
+           "Use Classic Charts": "استخدم الرسوم الكلاسيكية",
+           "User": "مستخدم",
+           "Users": "المستخدمون",
+           "Variant Taager Code": "كود المتغير عند تاجر",
+           "View Documentation": "عرض التوثيق",
+           "View List": "عرض القائمة",
+           "Webhook Secret - New Orders": "سر الـ webhook — الأوردرات الجديدة",
+           "Webhook Secret - Order Status": "سر الـ webhook — حالة الأوردر",
+           "Webpage Views": "مشاهدات الصفحات",
+           "Website": "الموقع الإلكتروني",
+           "Website Themes": "قوالب الموقع",
+           "Website User": "مستخدم موقع",
+           "What your assets are worth, year by year.": "قيمة أصولك سنة بسنة.",
+           "When unchecked, only users who can read all employees, such as HR, see the chart": "لو مش مفعّل، بس اللي يقدر يقرأ كل الموظفين (زي HR) بيشوف المخطط",
+           "Where your purchase orders stand: to receive, to bill, or done.": "أوامر الشراء وصلت لفين: للاستلام، للفوترة، أو خلصت.",
+           "You have no new notifications": "مفيش إشعارات جديدة عندك",
+           "Your customers, ranked by what you deliver to them.": "عملاؤك مرتبين حسب اللي بتوصله لهم.",
+           "Your income and expenses over the year, and what's left as profit.": "إيراداتك ومصروفاتك على مدار السنة، والمتبقي كربح.",
+           "Your work orders by status, from planned to completed.": "أوامر العمل حسب الحالة من التخطيط للإنهاء.",
+           "a grid of icons you can arrange, which is what you use today.": "شبكة أيقونات بتظبطها زي ما تحب، وهي اللي بتستخدمها النهاردة.",
+           "and 1 more": "وواحد كمان",
+           "is required in row {0}": "مطلوب في الصف {0}",
+           "order-status-update": "تحديث حالة الأوردر",
+           "wkhtmltopdf is deprecated and will be removed in version 17.": "wkhtmltopdf قديم وهيتشال في الإصدار 17.",
+           "your modules sit in a dock, and each one has its own sidebar.": "الموديولات بتاعتك بتقعد في شريط جانبي، وكل واحد ليه قائمته الخاصة.",
+           "{0} of {1} done · {2} skipped": "تم {0} من {1} · واتخطى {2}",
+           "{0} of {1} steps done": "تم {0} من {1} خطوة"
+          }
+          UIJSON
+      - name: write the patch scripts
+        run: |
+          cat > /tmp/fixar2.py <<'FARPY'
+          # -*- coding: utf-8 -*-
+          """يوصل قاموس ترجمات الواجهة (ui_strings_ar.json) بـsetup.run."""
+          import io, os
+          P = 'customizations/apps/plex_theme/plex_theme/setup.py'
+          s = io.open(P, encoding='utf-8').read()
+          if 'def ui_strings(' not in s:
+              fn = """
+
+          def ui_strings():
+              \"\"\"ترجمات الواجهة اللي مش في ملفات .po — نفس القاموس اللي في v16.\"\"\"
+              import json as _json
+              path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui_strings_ar.json")
+              if not os.path.exists(path):
+                  return {"skipped": "no ui_strings_ar.json"}
+              data = _json.loads(open(path, encoding="utf-8").read())
+              added = 0
+              for src, ar in data.items():
+                  if not src or not ar:
+                      continue
+                  nm = frappe.db.get_value("Translation", {"language": "ar", "source_text": src})
+                  if nm:
+                      if frappe.db.get_value("Translation", nm, "translated_text") != ar:
+                          frappe.db.set_value("Translation", nm, "translated_text", ar, update_modified=False)
+                  else:
+                      frappe.get_doc({"doctype": "Translation", "language": "ar",
+                                      "source_text": src, "translated_text": ar}).insert(ignore_permissions=True)
+                      added += 1
+              frappe.db.commit()
+              return {"added": added, "total": len(data)}
+          """
+              s = s.rstrip('\n') + fn
+          if '"ui_strings": ui_strings()' not in s:
+              s = s.replace('"translations": translations(repo)}', '"translations": translations(repo), "ui_strings": ui_strings()}')
+          io.open(P, 'w', encoding='utf-8').write(s)
+          print('PATCH_OK', 'def ui_strings(' in io.open(P, encoding='utf-8').read())
+
+          FARPY
+          cat > /tmp/fixmasters.py <<'FMPY'
+          # -*- coding: utf-8 -*-
+          """v15: يضمن إن المجموعات الأساسية موجودة على سايت جديد قبل أول فاتورة."""
+          import io
+          P = 'customizations/apps/plex_theme/plex_theme/setup.py'
+          s = io.open(P, encoding='utf-8').read()
+
+          OLD_LIST = '''MASTERS = [
+              ("Customer Group", "All Customer Groups", None, 1),
+              ("Customer Group", "Individual", "All Customer Groups", 0),
+              ("Customer Group", "Commercial", "All Customer Groups", 0),
+              ("Territory", "All Territories", None, 1),
+              ("Territory", "Egypt", "All Territories", 0),
+          ]'''
+          NEW_LIST = '''MASTERS = [
+              ("Customer Group", "All Customer Groups", None, 1),
+              ("Customer Group", "Individual", "All Customer Groups", 0),
+              ("Customer Group", "Commercial", "All Customer Groups", 0),
+              ("Supplier Group", "All Supplier Groups", None, 1),
+              ("Supplier Group", "Local", "All Supplier Groups", 0),
+              ("Supplier Group", "International", "All Supplier Groups", 0),
+              ("Territory", "All Territories", None, 1),
+              ("Territory", "Egypt", "All Territories", 0),
+              ("Item Group", "All Item Groups", None, 1),
+              ("Item Group", "Products", "All Item Groups", 0),
+              ("Item Group", "Consumable", "All Item Groups", 0),
+              ("Warehouse Type", "Transit", None, 0),
+              ("Warehouse Type", "Receiving", None, 0),
+              ("Warehouse Type", "Dispatch", None, 0),
+          ]'''
+          if OLD_LIST in s:
+              s = s.replace(OLD_LIST, NEW_LIST)
+
+          OLD_DOC = '''            doc = {"doctype": doctype, "is_group": is_group}
+                      if doctype == "Customer Group":
+                          doc["customer_group_name"] = name
+                          if parent:
+                              doc["parent_customer_group"] = parent
+                      elif doctype == "Territory":
+                          doc["territory_name"] = name
+                          if parent:
+                              doc["parent_territory"] = parent
+                      else:
+                          doc["name"] = name
+                          if parent:
+                              doc[parent[0]] = parent[1]'''
+          NEW_DOC = '''            doc = _master_doc(doctype, name, parent, is_group)'''
+          if OLD_DOC in s:
+              s = s.replace(OLD_DOC, NEW_DOC)
+
+          HELPER = '''
+
+          def _master_doc(doctype, name, parent, is_group):
+              """يبني المستند بأسماء الحقول الصح لكل دوك تايب (v15 محتاج Supplier Group وWarehouse Type كمان)."""
+              doc = {"doctype": doctype}
+              if doctype == "Customer Group":
+                  doc.update({"is_group": is_group, "customer_group_name": name})
+                  if parent:
+                      doc["parent_customer_group"] = parent
+              elif doctype == "Supplier Group":
+                  doc.update({"is_group": is_group, "supplier_group_name": name})
+                  if parent:
+                      doc["parent_supplier_group"] = parent
+              elif doctype == "Item Group":
+                  doc.update({"is_group": is_group, "item_group_name": name})
+                  if parent:
+                      doc["parent_item_group"] = parent
+              elif doctype == "Territory":
+                  doc.update({"is_group": is_group, "territory_name": name})
+                  if parent:
+                      doc["parent_territory"] = parent
+              elif doctype == "Warehouse Type":
+                  doc["name"] = name
+              else:
+                  doc.update({"is_group": is_group, "name": name})
+                  if parent:
+                      doc[parent[0]] = parent[1]
+              return doc
+          '''
+          if '_master_doc' not in s.split('def masters(')[0]:
+              idx = s.index('def masters(')
+              s = s[:idx] + HELPER.strip('\n') + '\n\n\n' + s[idx:]
+
+          io.open(P, 'w', encoding='utf-8').write(s)
+          print('MASTERS_OK', 'Warehouse Type' in s, '_master_doc' in s)
+
+          FMPY
+      - name: apply the patches
+        run: |
+          set -euo pipefail
+          python3 /tmp/fixar2.py
+          python3 /tmp/fixmasters.py
+          python3 -m py_compile customizations/apps/plex_theme/plex_theme/setup.py
+          grep -c 'Warehouse Type' customizations/apps/plex_theme/plex_theme/setup.py
+          grep -c '_master_doc' customizations/apps/plex_theme/plex_theme/setup.py
+          echo PATCH_OK
+      - name: clean install with the real installer (hrms on)
+        run: |
+          set +e
+          bash install-bench-ubuntu.sh > /tmp/inst.log 2>&1
+          echo "INSTALL_RC=$?" > /tmp/rc.txt
+          cat /tmp/rc.txt
+          tail -40 /tmp/inst.log
+      - name: collect audit facts
+        run: |
+          set +e
+          OUT=/tmp/audit.txt
+          : > $OUT
+          cat /tmp/rc.txt >> $OUT
+          echo "=== install tail ===" >> $OUT
+          grep -E "^[0-9]+/[0-9]+|ERROR" /tmp/inst.log | tail -40 >> $OUT
+          echo "=== fresh login shell PATH ===" >> $OUT
+          bash -lc 'echo BENCH=$(command -v bench || echo MISSING); echo NODE=$(command -v node || echo MISSING); node -v 2>&1 | head -1' >> $OUT 2>&1
+          echo "=== bench build in a fresh shell, no exports ===" >> $OUT
+          bash -lc 'cd $HOME/frappe/frappe-bench && timeout 900 bench build > /tmp/fb.log 2>&1; echo BUILD_RC=$?; tail -5 /tmp/fb.log' >> $OUT 2>&1
+          B=$HOME/frappe/frappe-bench
+          cd $B 2>/dev/null || echo "NO BENCH at $B" >> $OUT
+          echo "=== apps.txt ===" >> $OUT
+          cat sites/apps.txt >> $OUT 2>&1
+          echo "--- list-apps ---" >> $OUT
+          bench --site site1.local list-apps >> $OUT 2>&1
+          echo "=== apps dirs ===" >> $OUT
+          ls apps >> $OUT 2>&1
+          echo "=== services ===" >> $OUT
+          for u in erpnext erpnext-redis erpnext-worker erpnext-scheduler; do echo "UNIT $u enabled=$(systemctl is-enabled $u 2>&1 | tail -1) active=$(systemctl is-active $u 2>&1 | tail -1) wanted=$(systemctl show -p WantedBy --value $u 2>&1)"; done >> $OUT
+          echo "DEFAULT_TARGET=$(systemctl get-default)" >> $OUT
+          echo "MULTIUSER_HAS=$(systemctl list-dependencies multi-user.target --no-pager 2>/dev/null | grep -c erpnext)" >> $OUT
+          echo "=== boot extras ===" >> $OUT
+          crontab -l 2>&1 | head -5 >> $OUT
+          ls -l /etc/rc.local 2>&1 | head -2 >> $OUT
+          echo "=== port 8000 ===" >> $OUT
+          echo "HTTP=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 http://localhost:8000)" >> $OUT
+          echo "=== disk ===" >> $OUT
+          df -h / | tail -1 >> $OUT
+          I="$GITHUB_WORKSPACE/install-bench-ubuntu.sh"
+          echo "LVM_EXPAND_IN_INSTALLER=$(grep -c expand_root_lv "$I")" >> $OUT
+          echo "DISK_GATE=$(grep -c MIN_FREE_GB "$I")" >> $OUT
+          echo "NODE_BLOCK=$(grep -c NODE_BIN_DIR "$I")" >> $OUT
+          echo "BENCH_SYMLINK=$(grep -c '/usr/local/bin/bench' "$I")" >> $OUT
+          echo "=== systemd units ===" >> $OUT
+          ls -1 /etc/systemd/system/erpnext* 2>&1 >> $OUT
+          systemctl list-unit-files 2>/dev/null | grep -i erpnext >> $OUT 2>&1
+          echo "=== doctor ===" >> $OUT
+          timeout 900 bash "$GITHUB_WORKSPACE/doctor.sh" --no-repair > /tmp/doc.log 2>&1; echo "DOCTOR_RC=$?" >> $OUT
+          tail -25 /tmp/doc.log >> $OUT 2>&1
+          echo "=== arabic ===" >> $OUT
+          bench --site site1.local execute frappe.db.count --args '["Translation", {"language": "ar"}]' >> $OUT 2>&1
+          bench --site site1.local execute frappe.db.get_single_value --args '["System Settings", "language"]' >> $OUT 2>&1
+          mkdir -p "$GITHUB_WORKSPACE/.diag"
+          cp $OUT "$GITHUB_WORKSPACE/.diag/fixk.txt"
+          cat $OUT
+      - name: functional six areas + backup restore
+        run: |
+          set +e
+          B=$HOME/frappe/frappe-bench
+          cd $B || exit 0
+          . $HOME/erpnext-passwords.txt 2>/dev/null || DBPASS=root
+          OUT=/tmp/audit.txt
+          echo "=== bench version ===" >> $OUT
+          bench --version >> $OUT 2>&1
+          echo "=== bench new-site --help ===" >> $OUT
+          bench new-site --help >> $OUT 2>&1
+          echo "=== bench restore --help ===" >> $OUT
+          bench restore --help >> $OUT 2>&1
+          # الاختبار جوه تطبيق مركّب فعلاً (plex_theme) — مش موديول مخترع
+          cat > apps/plex_theme/plex_theme/ci_check.py <<'CICHPY'
+          import frappe, traceback
+          from frappe.utils import getdate
+
+          def area(name, fn):
+              try:
+                  msg = fn()
+                  print("AREA %s: PASS %s" % (name, msg or ""))
+                  return True
+              except Exception as e:
+                  print("AREA %s: FAIL %s" % (name, str(e)[:400]))
+                  traceback.print_exc()
+                  return False
+
+          state = {}
+
+          def _leaf(doctype):
+              v = frappe.db.get_value(doctype, {"is_group": 0}, "name")
+              if not v:
+                  raise Exception("no leaf %s on this site" % doctype)
+              return v
+
+          def setup():
+              comp = frappe.get_all("Company", pluck="name", limit=1)
+              if not comp:
+                  d = frappe.get_doc({"doctype": "Company", "company_name": "CI Test Co", "country": "Egypt",
+                                      "default_currency": "EGP", "chart_of_accounts": "Standard"})
+                  d.insert(ignore_permissions=True)
+                  frappe.db.commit()
+                  comp = [d.name]
+              c = comp[0]
+              state["company"] = c
+              frappe.defaults.set_global_default("company", c)
+              frappe.db.commit()
+              # العملة والفترة المالية: الشركة المتعملة بالسكربت مش بتاخد الاتنين تلقائيًا زي المعالج
+              state["currency"] = frappe.db.get_value("Company", c, "default_currency")
+              today = getdate()
+              fy = frappe.db.exists("Fiscal Year", {"year_start_date": ["<=", str(today)], "year_end_date": [">=", str(today)]})
+              if not fy:
+                  frappe.get_doc({"doctype": "Fiscal Year", "year": str(today.year),
+                                  "year_start_date": "%s-01-01" % today.year,
+                                  "year_end_date": "%s-12-31" % today.year}).insert(ignore_permissions=True)
+                  frappe.db.commit()
+              wh = frappe.get_all("Warehouse", filters={"company": c, "is_group": 0}, pluck="name", limit=1)
+              if not wh:
+                  raise Exception("no warehouse for company %s" % c)
+              state["warehouse"] = wh[0]
+              state["customer_group"] = _leaf("Customer Group")
+              state["supplier_group"] = _leaf("Supplier Group")
+              state["item_group"] = _leaf("Item Group")
+              state["territory"] = _leaf("Territory")
+              if not frappe.db.exists("UOM", "Nos"):
+                  frappe.get_doc({"doctype": "UOM", "uom_name": "Nos"}).insert(ignore_permissions=True)
+              if not frappe.db.exists("Item", "CI-ITEM-1"):
+                  item = {"doctype": "Item", "item_code": "CI-ITEM-1", "item_name": "CI Item",
+                          "item_group": state["item_group"], "stock_uom": "Nos", "is_stock_item": 1}
+                  if frappe.db.exists("Custom Field", "Item-custom_eo_sku"):
+                      item["custom_eo_sku"] = "CI-SKU-1"
+                  frappe.get_doc(item).insert(ignore_permissions=True)
+              frappe.db.commit()
+              state["item"] = "CI-ITEM-1"
+              return "company=%s currency=%s warehouse=%s cg=%s sg=%s ig=%s terr=%s" % (
+                  c, state.get("currency"), wh[0], state["customer_group"], state["supplier_group"],
+                  state["item_group"], state["territory"])
+
+          def sale():
+              if not state.get("item"):
+                  raise Exception("setup failed, no item")
+              if not state.get("customer"):
+                  cust = frappe.get_doc({"doctype": "Customer", "customer_name": "CI Customer",
+                                         "customer_type": "Individual", "customer_group": state["customer_group"],
+                                         "territory": state["territory"]})
+                  cust.insert(ignore_permissions=True)
+                  state["customer"] = cust.name
+              si = frappe.get_doc({"doctype": "Sales Invoice", "customer": state["customer"],
+                                   "company": state["company"], "update_stock": 1,
+                                   "currency": state.get("currency"),
+                                   "items": [{"item_code": state["item"], "qty": 2, "rate": 100,
+                                              "warehouse": state["warehouse"]}]})
+              si.insert(ignore_permissions=True)
+              si.submit()
+              frappe.db.commit()
+              gl = frappe.db.sql("select sum(debit), sum(credit) from `tabGL Entry` where voucher_type='Sales Invoice' and voucher_no=%s", si.name)[0]
+              if not gl or gl[0] is None:
+                  raise Exception("no GL Entry for %s" % si.name)
+              state["si"] = si.name
+              return "%s docstatus=%s total=%s GL debit=%s credit=%s" % (si.name, si.docstatus, si.grand_total, gl[0], gl[1])
+
+          def purchase():
+              if not state.get("supplier"):
+                  sup = frappe.get_doc({"doctype": "Supplier", "supplier_name": "CI Supplier",
+                                        "supplier_group": state["supplier_group"]})
+                  sup.insert(ignore_permissions=True)
+                  state["supplier"] = sup.name
+              pr = frappe.get_doc({"doctype": "Purchase Receipt", "supplier": state["supplier"],
+                                   "company": state["company"],
+                                   "items": [{"item_code": state["item"], "qty": 5, "rate": 80,
+                                              "warehouse": state["warehouse"]}]})
+              pr.insert(ignore_permissions=True)
+              pr.submit()
+              frappe.db.commit()
+              sle = frappe.db.sql("select sum(actual_qty) from `tabStock Ledger Entry` where voucher_type='Purchase Receipt' and voucher_no=%s and is_cancelled=0", pr.name)[0][0]
+              state["pr"] = pr.name
+              return "%s docstatus=%s SLE qty=%s" % (pr.name, pr.docstatus, sle)
+
+          def stock():
+              if not state.get("item"):
+                  raise Exception("setup failed, no item")
+              q0 = frappe.db.sql("select sum(actual_qty) from `tabBin` where item_code=%s and warehouse=%s", (state["item"], state["warehouse"]))[0][0] or 0
+              se = frappe.get_doc({"doctype": "Stock Entry", "stock_entry_type": "Material Issue",
+                                   "company": state["company"],
+                                   "items": [{"item_code": state["item"], "qty": 1, "s_warehouse": state["warehouse"]}]})
+              se.insert(ignore_permissions=True)
+              se.submit()
+              frappe.db.commit()
+              q1 = frappe.db.sql("select sum(actual_qty) from `tabBin` where item_code=%s and warehouse=%s", (state["item"], state["warehouse"]))[0][0] or 0
+              if abs((q0 - q1) - 1) > 0.001:
+                  raise Exception("stock did not move: before=%s after=%s" % (q0, q1))
+              return "%s qty %s -> %s" % (se.name, q0, q1)
+
+          def accounting():
+              row = frappe.db.sql("select sum(debit), sum(credit), count(*) from `tabGL Entry` where is_cancelled=0")[0]
+              d, c, n = row[0], row[1], row[2]
+              if not n:
+                  raise Exception("no GL entries at all")
+              if d is None or c is None:
+                  raise Exception("GL sums are NULL (debit=%s credit=%s rows=%s)" % (d, c, n))
+              if abs((d or 0) - (c or 0)) > 0.01:
+                  raise Exception("GL not balanced: debit=%s credit=%s" % (d, c))
+              return "debit=%s credit=%s gl_rows=%s" % (d, c, n)
+
+          def eo_bridge():
+              from eo_bridge.orders import handle_order_created
+              missing = [x for x in ["EO Bridge Settings", "EO Order Link", "EO Webhook Event", "EO Payment Map"]
+                         if not frappe.db.exists("DocType", x)]
+              if missing:
+                  raise Exception("missing doctypes: %s" % missing)
+              ev = frappe.get_doc({"doctype": "EO Webhook Event", "event_key": "CI-EV-1",
+                                   "event_type": "orders", "payload": "{}"})
+              ev.insert(ignore_permissions=True)
+              frappe.db.commit()
+              payload = {"id": "CI-EO-1", "phone": "01000000000", "full_name": "CI EO Customer",
+                         "status": "pending", "payment_method": "cod", "cost": 200, "shipping_cost": 0,
+                         "total_cost": 200,
+                         "cart_items": [{"quantity": 2, "price": 100, "product": {"sku": "CI-SKU-1"}}]}
+              res = handle_order_created(ev.name, payload)
+              frappe.db.commit()
+              so = frappe.db.get_value("EO Order Link", {"eo_order_id": "CI-EO-1"}, "sales_order")
+              if not so:
+                  raise Exception("no Sales Order linked: %s" % (res,))
+              return "state=%s sales_order=%s" % (res.get("state") if isinstance(res, dict) else res, so)
+
+          def run():
+              ok = 0
+              total = 0
+              for name, fn in (("setup", setup), ("sale", sale), ("purchase", purchase),
+                               ("stock", stock), ("accounting", accounting), ("eo_bridge", eo_bridge)):
+                  total += 1
+                  if area(name, fn):
+                      ok += 1
+              print("AREAS_OK %s/%s" % (ok, total))
+              return ok == total
+
+          CICHPY
+          # نضمن إن الكود اللي في الريبو هو اللي مركّب فعلاً (مش نسخة قديمة من الـZIP)
+          cp -a "$GITHUB_WORKSPACE/customizations/apps/plex_theme/." apps/plex_theme/
+          python3 -m py_compile apps/plex_theme/plex_theme/ci_check.py && echo FC_SCRIPT_COMPILES
+          echo "=== masters counts (before setup.run) ===" > /tmp/fc.out
+          bench --site site1.local execute frappe.db.count --args '["Warehouse Type"]' >> /tmp/fc.out 2>&1
+          echo "=== setup.run (masters) ===" >> /tmp/fc.out
+          bench --site site1.local execute plex_theme.setup.run --kwargs '{"repo_dir": "'$GITHUB_WORKSPACE'/customizations"}' >> /tmp/fc.out 2>&1
+          echo "=== functional areas ===" >> /tmp/fc.out
+          bench --site site1.local execute plex_theme.ci_check.run >> /tmp/fc.out 2>&1
+          echo "FC_RC=$?" >> /tmp/fc.out
+          grep -E "^AREA" /tmp/fc.out || echo "NO_AREA_LINES"
+          echo "=== backup ===" >> /tmp/fc.out
+          bench --site site1.local backup --with-files > /tmp/bk.log 2>&1
+          echo "BACKUP_RC=$?" >> /tmp/fc.out
+          BK=$(ls -t $B/sites/site1.local/private/backups/*-database.sql.gz 2>/dev/null | head -1)
+          echo "BACKUP_FILE=$BK" >> /tmp/fc.out
+          if [ -n "$BK" ]; then
+            bench new-site restore.local --db-root-password "$DBPASS" --admin-password admin > /tmp/ns.log 2>&1
+            NS1=$?
+            if [ $NS1 -ne 0 ]; then
+              bench new-site restore.local --db-root-password "$DBPASS" --admin-password admin --force > /tmp/ns.log 2>&1
+              NS2=$?
+            else
+              NS2=$NS1
+            fi
+            echo "NEWSITE_RC=$NS1 NEWSITE_FORCE_RC=$NS2" >> /tmp/fc.out
+            bench --site restore.local restore "$BK" --db-root-password "$DBPASS" > /tmp/rs.log 2>&1
+            RS1=$?
+            if [ $RS1 -ne 0 ]; then
+              bench --site restore.local restore "$BK" --force > /tmp/rs.log 2>&1
+              RS2=$?
+            else
+              RS2=$RS1
+            fi
+            echo "RESTORE_RC=$RS1 RESTORE_FORCE_RC=$RS2" >> /tmp/fc.out
+            A=$(bench --site site1.local execute frappe.db.count --args '["Sales Invoice"]' 2>/dev/null | tail -1)
+            C=$(bench --site restore.local execute frappe.db.count --args '["Sales Invoice"]' 2>/dev/null | tail -1)
+            echo "AREA backup_restore: source_invoices=$A restored_invoices=$C" >> /tmp/fc.out
+          fi
+          echo "=== fc.out ===" >> $OUT
+          head -150 /tmp/fc.out >> $OUT
+          echo "=== ns.log ===" >> $OUT
+          tail -25 /tmp/ns.log >> $OUT 2>&1
+          echo "=== rs.log ===" >> $OUT
+          tail -25 /tmp/rs.log >> $OUT 2>&1
+          FAILS=$(grep -c '^AREA .*: FAIL' /tmp/fc.out || true)
+          AREAS=$(grep -c '^AREA ' /tmp/fc.out || true)
+          echo "FC_FAILS=$FAILS" >> $OUT
+          echo "FC_AREAS=$AREAS" >> $OUT
+          cp $OUT "$GITHUB_WORKSPACE/.diag/fixk.txt"
+          grep -E "^AREA|^AREAS_OK|^FC_RC|^FC_FAILS|^BACKUP_|^NEWSITE|^RESTORE_" /tmp/fc.out
+          echo "FC_FAILS=$FAILS FC_AREAS=$AREAS"
+          [ "$AREAS" -ge 6 ] || { echo "NOT SIX AREA LINES"; exit 1; }
+          [ "$FAILS" -eq 0 ] || exit 1
+      - name: publish diag
+        if: always()
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "saifelsheikh300"
+          git config user.email "saifelsheikh300@users.noreply.github.com"
+          git add -A
+          git commit -m "diag: v15 audit" || true
+          git pull --rebase --autostash || true
+          git push || true
