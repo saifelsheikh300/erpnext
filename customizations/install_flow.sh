@@ -771,9 +771,18 @@ NGXFLOW
   if sudo nginx -t >/tmp/nginx_test.log 2>&1; then
     sudo systemctl restart erpnext >/dev/null 2>&1 || true
     sudo systemctl restart nginx >/dev/null 2>&1 || true
-    sleep 4
-    RPING=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 http://localhost:8000/api/method/ping)
-    RSOCK=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 'http://localhost:8000/socket.io/?EIO=4&transport=polling')
+    RPING=000
+    for _w in $(seq 1 40); do
+      RPING=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://localhost:8000/api/method/ping)
+      [ "$RPING" = "200" ] && break
+      sleep 2
+    done
+    RSOCK=000
+    for _w in $(seq 1 20); do
+      RSOCK=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 'http://localhost:8000/socket.io/?EIO=4&transport=polling')
+      [ "$RSOCK" = "200" ] && break
+      sleep 2
+    done
     echo "REALTIME_PING=$RPING"
     echo "SOCKET_HTTP=$RSOCK"
     echo "SOCKET_SVC=$(systemctl is-active erpnext-socketio 2>/dev/null)"
@@ -796,3 +805,8 @@ ok "realtime"
 echo "==> flow server state"
 bench flow-server status 2>&1 | tail -2
 tail -6 logs/flow-server.log 2>/dev/null
+say "realtime audit"
+echo "AUDIT_NGINX=$(systemctl is-active nginx 2>/dev/null) AUDIT_SOCKIO=$(systemctl is-active erpnext-socketio 2>/dev/null) AUDIT_WEB=$(systemctl is-active erpnext 2>/dev/null)"
+echo "AUDIT_LISTEN=$(ss -ltn 2>/dev/null | awk '{print $4}' | grep -oE ':(8000|8001|9000)$' | sort -u | tr '\n' ',')"
+echo "AUDIT_SOCK=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://localhost:8000/socket.io/?EIO=4&transport=polling') AUDIT_SOCK9000=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://127.0.0.1:9000/socket.io/?EIO=4&transport=polling') AUDIT_PING=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://localhost:8000/api/method/ping)"
+echo "AUDIT_ENABLED=$(ls /etc/nginx/sites-enabled 2>/dev/null | tr '\n' ',') AUDIT_UNIT=$(grep -o -- '--port [0-9]*' /etc/systemd/system/erpnext.service 2>/dev/null)"
