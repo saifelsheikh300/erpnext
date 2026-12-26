@@ -684,6 +684,96 @@ ok "flow server"
 echo "  $FLOW_LABEL   $SITE   /flow   $FLOW_LABEL    (  ERPNext)."
 echo "  : Flow Settings  Providers  /flow  Choose a provider  Gemini."
 
+say "realtime: socket.io behind nginx on the tunnel port"
+if ! command -v nginx >/dev/null 2>&1; then
+  sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y nginx >/tmp/nginx_install.log 2>&1 || warn "nginx install (see /tmp/nginx_install.log)"
+fi
+if command -v nginx >/dev/null 2>&1; then
+  WEB_UNIT=/etc/systemd/system/erpnext.service
+  if [ -f "$WEB_UNIT" ] && grep -q -- '--port 8000' "$WEB_UNIT"; then
+    sudo cp "$WEB_UNIT" "$WEB_UNIT.bak-8000"
+    sudo sed -i 's/--port 8000/--port 8001/' "$WEB_UNIT"
+    sudo systemctl daemon-reload
+    echo "WEB_PORT=8001"
+  fi
+  sudo tee /etc/systemd/system/erpnext-socketio.service >/dev/null <<SOCKUNIT
+[Unit]
+Description=ERPNext socket.io
+After=network.target mariadb.service redis-server.service erpnext-redis.service
+
+[Service]
+Type=simple
+User=$USER
+Environment=HOME=$HOME
+Environment=PATH=$PATH
+WorkingDirectory=$PWD
+ExecStart=/bin/bash -lc "exec node apps/frappe/socketio.js"
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+SOCKUNIT
+  sudo systemctl daemon-reload
+  sudo systemctl enable erpnext-socketio >/dev/null 2>&1 || true
+  sudo systemctl restart erpnext-socketio >/dev/null 2>&1 || true
+  sudo tee /etc/nginx/sites-available/erpnext-flow >/dev/null <<'NGXFLOW'
+server {
+  listen 8000 default_server;
+  listen [::]:8000 default_server;
+  client_max_body_size 100m;
+  proxy_read_timeout 3600s;
+  proxy_send_timeout 3600s;
+
+  location /socket.io {
+    proxy_pass http://127.0.0.1:9000;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Frappe-Site-Name __SITE__;
+  }
+
+  location / {
+    proxy_pass http://127.0.0.1:8001;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+    proxy_set_header X-Frappe-Site-Name __SITE__;
+  }
+}
+NGXFLOW
+  sudo sed -i "s/__SITE__/$SITE/g" /etc/nginx/sites-available/erpnext-flow
+  sudo ln -sf /etc/nginx/sites-available/erpnext-flow /etc/nginx/sites-enabled/erpnext-flow
+  sudo rm -f /etc/nginx/sites-enabled/default
+  if sudo nginx -t >/tmp/nginx_test.log 2>&1; then
+    sudo systemctl restart erpnext >/dev/null 2>&1 || true
+    sudo systemctl restart nginx >/dev/null 2>&1 || true
+    sleep 4
+    RPING=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 http://localhost:8000/api/method/ping)
+    RSOCK=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 'http://localhost:8000/socket.io/?EIO=4&transport=polling')
+    echo "REALTIME_PING=$RPING"
+    echo "SOCKET_HTTP=$RSOCK"
+    echo "SOCKET_SVC=$(systemctl is-active erpnext-socketio 2>/dev/null)"
+    if [ "$RPING" != "200" ] || [ "$RSOCK" != "200" ]; then
+      warn "realtime: nginx did not answer, rolling back to bench serve on 8000"
+      sudo rm -f /etc/nginx/sites-enabled/erpnext-flow
+      if [ -f "$WEB_UNIT.bak-8000" ]; then sudo cp "$WEB_UNIT.bak-8000" "$WEB_UNIT"; fi
+      sudo systemctl daemon-reload
+      sudo systemctl stop erpnext-socketio >/dev/null 2>&1 || true
+      sudo systemctl restart erpnext >/dev/null 2>&1 || true
+      sudo systemctl reload nginx >/dev/null 2>&1 || sudo systemctl stop nginx >/dev/null 2>&1 || true
+      echo "REALTIME_ROLLED_BACK=1"
+    fi
+  else
+    warn "realtime: nginx config rejected (see /tmp/nginx_test.log)"
+    tail -5 /tmp/nginx_test.log
+  fi
+fi
+ok "realtime"
 echo "==> flow server state"
 bench flow-server status 2>&1 | tail -2
 tail -6 logs/flow-server.log 2>/dev/null
