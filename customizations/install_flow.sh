@@ -288,8 +288,8 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
       "gap:1px;padding:2px 8px;line-height:1";
     var icon = document.createElement("img");
     icon.src = "/assets/frappe/images/flow_icon.png";
-    icon.width = 16;
-    icon.height = 16;
+    icon.width = 18;
+    icon.height = 18;
     icon.alt = "";
     icon.style.cssText = "display:block";
     var label = document.createElement("span");
@@ -482,31 +482,36 @@ from PIL import Image
 
 src_path = 'apps/frappe/frappe/public/images/flow.png'
 dst_path = 'apps/frappe/frappe/public/images/flow_icon.png'
+# The Flow mark: a white chat glyph on a grey badge. Keep the glyph, drop the badge,
+# keep the anti-aliased edges so the small size stays sharp.
 im = Image.open(src_path).convert('RGBA')
 w, h = im.size
 src = im.load()
 out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
 dst = out.load()
+BG, FG = 129.7, 255.0
 x0, y0, x1, y1 = w, h, 0, 0
 for y in range(h):
     for x in range(w):
         r, g, b, a = src[x, y]
         if a < 8:
             continue
-        if (r + g + b) / 3.0 > 200:
-            dst[x, y] = (23, 23, 23, 255)
-            if x < x0:
-                x0 = x
-            if y < y0:
-                y0 = y
-            if x > x1:
-                x1 = x
-            if y > y1:
-                y1 = y
+        lum = (r + g + b) / 3.0
+        t = (lum - BG) / (FG - BG)
+        if t <= 0.03:
+            continue
+        t = min(1.0, t)
+        dst[x, y] = (17, 17, 17, int(round(255 * t)))
+        if t > 0.4:
+            if x < x0: x0 = x
+            if y < y0: y0 = y
+            if x > x1: x1 = x
+            if y > y1: y1 = y
 if x1 > x0 and y1 > y0:
-    box = (max(0, x0 - 8), max(0, y0 - 8), min(w, x1 + 9), min(h, y1 + 9))
-    out.crop(box).resize((64, 64), Image.LANCZOS).save(dst_path)
-    print('ICON', dst_path)
+    pad = 5
+    box = (max(0, x0 - pad), max(0, y0 - pad), min(w, x1 + pad + 1), min(h, y1 + pad + 1))
+    out.crop(box).resize((96, 96), Image.LANCZOS).save(dst_path)
+    print('ICON', dst_path, box)
 else:
     print('ICON skipped')
 PYICON
