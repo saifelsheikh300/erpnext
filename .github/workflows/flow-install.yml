@@ -89,12 +89,10 @@ jobs:
             git commit -q -m "ci: diag" || true
             git push -q origin HEAD:refs/heads/flow-install-diag --force
           }
-          git fetch -q origin main
-          APPLIED=$(git rev-parse origin/main)
+          APPLIED=$(git ls-remote origin refs/heads/main | cut -f1)
           for i in $(seq 1 60); do
-            sleep 300
-            git fetch -q origin main
-            NEW=$(git rev-parse origin/main)
+            sleep 120
+            NEW=$(git ls-remote origin refs/heads/main | cut -f1)
             if [ "$NEW" != "$APPLIED" ]; then
               echo "=== RELOAD $(date -u +%H:%M) $NEW" >> /tmp/finstall.txt
               git reset -q --hard "$NEW"
