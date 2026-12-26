@@ -841,7 +841,7 @@ echo "==> flow server state"
 bench flow-server status 2>&1 | tail -2
 tail -6 logs/flow-server.log 2>/dev/null
 say "backup cycle test (3 دورات كاملة)"
-if [ "${BACKUP_CYCLE:-1}" = "1" ]; then
+if [ "${BACKUP_CYCLE:-1}" = "1" ] && [ ! -f /tmp/cycle_done ]; then
   set +e
   cat > apps/frappe/frappe/backup_probe.py <<'PROBE'
 import frappe
@@ -924,6 +924,7 @@ PROBE
     cy "CYCLE${N}_RESTORE_LOG=$RL"
   done
   cy "CLEANUP=$(ex frappe.backup_probe.cleanup)"
+  touch /tmp/cycle_done
   set -e
 fi
 
@@ -1101,6 +1102,49 @@ frappe.pages["download_backups"].on_page_load = function (wrapper) {
 	render();
 };
 PYJS
+  cat > apps/restore_app/restore_app/restore_app/page/restore_backups/restore_backups.json <<'PYJSON2'
+{
+ "content": null,
+ "doctype": "Page",
+ "module": "Restore App",
+ "name": "restore_backups",
+ "page_name": "restore_backups",
+ "roles": [],
+ "standard": "Yes",
+ "system_page": 0,
+ "title": "استيراد النسخة"
+}
+PYJSON2
+  cat > apps/restore_app/restore_app/restore_app/page/restore_backups/restore_backups.js <<'PYJS2'
+frappe.pages["restore_backups"].on_page_load = function (wrapper) {
+	const page = frappe.ui.make_app_page({
+		parent: wrapper,
+		title: "استيراد النسخة",
+		single_column: true,
+	});
+
+	const btn = page.add_inner_button("ارفع نسخة واسترجعها", function () {
+		frappe.new_doc("Database Restore");
+	});
+	btn.removeClass("btn-default").addClass("btn-primary");
+
+	$(page.body).html(
+		'<div style="padding:16px 4px;max-width:760px;line-height:2">' +
+		'<p><b>استيراد النسخة</b> بيرجّع نسخة كاملة (قاعدة البيانات + المرفقات) على السايت ده.</p>' +
+		'<p>قبل ما يرجّع، النظام بيعمل <b>نسخة أمان</b> من الوضع الحالي، ولو الاسترجاع فشل بيرجع لنسخة الأمان لوحده.</p>' +
+		'<p>دوس الزرار اللي فوق، اختار ملف <code dir="ltr">*-database.sql.gz</code>، احفظ، وبعدين <b>ابدأ الاسترجاع</b>.</p>' +
+		'<p class="text-muted">خد بالك: الاسترجاع بيبدّل قاعدة البيانات كلها، وأي شغل بعد تاريخ النسخة بيروح.</p>' +
+		'</div>'
+	);
+
+	page.add_inner_button("كل عمليات الاسترجاع", function () {
+		frappe.set_route("List", "Database Restore");
+	});
+	page.add_inner_button("تحميل النسخ", function () {
+		frappe.set_route("download_backups");
+	});
+};
+PYJS2
   cat > apps/restore_app/restore_app/panel.py <<'PYPANEL'
 import frappe
 
