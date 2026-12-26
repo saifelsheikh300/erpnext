@@ -255,6 +255,7 @@ if 'flow-topbar' not in s:
     s = s.replace('<body>', '<body>\n' + hdr + '\n', 1)
 if 'flow-topbar' in s and '.flow-topbar {' not in s:
     s = s.replace('</head>', style + '\t</head>', 1)
+s = s.replace('/assets/frappe/images/flow.png', '/assets/erpnext/images/erpnext-logo.svg')
 s = s.replace('<title>Flow</title>', '<title>' + label + '</title>')
 s = s.replace('alt="Flow"', 'alt="' + label + '"')
 io.open(p, 'w', encoding='utf-8').write(s)
