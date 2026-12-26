@@ -1,0 +1,77 @@
+name: flow-install
+on:
+  push:
+    paths:
+      - '.github/workflows/flow-install.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: run the real installer, one command, nothing else
+        run: |
+          set +e
+          printf 'DBPASS=CiDbPass123\nADMINPASS=CiAdmin123\n' > $HOME/erpnext-passwords.txt
+          bash install-bench-ubuntu.sh > /tmp/inst.log 2>&1
+          echo "INSTALL_RC=$?" > /tmp/finstall.txt
+          grep -iE "flow" /tmp/inst.log | head -30 >> /tmp/finstall.txt
+          tail -8 /tmp/inst.log >> /tmp/finstall.txt
+      - name: prove flow came with the installer
+        run: |
+          set +e
+          B=$HOME/frappe/frappe-bench
+          cd $B
+          ls -d apps/frappe/frappe/flow >> /tmp/finstall.txt 2>&1
+          ls -la apps/frappe/frappe/public/js/flow_launcher.bundle.js apps/frappe/frappe/public/js/flow_nav_button.js apps/frappe/frappe/public/images/flow.png >> /tmp/finstall.txt 2>&1
+          ls -la sites/assets/frappe/dist/flow | head -6 >> /tmp/finstall.txt
+          bench --site site1.local execute frappe.db.count --args '["DocType", {"module": "Flow"}]' >> /tmp/finstall.txt 2>&1
+          bench --site site1.local execute frappe.flow.api.api.boot > /tmp/boot.log 2>&1
+          echo "BOOT_RC=$?" >> /tmp/finstall.txt
+          head -c 300 /tmp/boot.log >> /tmp/finstall.txt
+          echo "" >> /tmp/finstall.txt
+          echo "HTTP_FLOW=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/flow)" >> /tmp/finstall.txt
+          echo "HTTP_LOGO=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/assets/frappe/images/flow.png)" >> /tmp/finstall.txt
+          echo "HTTP_NAVJS=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/assets/frappe/js/flow_nav_button.js)" >> /tmp/finstall.txt
+          LAUNCHER=$(ls sites/assets/frappe/dist/js/ | grep flow_launcher | head -1)
+          echo "HTTP_LAUNCHER=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/assets/frappe/dist/js/$LAUNCHER)" >> /tmp/finstall.txt
+          bench --site site1.local execute frappe.client.set_value --args '["Website Settings", "Website Settings", "disable_signup", 0]' >> /tmp/finstall.txt 2>&1
+          echo "SIGNUP_OPENED" >> /tmp/finstall.txt
+      - name: tunnel and publish
+        run: |
+          set +e
+          curl -fsSL -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          nohup /tmp/cloudflared tunnel --url http://localhost:8000 --no-autoupdate > /tmp/tun.log 2>&1 &
+          sleep 25
+          URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/tun.log | head -1)
+          echo "TUNNEL=$URL" >> /tmp/finstall.txt
+          mkdir -p "$GITHUB_WORKSPACE/.diag"
+          cp /tmp/finstall.txt "$GITHUB_WORKSPACE/.diag/finstall.txt"
+          echo "$URL" > "$GITHUB_WORKSPACE/.diag/finstalltunnel.txt"
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "saifelsheikh300"
+          git config user.email "saifelsheikh300@users.noreply.github.com"
+          git add -A
+          git commit -m "ci: one-command install with flow"
+          git push origin HEAD:refs/heads/flow-install-diag --force
+          python3 - <<'PYISSUE'
+          import json, os, urllib.request
+          tok = os.environ.get("GITHUB_TOKEN", ""); repo = os.environ.get("GITHUB_REPOSITORY", "")
+          body = open("/tmp/finstall.txt", encoding="utf-8", errors="replace").read()[:60000]
+          req = urllib.request.Request("https://api.github.com/repos/%s/issues" % repo, method="POST",
+              data=json.dumps({"title": "flow-install diag", "body": body}).encode(),
+              headers={"Authorization": "token " + tok, "Accept": "application/vnd.github+json", "Content-Type": "application/json"})
+          try:
+              with urllib.request.urlopen(req) as r:
+                  print("ISSUE", r.status)
+          except Exception as e:
+              print("ISSUE_FAIL", type(e).__name__, str(e)[:200])
+          PYISSUE
+          cat /tmp/finstall.txt
+      - name: keepalive 4h
+        run: sleep 14400
