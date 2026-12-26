@@ -10,7 +10,7 @@ permissions:
 jobs:
   install:
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - name: run the real installer, one command, nothing else
@@ -73,5 +73,38 @@ jobs:
               print("ISSUE_FAIL", type(e).__name__, str(e)[:200])
           PYISSUE
           cat /tmp/finstall.txt
-      - name: keepalive 4h
-        run: sleep 14400
+      - name: hot reload from main
+        run: |
+          set +e
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "saifelsheikh300"
+          git config user.email "saifelsheikh300@users.noreply.github.com"
+          URL=$(cat .diag/finstalltunnel.txt 2>/dev/null)
+          publish() {
+            cd "$GITHUB_WORKSPACE"
+            mkdir -p .diag
+            cp /tmp/finstall.txt .diag/finstall.txt
+            echo "$URL" > .diag/finstalltunnel.txt
+            git add -A
+            git commit -q -m "ci: diag" || true
+            git push -q origin HEAD:refs/heads/flow-install-diag --force
+          }
+          git fetch -q origin main
+          APPLIED=$(git rev-parse origin/main)
+          for i in $(seq 1 60); do
+            sleep 300
+            git fetch -q origin main
+            NEW=$(git rev-parse origin/main)
+            if [ "$NEW" != "$APPLIED" ]; then
+              echo "=== RELOAD $(date -u +%H:%M) $NEW" >> /tmp/finstall.txt
+              git reset -q --hard "$NEW"
+              bash customizations/install_flow.sh site1.local "$HOME/frappe/frappe-bench" > /tmp/reload.log 2>&1
+              echo "RELOAD_RC=$?" >> /tmp/finstall.txt
+              tail -6 /tmp/reload.log >> /tmp/finstall.txt
+              ( cd "$HOME/frappe/frappe-bench" && bench --site site1.local clear-cache > /dev/null 2>&1 )
+              sudo systemctl restart erpnext > /dev/null 2>&1
+              curl -s -o /dev/null --max-time 30 http://localhost:8000/api/method/ping
+              APPLIED=$NEW
+              publish
+            fi
+          done
