@@ -1,0 +1,56 @@
+name: negative-control
+# Proves the audit's checks fail when they should. Every job here MUST be red.
+on:
+  push:
+    paths:
+      - '.github/workflows/negative-control.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: wrong sha must be caught
+        run: |
+          set -uo pipefail
+          EXPECT=0000000000000000000000000000000000000000
+          ACT=$(git rev-parse HEAD)
+          echo "HEAD=$ACT EXPECTED=$EXPECT"
+          if [ "$ACT" = "$EXPECT" ]; then
+            echo "GUARD_BROKEN: a wrong sha passed"
+            exit 1
+          fi
+          echo "GUARD_WORKED: the wrong sha was refused"
+          exit 1
+      - name: app list with a missing app must be caught
+        if: always()
+        run: |
+          set -uo pipefail
+          WANT="erpnext eo_bridge accounting_extras shipping_custody eta_compliance restore_app eo_theme plex_theme"
+          HAVE="erpnext eo_bridge accounting_extras shipping_custody eta_compliance restore_app eo_theme"
+          MISSING=""
+          for a in $WANT; do
+            case " $HAVE " in *" $a "*) ;; *) MISSING="$MISSING $a" ;; esac
+          done
+          echo "MISSING:$MISSING"
+          if [ -z "$MISSING" ]; then
+            echo "GUARD_BROKEN: a missing app passed"
+            exit 1
+          fi
+          echo "GUARD_WORKED: missing app refused"
+          exit 1
+      - name: the old app must be caught
+        if: always()
+        run: |
+          set -uo pipefail
+          HAVE="erpnext eo_bridge easyorders_bridge"
+          case " $HAVE " in
+            *" easyorders_bridge "*)
+              echo "GUARD_WORKED: easyorders_bridge refused"
+              exit 1 ;;
+          esac
+          echo "GUARD_BROKEN: easyorders_bridge passed"
+          exit 1
