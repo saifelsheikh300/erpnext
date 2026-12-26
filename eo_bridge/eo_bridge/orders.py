@@ -176,6 +176,8 @@ def _warehouse(settings):
 	if configured and frappe.db.exists("Warehouse", configured):
 		return configured
 	company = settings.get("company") if hasattr(settings, "get") else None
+	if not company:
+		company = frappe.defaults.get_global_default("company") or frappe.db.get_value("Company", {}, "name")
 	if company:
 		wh = frappe.db.get_value("Company", company, "default_warehouse")
 		if wh and frappe.db.exists("Warehouse", wh):
