@@ -865,4 +865,7 @@ setsid nohup bench flow-server start >/tmp/flowstart.log 2>&1 < /dev/null &
 sleep 3
 echo "AUDIT_FLOWSVC=$(bench flow-server status 2>&1 | tr '\n' '|' | cut -c1-140)"
 echo "AUDIT_FLOWPORT=$(ss -ltn 2>/dev/null | awk '{print $4}' | grep -oE ':(8002|8003|3000|9001)$' | sort -u | tr '\n' ',')"
+echo "AUDIT_FLOWDIR=$(ls flow-server 2>/dev/null | tr '\n' ',')"
+echo "AUDIT_FLOWLOG=$(tail -5 flow-server/flow.log 2>/dev/null | tr '\n' '|' | cut -c1-320)"
+echo "AUDIT_WEBLOG=$(tail -5 logs/web.log 2>/dev/null | tr '\n' '|' | cut -c1-320)"
 
