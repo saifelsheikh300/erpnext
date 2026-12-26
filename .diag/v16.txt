@@ -1,0 +1,14 @@
+INSTALL16_RC=0
+  ✔ كل الفحوصات عدّت (7 بند).
+
+  محتاج مراجعة — الأوامر الجاهزة:
+    - الوصول من بره: Tailscale مش متصل — سجّل الدخول وبعدها: sudo tailscale serve --bg 8000
+
+/home/runner/frappe/frappe-bench/apps/frappe/frappe/flow
+WARN: Command not being executed in bench directory
+Usage: bench [OPTIONS] COMMAND [ARGS]...
+Try 'bench --help' for help.
+
+Error: No such option: --site
+HTTP_FLOW=301
+TUNNEL=
