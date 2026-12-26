@@ -73,7 +73,7 @@ if [ "$FULL" = 1 ]; then
   for s in mariadb nginx supervisor redis-server; do
     systemctl list-unit-files 2>/dev/null | grep -q "^$s\.service" && { echo "  - خدمة النظام: $s (توقف وتعطيل)"; found=1; }
   done
-  echo "  - حزم: nginx supervisor (apt purge) — بيانات mariadb نفسها مش هتتمسح، بس الخدمة هتتعطل"
+  echo "  - حزم: nginx supervisor mariadb-server redis-server (apt purge) وبيانات /var/lib/mysql"
 fi
 if [ "$found" = 0 ]; then info "مفيش حاجة نمسحها — الجهاز نضيف خلاص."; exit 0; fi
 
@@ -134,8 +134,9 @@ if [ "$FULL" = 1 ]; then
     fi
   done
   if command -v apt-get >/dev/null 2>&1; then
-    sudo -n DEBIAN_FRONTEND=noninteractive apt-get purge -y nginx nginx-common supervisor >/dev/null 2>&1 \
-      && ok "اتشالت حزم nginx و supervisor" || warn "apt purge محتاج sudo أو فيه حزمة مش موجودة"
+    sudo -n DEBIAN_FRONTEND=noninteractive apt-get purge -y nginx nginx-common supervisor mariadb-server mariadb-client redis-server >/dev/null 2>&1 \
+      && ok "اتشالت حزم nginx و supervisor و mariadb و redis" || warn "apt purge محتاج sudo أو فيه حزمة مش موجودة"
+    [ -d /var/lib/mysql ] && { sudo -n rm -rf /var/lib/mysql && ok "اتشال مجلد بيانات mysql (/var/lib/mysql)"; }
     sudo -n DEBIAN_FRONTEND=noninteractive apt-get autoremove -y >/dev/null 2>&1 || true
   fi
 fi
