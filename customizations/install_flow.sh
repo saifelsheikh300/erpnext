@@ -487,10 +487,16 @@ cat > apps/frappe/frappe/public/js/sidebar_smooth.js <<'JSSMOOTH'
   }
 
   function close(el) {
-    var h = el.getBoundingClientRect().height || el.scrollHeight;
-    if (!h) return;
+    // the class that hides it is already on, so measure with it lifted: a hidden element
+    // reports no height and the slide would jump straight to nothing
     el._eoBusy = true;
     el.classList.remove("hidden");
+    var h = el.getBoundingClientRect().height || el.scrollHeight;
+    if (!h) {
+      el.classList.add("hidden");
+      el._eoBusy = false;
+      return;
+    }
     run(el, h, 0, function () {
       el.classList.add("hidden");
       el.style.overflow = "";
