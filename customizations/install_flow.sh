@@ -1240,6 +1240,38 @@ sleep 6
 echo "FLOW_AFTER=$(pgrep -af 'flow-server' | head -1 | cut -c1-120)"
 echo "FLOW_LOG=$(tail -3 /tmp/flowrestart.log 2>/dev/null | tr '\n' '|' | cut -c1-200)"
 
+say "flow: مزوّد Gemini + موديل (المفتاح من site config)"
+if [ -d apps/restore_app/restore_app ]; then
+  cat > apps/restore_app/restore_app/flowcfg.py <<'PYFLOW'
+import frappe
+
+
+def ensure_flow():
+	key = (frappe.conf.get("gemini_api_key") or "").strip()
+	model_id = (frappe.conf.get("gemini_model") or "gemini-3-flash-preview").strip()
+	if not key:
+		print("FLOWCFG=no key (set gemini_api_key in site config)")
+		return {"ok": False}
+	if frappe.db.exists("Flow Provider", "gemini"):
+		frappe.db.set_value("Flow Provider", "gemini", {"enabled": 1, "api_key": key}, update_modified=False)
+	else:
+		frappe.get_doc({"doctype": "Flow Provider", "provider": "gemini", "enabled": 1,
+				"api_key": key}).insert(ignore_permissions=True)
+	name = frappe.db.get_value("Flow Model", {"provider": "gemini", "model_id": model_id}, "name")
+	if not name:
+		doc = frappe.get_doc({"doctype": "Flow Model", "title": "Gemini 3 Flash", "enabled": 1,
+				      "provider": "gemini", "model_id": model_id, "context_window": 1048576})
+		doc.insert(ignore_permissions=True)
+		name = doc.name
+	else:
+		frappe.db.set_value("Flow Model", name, "enabled", 1, update_modified=False)
+	frappe.db.commit()
+	print("FLOWCFG=ok provider=gemini model=" + str(name))
+	return {"ok": True, "model": name}
+PYFLOW
+  bench --site "$SITE" execute restore_app.flowcfg.ensure_flow 2>&1 | tail -2 | tee -a /tmp/cycle_report.txt
+fi
+
 say "flow diagnostics -> .diag/flowdiag.txt"
 FD="$HERE/../.diag"
 mkdir -p "$FD"
