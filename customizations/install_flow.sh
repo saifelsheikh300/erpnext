@@ -285,13 +285,12 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
     btn.style.cssText =
       "display:flex;flex-direction:column;align-items:center;justify-content:center;" +
       "gap:1px;padding:2px 8px;line-height:1";
-    var icon = document.createElement("span");
-    icon.style.cssText = "display:flex;align-items:center;justify-content:center;width:16px;height:16px";
-    // one place for the icon: a thin line chat bubble in the Desk's own icon weight
-    icon.innerHTML =
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none"' +
-      ' stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"' +
-      ' style="display:block"><path d="M4.5 3.5h7a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H8l-2.5 2v-2H4.5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Z"/></svg>';
+    var icon = document.createElement("img");
+    icon.src = "/assets/frappe/images/flow_icon.png";
+    icon.width = 16;
+    icon.height = 16;
+    icon.alt = "";
+    icon.style.cssText = "display:block";
     var label = document.createElement("span");
     label.textContent = LABEL;
     label.style.cssText = "font-size:9px;font-weight:500;white-space:nowrap";
@@ -476,6 +475,41 @@ bench --site "$SITE" execute frappe.flow.daemon.lifecycle.provision_site 2>&1 | 
 bench flow-server setup 2>&1 | tail -8 || warn "flow-server setup failed"
 bench flow-server status 2>&1 | tail -3 || warn "flow-server status failed"
 ok "flow server"
+say "flow icon without its background"
+env/bin/python - <<'PYICON'
+from PIL import Image
+
+src_path = 'apps/frappe/frappe/public/images/flow.png'
+dst_path = 'apps/frappe/frappe/public/images/flow_icon.png'
+im = Image.open(src_path).convert('RGBA')
+w, h = im.size
+src = im.load()
+out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+dst = out.load()
+x0, y0, x1, y1 = w, h, 0, 0
+for y in range(h):
+    for x in range(w):
+        r, g, b, a = src[x, y]
+        if a < 8:
+            continue
+        if (r + g + b) / 3.0 > 200:
+            dst[x, y] = (23, 23, 23, 255)
+            if x < x0:
+                x0 = x
+            if y < y0:
+                y0 = y
+            if x > x1:
+                x1 = x
+            if y > y1:
+                y1 = y
+if x1 > x0 and y1 > y0:
+    box = (max(0, x0 - 8), max(0, y0 - 8), min(w, x1 + 9), min(h, y1 + 9))
+    out.crop(box).resize((64, 64), Image.LANCZOS).save(dst_path)
+    print('ICON', dst_path)
+else:
+    print('ICON skipped')
+PYICON
+ok "flow_icon.png"
 
 bench --site "$SITE" migrate >/tmp/flow_migrate.log 2>&1 || { warn "migrate  ( /tmp/flow_migrate.log)"; exit 1; }
 ok "migrate"
