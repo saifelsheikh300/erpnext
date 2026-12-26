@@ -1,0 +1,86 @@
+name: verify-v15
+on:
+  push:
+    paths:
+      - '.github/workflows/verify-v15.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b130f2d90161b3a648249dca4ab4a14dc0b1f049
+      - name: identity of what will run
+        run: |
+          set -uo pipefail
+          EXPECT=b130f2d90161b3a648249dca4ab4a14dc0b1f049
+          ACT=$(git rev-parse HEAD)
+          {
+            echo "HEAD=$ACT"
+            echo "EXPECTED=$EXPECT"
+            echo "SHALLOW=$(git rev-parse --is-shallow-repository)"
+            echo "SCRIPT_MD5=$(md5sum install-bench-ubuntu.sh | cut -d' ' -f1)"
+            echo "SCRIPT_SHA256=$(sha256sum install-bench-ubuntu.sh | cut -d' ' -f1)"
+            echo "SCRIPT_BLOB=$(git rev-parse HEAD:install-bench-ubuntu.sh)"
+            echo "SCRIPT_BYTES=$(stat -c %s install-bench-ubuntu.sh)"
+          } | tee /tmp/verify.txt
+          if [ "$ACT" != "$EXPECT" ]; then
+            echo "HEAD_MISMATCH - refusing to run" | tee -a /tmp/verify.txt
+            exit 1
+          fi
+      - name: run the installer, timed
+        run: |
+          set +e
+          printf 'DBPASS=CiDbPass123\nADMINPASS=CiAdmin123\n' > $HOME/erpnext-passwords.txt
+          START=$(date +%s)
+          bash install-bench-ubuntu.sh > /tmp/inst.log 2>&1
+          RC=$?
+          END=$(date +%s)
+          {
+            echo "INSTALL_RC=$RC"
+            echo "INSTALL_SECONDS=$((END-START))"
+            tail -12 /tmp/inst.log
+          } >> /tmp/verify.txt
+      - name: evidence from the installed bench
+        run: |
+          set +e
+          B=$HOME/frappe/frappe-bench
+          cd $B || exit 1
+          {
+            echo "--- app HEAD: $(git -C apps/frappe rev-parse HEAD 2>/dev/null)"
+            echo "--- bench --site site1.local list-apps"
+            bench --site site1.local list-apps
+            echo "LIST_APPS_RC=$?"
+            echo "--- doctor"
+            bench --site site1.local doctor > /tmp/doctor.log 2>&1
+            echo "DOCTOR_RC=$?"
+            tail -12 /tmp/doctor.log
+            echo "--- companies"
+            bench --site site1.local execute frappe.client.get_count --args '["Company"]'
+            echo "--- http"
+            echo "PING_HTTP=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 http://localhost:8000/api/method/ping)"
+            echo "--- flow server"
+            bench flow-server status 2>&1 | tail -2
+            tail -4 logs/flow-server.log 2>/dev/null
+            echo "--- disk"
+            df -h / | tail -1
+            free -m | head -2
+          } >> /tmp/verify.txt 2>&1
+          cat /tmp/verify.txt
+      - name: publish the evidence
+        if: always()
+        run: |
+          set +e
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p .diag
+          cp /tmp/verify.txt .diag/verify.txt
+          git config user.name saifelsheikh300
+          git config user.email saifelsheikh300@users.noreply.github.com
+          git add -A
+          git commit -q -m "ci: verify" || true
+          git push -q origin HEAD:refs/heads/verify-diag --force
