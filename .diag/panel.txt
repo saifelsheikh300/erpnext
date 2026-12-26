@@ -1,0 +1,22 @@
+INSTALL_RC=0
+    - خدمة ERPNext — التثبيت لسه ما كملش — شغّل المثبت تاني وهو هيكمّل من المحطة اللي وقف عندها.
+    - الوصول من بره (Serve/Funnel) — Serve/Funnel مش مفعّل — لو محتاجه: فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg 8000 (أو funnel --bg 8000 للوصول العام)
+
+PY_SHIMS_COMPILE
+PIP_RC=0
+BUILD_RC=0
+MO file already up to date at /home/runner/frappe/frappe-bench/sites/assets/locale/lt/LC_MESSAGES/hrms.mo
+MO file already up to date at /home/runner/frappe/frappe-bench/sites/assets/locale/ar/LC_MESSAGES/hrms.mo
+Compiling translations for restore_app
+Compiling translations for eo_theme
+Compiling translations for plex_theme
+-rw-r--r-- 1 runner runner 13341 Dec 26 11:13 /home/runner/frappe/frappe-bench/sites/assets/frappe/dist/js/flow_launcher.bundle.4OJYS4AM.js
+-rw-r--r-- 1 runner runner 37900 Dec 26 11:13 /home/runner/frappe/frappe-bench/sites/assets/frappe/dist/js/flow_launcher.bundle.4OJYS4AM.js.map
+MIGRATE_RC=0
+20
+BOOT_RC=0
+{"agents": [], "default_agent": null, "models": [], "providers": [], "site_key": false, "file_types": ["bmp", "csv", "docx", "gif", "htm", "html", "jpeg", "jpg", "json", "log", "markdown", "md", "pdf", "png", "rst", "text", "tif", "tiff", "tsv", "txt", "webp", "xlsx", "yaml", "yml"], "prefs": {}, "unavailable_tools": [], "user": {"name": "Administrator", "full_name": "Administrator", "email": "adm
+HTTP_FLOW=301
+HTTP_NAVJS=200
+HTTP_LAUNCHER=200
+TUNNEL=https://aquatic-collins-punch-driven.trycloudflare.com
