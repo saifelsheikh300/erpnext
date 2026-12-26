@@ -684,6 +684,25 @@ ok "flow server"
 echo "  $FLOW_LABEL   $SITE   /flow   $FLOW_LABEL    (  ERPNext)."
 echo "  : Flow Settings  Providers  /flow  Choose a provider  Gemini."
 
+say "easyorders_bridge (the old app)"
+if bench --site "$SITE" list-apps 2>/dev/null | awk '{print $1}' | grep -qx easyorders_bridge; then
+  if [ "${KEEP_OLD_BRIDGE:-0}" = "1" ]; then
+    warn "easyorders_bridge still installed (KEEP_OLD_BRIDGE=1) - left as it is"
+    echo "OLD_BRIDGE=kept"
+  else
+    bench --site "$SITE" backup --with-files >/tmp/bridge_backup.log 2>&1 || warn "backup before removal failed (see /tmp/bridge_backup.log)"
+    if bench --site "$SITE" uninstall-app easyorders_bridge --yes >/tmp/bridge_remove.log 2>&1; then
+      ok "easyorders_bridge removed from the site (a backup is in sites/$SITE/private/backups)"
+      echo "OLD_BRIDGE=removed"
+    else
+      warn "could not remove easyorders_bridge (see /tmp/bridge_remove.log)"
+      echo "OLD_BRIDGE=failed"
+    fi
+  fi
+else
+  echo "OLD_BRIDGE=absent"
+fi
+ok "easyorders_bridge"
 say "realtime: socket.io behind nginx on the tunnel port"
 if ! command -v nginx >/dev/null 2>&1; then
   sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get install -y nginx >/tmp/nginx_install.log 2>&1 || warn "nginx install (see /tmp/nginx_install.log)"
