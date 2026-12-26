@@ -1240,6 +1240,32 @@ sleep 6
 echo "FLOW_AFTER=$(pgrep -af 'flow-server' | head -1 | cut -c1-120)"
 echo "FLOW_LOG=$(tail -3 /tmp/flowrestart.log 2>/dev/null | tr '\n' '|' | cut -c1-200)"
 
+say "flow diagnostics -> .diag/flowdiag.txt"
+FD="$HERE/../.diag"
+mkdir -p "$FD"
+{
+  echo "== logs dir"
+  ls -la logs 2>/dev/null | head -30
+  echo "== flow logs"
+  for f in logs/*flow* logs/*.log; do
+    [ -f "$f" ] || continue
+    echo "--- $f"
+    tail -40 "$f" 2>/dev/null
+  done
+  echo "== /tmp/flowrestart.log"
+  tail -60 /tmp/flowrestart.log 2>/dev/null
+  echo "== flow-server dir"
+  ls -la flow-server 2>/dev/null | head -20
+  echo "== error log"
+  bench --site "$SITE" mariadb --execute 'select creation, method, left(error,400) from `tabError Log` order by creation desc limit 6' 2>&1 | tail -30
+  echo "== flow boot"
+  bench --site "$SITE" execute frappe.flow.api.api.boot 2>&1 | head -c 800
+  echo ""
+  echo "== flow providers"
+  bench --site "$SITE" mariadb --execute 'select name, provider_name, model, enabled from `tabFlow Provider`' 2>&1 | tail -15
+} > "$FD/flowdiag.txt" 2>&1
+echo "FLOWDIAG_BYTES=$(wc -c < "$FD/flowdiag.txt" 2>/dev/null)"
+
 say "لوج flow-server"
 echo "FLOWLS=$(ls flow-server 2>/dev/null | tr '\n' ',' | cut -c1-160)"
 echo "FLOWLOG=$(tail -30 flow-server/*.log 2>/dev/null | tr '\n' '|' | cut -c1-900)"
