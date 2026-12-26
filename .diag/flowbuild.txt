@@ -1,0 +1,53 @@
+INSTALL_RC=0
+    - الوصول من بره: Tailscale مش متصل — سجّل الدخول وبعدها: sudo tailscale serve --bg 8000
+    - خدمة ERPNext — التثبيت لسه ما كملش — شغّل المثبت تاني وهو هيكمّل من المحطة اللي وقف عندها.
+    - الوصول من بره (Serve/Funnel) — Serve/Funnel مش مفعّل — لو محتاجه: فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg 8000 (أو funnel --bg 8000 للوصول العام)
+
+/tmp/f16/frappe-version-16/flow/package.json
+/tmp/f16/frappe-version-16/ui/package.json
+v24.22.3
+UI_YARN_RC=0
+FLOW_YARN_RC=0
+yarn install v1.22.22
+(node:15900) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[1/4] Resolving packages...
+warning Resolution field "postcss-selector-parser@6.1.6" is incompatible with requested version "postcss-selector-parser@6.0.10"
+[2/4] Fetching packages...
+[3/4] Linking dependencies...
+[4/4] Building fresh packages...
+success Saved lockfile.
+$ patch-package --patch-dir node_modules/@framework/ui/patches
+patch-package 8.0.1
+Applying patches...
+reka-ui@2.10.1 ✔
+Done in 9.54s.
+BUILD_RC=0
+[island] building 1 island(s) for frappe [mode=production]
+[33mThe `envFile` option is deprecated, please use `envDir: false` instead.[39m
+[island] frappe.flow.chat: 1184.2 kB raw / 361.0 kB gzip JS, 334.5 kB raw / 39.0 kB gzip CSS
+[island] frappe.flow.chat.island.js → /assets/frappe/dist/flow/frappe.flow.chat.island.CrGAY3wX.js
+[island] frappe.flow.chat.island.css → /assets/frappe/dist/flow/frappe.island.3QsnVvBX.css
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[33m[33m[PLUGIN_TIMINGS] [0mJavaScript callbacks ran for 3.1s of this 3.4s build (91%).
+5 callbacks are listed without a time. Their calls overlapped, so the time inside one call includes work from other calls. To find their cost, profile the build with `node --cpu-prof`:
+  - plugin frappe-ui-source resolveId (8802 calls)
+  - plugin framework-ui-deps resolveId (58 calls)
+  - plugin vite:asset load (15 calls)
+  … and 2 more
+See https://rolldown.rs/reference/InputOptions.checks#bundlertimings for more details.
+[39m
+=== dist ===
+total 1468
+drwxr-xr-x 4 runner runner    4096 Dec 26 09:17 .
+drwxr-xr-x 6 runner runner    4096 Dec 26 09:17 ..
+drwxr-xr-x 2 runner runner    4096 Dec 26 09:17 assets
+drwxr-xr-x 2 runner runner    4096 Dec 26 09:17 chunks
+-rw-r--r-- 1 runner runner 1141600 Dec 26 09:17 frappe.flow.chat.island.CrGAY3wX.js
+-rw-r--r-- 1 runner runner  342517 Dec 26 09:17 frappe.island.3QsnVvBX.css
+=== assets.json flow keys ===
+{'workflow_builder.bundle.js': '/assets/frappe/dist/js/workflow_builder.bundle.SITOE2BN.js', 'frappe.flow.chat.island.js': '/assets/frappe/dist/flow/frappe.flow.chat.island.CrGAY3wX.js', 'frappe.flow.chat.island.css': '/assets/frappe/dist/flow/frappe.island.3QsnVvBX.css'}
