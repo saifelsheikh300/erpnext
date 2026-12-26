@@ -1,0 +1,50 @@
+name: flow-v16
+on:
+  push:
+    paths:
+      - '.github/workflows/flow-v16.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  v16:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: install v16 with its own installer
+        run: |
+          set +e
+          curl -fsSL -o /tmp/i16.sh https://raw.githubusercontent.com/saifelsheikh300/erpnext-16/main/install-bench-ubuntu.sh
+          printf 'DBPASS=CiDbPass123\nADMINPASS=CiAdmin123\n' > $HOME/erpnext-passwords.txt
+          bash /tmp/i16.sh > /tmp/inst16.log 2>&1
+          echo "INSTALL16_RC=$?" > /tmp/v16.txt
+          tail -5 /tmp/inst16.log >> /tmp/v16.txt
+      - name: prove flow is there natively
+        run: |
+          set +e
+          B=$HOME/frappe/frappe-bench
+          ls -d $B/apps/frappe/frappe/flow >> /tmp/v16.txt 2>&1
+          bench --site site1.local execute frappe.db.count --args '["DocType", {"module": "Flow"}]' >> /tmp/v16.txt 2>&1
+          echo "HTTP_FLOW=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/flow)" >> /tmp/v16.txt
+      - name: tunnel and publish
+        run: |
+          set +e
+          curl -fsSL -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          nohup /tmp/cloudflared tunnel --url http://localhost:8000 --no-autoupdate > /tmp/tun.log 2>&1 &
+          sleep 25
+          URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/tun.log | head -1)
+          echo "TUNNEL=$URL" >> /tmp/v16.txt
+          mkdir -p "$GITHUB_WORKSPACE/.diag"
+          cp /tmp/v16.txt "$GITHUB_WORKSPACE/.diag/v16.txt"
+          echo "$URL" > "$GITHUB_WORKSPACE/.diag/v16tunnel.txt"
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "saifelsheikh300"
+          git config user.email "saifelsheikh300@users.noreply.github.com"
+          git add -A
+          git commit -m "ci: v16 flow reference site"
+          git push || true
+          cat /tmp/v16.txt
+      - name: keepalive
+        run: sleep 3600
