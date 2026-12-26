@@ -1,0 +1,75 @@
+name: flow-build
+on:
+  push:
+    paths:
+      - '.github/workflows/flow-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: install v15 bench
+        run: |
+          set +e
+          printf 'DBPASS=CiDbPass123\nADMINPASS=CiAdmin123\n' > $HOME/erpnext-passwords.txt
+          bash install-bench-ubuntu.sh > /tmp/inst.log 2>&1
+          echo "INSTALL_RC=$?" > /tmp/build.txt
+          tail -4 /tmp/inst.log >> /tmp/build.txt
+      - name: fetch frappe v16 frontend sources
+        run: |
+          set +e
+          curl -sL -o /tmp/f16.zip https://codeload.github.com/frappe/frappe/zip/refs/heads/version-16
+          python3 -m zipfile -e /tmp/f16.zip /tmp/f16 >/dev/null 2>&1
+          ls /tmp/f16/frappe-version-16/ui/package.json /tmp/f16/frappe-version-16/flow/package.json >> /tmp/build.txt 2>&1
+          node --version >> /tmp/build.txt
+      - name: yarn install ui and flow
+        run: |
+          set +e
+          corepack enable
+          cd /tmp/f16/frappe-version-16/ui && yarn install --network-timeout 600000 > /tmp/ui_yarn.log 2>&1
+          echo "UI_YARN_RC=$?" >> /tmp/build.txt
+          cd /tmp/f16/frappe-version-16/flow && yarn install --network-timeout 600000 > /tmp/flow_yarn.log 2>&1
+          echo "FLOW_YARN_RC=$?" >> /tmp/build.txt
+          tail -15 /tmp/flow_yarn.log >> /tmp/build.txt
+      - name: build the frappe.flow.chat island
+        run: |
+          set +e
+          B=$HOME/frappe/frappe-bench
+          cd /tmp/f16/frappe-version-16/flow
+          FRAPPE_BENCH_ROOT=$B node build-islands.mjs --production > /tmp/island.log 2>&1
+          echo "BUILD_RC=$?" >> /tmp/build.txt
+          tail -30 /tmp/island.log >> /tmp/build.txt
+          echo "=== dist ===" >> /tmp/build.txt
+          ls -la $B/sites/assets/frappe/dist/flow 2>&1 >> /tmp/build.txt
+          echo "=== assets.json flow keys ===" >> /tmp/build.txt
+          python3 -c "import json;d=json.load(open('$B/sites/assets/assets.json'));print({k:v for k,v in d.items() if 'flow' in k})" >> /tmp/build.txt 2>&1
+      - name: publish the built island into the repo
+        run: |
+          set +e
+          B=$HOME/frappe/frappe-bench
+          mkdir -p "$GITHUB_WORKSPACE/customizations/frappe_flow/dist"
+          cp -a $B/sites/assets/frappe/dist/flow/. "$GITHUB_WORKSPACE/customizations/frappe_flow/dist/"
+          python3 - <<'PYX'
+          import json, io, os
+          d = json.load(open(os.path.expanduser('~/frappe/frappe-bench/sites/assets/assets.json')))
+          keys = {k: v for k, v in d.items() if 'flow' in k}
+          out = os.path.join(os.environ['GITHUB_WORKSPACE'], 'customizations/frappe_flow/assets_keys.json')
+          io.open(out, 'w').write(json.dumps(keys, indent=1))
+          print("KEYS", keys)
+          PYX
+          mkdir -p "$GITHUB_WORKSPACE/.diag"
+          cp /tmp/build.txt "$GITHUB_WORKSPACE/.diag/flowbuild.txt"
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "saifelsheikh300"
+          git config user.email "saifelsheikh300@users.noreply.github.com"
+          git add -A
+          git commit -m "ci: built frappe.flow.chat island for v15"
+          git push || true
+          cat /tmp/build.txt
