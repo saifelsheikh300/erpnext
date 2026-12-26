@@ -191,7 +191,10 @@ jobs:
               picked = _wh_fn(settings)
               stock_default = frappe.db.get_single_value("Stock Settings", "default_warehouse")
               company = state.get("company") or frappe.defaults.get_global_default("company")
-              company_default = frappe.db.get_value("Company", company, "default_warehouse") if company else None
+              try:
+                  company_default = frappe.db.get_value("Company", company, "default_warehouse") if company else None
+              except Exception:
+                  company_default = "field-missing"
               if not picked:
                   raise Exception("_warehouse() رجّع None مع وجود شركة %s" % company)
               if not frappe.db.exists("Warehouse", picked):
@@ -251,7 +254,7 @@ jobs:
           echo "FC_AREAS=$(grep -c '^AREA ' /tmp/chk.log)" >> /tmp/fixq.txt
           echo "FC_FAILS=$(grep -c ': FAIL' /tmp/chk.log)" >> /tmp/fixq.txt
           echo "=== check log tail ===" >> /tmp/fixq.txt
-          tail -45 /tmp/chk.log >> /tmp/fixq.txt
+          tail -25 /tmp/chk.log >> /tmp/fixq.txt
           cat /tmp/fixq.txt
       - name: publish the diag
         run: |
