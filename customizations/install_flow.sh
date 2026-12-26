@@ -736,6 +736,12 @@ SOCKUNIT
   sudo systemctl daemon-reload
   sudo systemctl enable erpnext-socketio >/dev/null 2>&1 || true
   sudo systemctl restart erpnext-socketio >/dev/null 2>&1 || true
+  sudo tee /etc/nginx/conf.d/erpnext-sock-host.conf >/dev/null <<'NGXMAP'
+map $http_origin $erp_sock_host {
+  default $host;
+  "~^https?://(?<ohost>[^/:]+)" $ohost;
+}
+NGXMAP
   sudo tee /etc/nginx/sites-available/erpnext-flow >/dev/null <<'NGXFLOW'
 server {
   listen 8000 default_server;
@@ -749,7 +755,7 @@ server {
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
-    proxy_set_header Host $host;
+    proxy_set_header Host $erp_sock_host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Frappe-Site-Name __SITE__;
   }
