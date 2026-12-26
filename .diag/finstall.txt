@@ -1,0 +1,75 @@
+INSTALL_RC=0
+├─ workflow_builder.bundle.SITOE2BN.js                      351.85 Kb
+├─ workflow_builder.bundle.HBPAMOJE.css                     11.02 Kb
+[2m../hrms/public/frontend/[22m[2massets/[22m[35mworkflow-yjIbxtTX.css                         [39m[1m[2m  0.13 kB[22m[1m[22m[2m │ gzip:   0.13 kB[22m
+[2m../hrms/public/frontend/[22m[2massets/[22m[36mworkflow-rPl0qEIe.js                          [39m[1m[2m  5.79 kB[22m[1m[22m[2m │ gzip:   2.60 kB[22m[2m │ map:    12.78 kB[22m
+==> 8/8 Flow (الـAI بتاع frappe v16)
+==>   flow
+   flow + www/flow + discovery + host + launcher + 
+    Flow 
+==> flow_harness
+   flow_harness  env/lib/python3.12/site-packages
+HOOKS ['after_request = (after_request or []) + ["frappe.flow.launcher.add_to_page"]', 'app_include_js = (app_include_js or []) + ["/assets/frappe/js/flow_nav_button.js"]', 'after_migrate = (after_migrate or []) + ["frappe.flow.v15_install.post_install"]', 'app_include_js = (app_include_js or []) + ["/assets/frappe/js/sidebar_smooth.js"]', 'app_include_css = (app_include_css or []) + ["/assets/frappe/css/sidebar_smooth.css"]', 'app_include_js = (app_include_js or []) + ["/assets/frappe/js/desk_light.js"]']
+==>  /flow:  ERPNext +  
+   flow_nav_button.js ( )
+==>  flow 
+ASSETS {'frappe.flow.chat.island.js': '/assets/frappe/dist/flow/frappe.flow.chat.island.CrGAY3wX.js', 'frappe.flow.chat.island.css': '/assets/frappe/dist/flow/frappe.island.3QsnVvBX.css'}
+==> flow icon without its background
+ICON apps/frappe/frappe/public/images/flow_icon.png (118, 121, 405, 397)
+   flow_icon.png
+{"label": "Flow", "workspace": "Flow", "parent_page": "Integrations", "translation": "Flow", "arabic": {"labels": 18, "changed": 0}}
+==> flow server daemon
+ harness install (see /tmp/flow_harness.log)
+╰─> from file:///tmp/tmp.jEpq6JOwf5/x/frappe-1e59ebb8121933131de8bea83d58e8e6c80ac43b/flow/harness
+flow 0.0.0+unknown
+flow server running on /home/runner/frappe/frappe-bench/flow-server/flow.sock · sites: site1.local
+flow server running on /home/runner/frappe/frappe-bench/flow-server/flow.sock · sites: site1.local
+--- flow-server.log ---
+   flow server
+  Flow   site1.local   /flow   Flow    (  ERPNext).
+  : Flow Settings  Providers  /flow  Choose a provider  Gemini.
+==> flow server state
+
+  ✗ فيه 1 بند محتاج مراجعة (القايمة تحت).
+
+  محتاج مراجعة — الأوامر الجاهزة:
+    - restore_app: cd /home/runner/frappe/frappe-bench && bench --site site1.local install-app --force restore_app
+    - الوصول من بره: Tailscale مش متصل — سجّل الدخول وبعدها: sudo tailscale serve --bg 8000
+    - الوصول من بره (Serve/Funnel) — Serve/Funnel مش مفعّل — لو محتاجه: فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg 8000 (أو funnel --bg 8000 للوصول العام)
+
+apps/frappe/frappe/flow
+-rw-r--r-- 1 runner runner  7331 Dec 26 18:03 apps/frappe/frappe/public/images/flow.png
+-rw-r--r-- 1 runner runner 17648 Dec 26 18:03 apps/frappe/frappe/public/js/flow_launcher.bundle.js
+-rw-r--r-- 1 runner runner  5972 Dec 26 18:03 apps/frappe/frappe/public/js/flow_nav_button.js
+total 1468
+drwxr-xr-x 4 runner runner    4096 Dec 26 18:01 .
+drwxr-xr-x 6 runner runner    4096 Dec 26 18:03 ..
+drwxr-xr-x 2 runner runner    4096 Dec 26 18:01 assets
+drwxr-xr-x 2 runner runner    4096 Dec 26 18:01 chunks
+-rw-r--r-- 1 runner runner 1141600 Dec 26 18:01 frappe.flow.chat.island.CrGAY3wX.js
+20
+BOOT_RC=0
+{"agents": [], "default_agent": null, "models": [], "providers": [], "site_key": false, "file_types": ["bmp", "csv", "docx", "gif", "htm", "html", "jpeg", "jpg", "json", "log", "markdown", "md", "pdf", "png", "rst", "text", "tif", "tiff", "tsv", "txt", "webp", "xlsx", "yaml", "yml"], "prefs": {}, "u
+HTTP_FLOW=301
+HTTP_LOGO=200
+HTTP_NAVJS=200
+HTTP_LAUNCHER=200
+{"name": "Website Settings", "owner": "Administrator", "creation": null, "modified": "2026-12-26 23:39:28.960891", "modified_by": "Administrator", "docstatus": 0, "idx": "0", "home_page": null, "title_prefix": null, "app_name": "Frappe", "disable_signup": 0, "show_footer_on_login": 0, "app_logo": null, "website_theme": "Standard", "website_theme_image_link": null, "banner_image": null, "splash_image": null, "brand_html": null, "favicon": null, "hide_login": 0, "navbar_search": 0, "show_language_picker": 0, "navbar_template": null, "navbar_template_values": null, "call_to_action": null, "call_to_action_url": null, "banner_html": null, "copyright": null, "footer_logo": null, "hide_footer_signup": 0, "address": null, "footer_powered": null, "footer_template": null, "footer_template_values": null, "enable_view_tracking": 0, "enable_google_indexing": 0, "indexing_refresh_token": null, "indexing_refresh_token_secret": null, "indexing_authorization_code": null, "google_analytics_id": null, "google_analytics_anonymize_ip": 1, "auto_account_deletion": 72, "show_account_deletion_link": 0, "subdomain": null, "head_html": null, "robots_txt": null, "doctype": "Website Settings", "footer_items": [], "route_redirects": [], "top_bar_items": []}
+SIGNUP_OPENED
+TUNNEL=https://mere-pension-medication-juice.trycloudflare.com
+=== RELOAD 18:13 ecb7117e6b1e1259fe0ffcf7e0ff8cf35c41212e
+RELOAD_RC=1
+
+==> flow server بعد الاختبارات
+FLOW_AFTER=19355 /home/runner/frappe/frappe-bench/env/bin/python -c from flow_harness.cli.main import main; main() serve --uds /hom
+FLOW_LOG=flow server running on /home/runner/frappe/frappe-bench/flow-server/flow.sock · sites: site1.local|
+
+==> flow diagnostics -> .diag/flowdiag.txt
+=== RELOAD 18:19 ee1f0703976fae0918bb5b1413f74761b371e74c
+RELOAD_RC=1
+
+==> flow: مزوّد Gemini + موديل (المفتاح من site config)
+FLOWCFG=no key (set gemini_api_key in site config)
+{"ok": false}
+
+==> flow diagnostics -> .diag/flowdiag.txt
