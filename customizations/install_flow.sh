@@ -844,6 +844,9 @@ echo "AUDIT_LISTEN=$(ss -ltn 2>/dev/null | awk '{print $4}' | grep -oE ':(8000|8
 echo "AUDIT_SOCK=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://localhost:8000/socket.io/?EIO=4&transport=polling') AUDIT_SOCK9000=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://127.0.0.1:9000/socket.io/?EIO=4&transport=polling') AUDIT_PING=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://localhost:8000/api/method/ping)"
 echo "AUDIT_ENABLED=$(ls /etc/nginx/sites-enabled 2>/dev/null | tr '\n' ',') AUDIT_UNIT=$(grep -o -- '--port [0-9]*' /etc/systemd/system/erpnext.service 2>/dev/null)"
 echo "AUDIT_ORIGIN=$(grep -c 'if (false)' apps/frappe/realtime/middlewares/authenticate.js 2>/dev/null) AUDIT_SVC=$(systemctl show -p ExecMainStartTimestamp --value erpnext-socketio 2>/dev/null)"
+
+bench flow-server restart >/tmp/flowrestart.log 2>&1 || bench flow-server start >/tmp/flowrestart.log 2>&1 || true
+sleep 3
 echo "AUDIT_FLOWSVC=$(bench flow-server status 2>&1 | tr '\n' '|' | cut -c1-140)"
 echo "AUDIT_FLOWPORT=$(ss -ltn 2>/dev/null | awk '{print $4}' | grep -oE ':(8002|8003|3000|9001)$' | sort -u | tr '\n' ',')"
 
