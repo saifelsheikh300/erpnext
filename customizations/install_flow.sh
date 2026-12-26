@@ -947,6 +947,7 @@ ok "desk_light.js"
 if [ -d apps/restore_app/restore_app ]; then
   mkdir -p apps/restore_app/restore_app/restore_app/page/download_backups
   cat > apps/restore_app/restore_app/api.py <<'PYAPI'
+import datetime
 import os
 
 import frappe
@@ -986,11 +987,10 @@ def _rows():
 			"kind": kind,
 			"size": stat.st_size,
 			"size_label": _size_label(stat.st_size),
-			"modified": frappe.utils.format_datetime(
-				frappe.utils.get_datetime(stat.st_mtime), "dd-MM-yyyy HH:mm"
-			),
+			"mtime": stat.st_mtime,
+			"modified": datetime.datetime.fromtimestamp(stat.st_mtime).strftime("%d-%m-%Y %H:%M"),
 		})
-	out.sort(key=lambda row: row["modified"], reverse=True)
+	out.sort(key=lambda row: row["mtime"], reverse=True)
 	return out
 
 
