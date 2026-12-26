@@ -1,3 +1,4 @@
+# run 2026-12-26T17:17Z: pick up the realtime fix (socket.io behind nginx)
 name: flow-install
 on:
   push:
