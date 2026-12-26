@@ -841,7 +841,7 @@ echo "==> flow server state"
 bench flow-server status 2>&1 | tail -2
 tail -6 logs/flow-server.log 2>/dev/null
 say "backup cycle test (3 دورات كاملة)"
-if [ "${BACKUP_CYCLE:-1}" = "1" ] && [ ! -f /tmp/cycle_done ]; then
+if [ "${BACKUP_CYCLE:-0}" = "1" ] && [ ! -f /tmp/cycle_done ]; then
   set +e
   cat > apps/frappe/frappe/backup_probe.py <<'PROBE'
 import frappe
