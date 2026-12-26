@@ -200,6 +200,11 @@ def post_install():
             out["translation"] = FLOW_LABEL
         except Exception as e:
             out["translation_error"] = str(e)[:200]
+        try:
+            from frappe.flow.v15_arabic import apply as apply_arabic
+            out["arabic"] = apply_arabic()
+        except Exception as e:
+            out["arabic_error"] = str(e)[:200]
         frappe.db.commit()
     except Exception:
         frappe.log_error(frappe.get_traceback(), "flow v15 post_install")
@@ -208,6 +213,60 @@ def post_install():
 PYV15
 python3 -m py_compile apps/frappe/frappe/flow/v15_install.py
 ok "v15_install.py"
+cat > apps/frappe/frappe/flow/v15_arabic.py <<'PYAR'
+# -*- coding: utf-8 -*-
+# Arabic labels for the Flow panel. Frappe's own ar.po mistranslates the status words
+# ("Working" arrives as the word for a worker), and leaves the rest of the panel in English.
+import frappe
+
+LABELS = {
+    u"Working": u"\u0628\u064a\u0634\u062a\u063a\u0644",
+    u"Thinking": u"\u0628\u064a\u0641\u0643\u0631",
+    u"Thought": u"\u0641\u0643\u0651\u0631",
+    u"Compacting context": u"\u0628\u064a\u0644\u0645\u0651 \u0627\u0644\u0633\u064a\u0627\u0642",
+    u"New chat": u"\u0645\u062d\u0627\u062f\u062b\u0629 \u062c\u062f\u064a\u062f\u0629",
+    u"Sub-agent": u"\u0648\u0643\u064a\u0644 \u0641\u0631\u0639\u064a",
+    u"Transcript": u"\u0633\u062c\u0644 \u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0629",
+    u"Prompt": u"\u0627\u0644\u0637\u0644\u0628",
+    u"Connected": u"\u0645\u062a\u0635\u0644",
+    u"denied": u"\u0645\u0631\u0641\u0648\u0636",
+    u"aborted": u"\u0627\u062a\u0648\u0642\u0641",
+    u"failed": u"\u0641\u0634\u0644",
+    u"cancelled": u"\u0627\u062a\u0644\u063a\u0649",
+    u"You stopped this response": u"\u0625\u0646\u062a \u0648\u0642\u0641\u062a \u0627\u0644\u0631\u062f \u062f\u0647",
+    u"You declined this action": u"\u0625\u0646\u062a \u0631\u0641\u0636\u062a \u0627\u0644\u0625\u062c\u0631\u0627\u0621 \u062f\u0647",
+    u"Loading\u2026": u"\u0628\u064a\u062d\u0645\u0651\u0644\u2026",
+    u"Load more": u"\u062d\u0645\u0651\u0644 \u0627\u0644\u0645\u0632\u064a\u062f",
+    u"Add to chat": u"\u0636\u064a\u0641 \u0644\u0644\u0645\u062d\u0627\u062f\u062b\u0629",
+}
+
+
+def apply():
+    """Write the panel's Arabic labels as Translation rows and drop the cached messages."""
+    changed = 0
+    for source, text in LABELS.items():
+        name = frappe.db.get_value("Translation", {"source_text": source, "language": "ar"})
+        if name:
+            doc = frappe.get_doc("Translation", name)
+            if doc.translated_text != text:
+                doc.translated_text = text
+                doc.save(ignore_permissions=True)
+                changed += 1
+        else:
+            doc = frappe.new_doc("Translation")
+            doc.language = "ar"
+            doc.source_text = source
+            doc.translated_text = text
+            doc.save(ignore_permissions=True)
+            changed += 1
+    frappe.db.commit()
+    from frappe.translate import clear_cache
+
+    clear_cache()
+    return {"labels": len(LABELS), "changed": changed}
+PYAR
+python3 -m py_compile apps/frappe/frappe/flow/v15_arabic.py
+ok "v15_arabic.py"
 
 say " /flow:  ERPNext +  "
 FLOW_LABEL="$FLOW_LABEL" python3 - <<'PYHTML'
@@ -457,39 +516,6 @@ cat > apps/frappe/frappe/public/js/sidebar_smooth.js <<'JSSMOOTH'
   else watch();
   setInterval(watch, 1000);
 })();
-JSSMOOTH'
-// Opens the Desk sidebar's sub menus with a short slide down instead of a jump.
-(function () {
-  var DUR = 220;
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  function anim(el) {
-    if (el.classList.contains("hidden")) return;
-    var h = el.scrollHeight;
-    if (!h) return;
-    el.style.overflow = "hidden";
-    var a = el.animate(
-      [{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }],
-      { duration: DUR, easing: "cubic-bezier(.2, .8, .2, 1)" }
-    );
-    var done = function () { el.style.overflow = ""; el.style.height = ""; };
-    a.onfinish = done;
-    a.oncancel = done;
-  }
-  function watch() {
-    document.querySelectorAll(".sidebar-child-item.nested-container").forEach(function (el) {
-      if (el.dataset.eoSmooth) return;
-      el.dataset.eoSmooth = "1";
-      new MutationObserver(function (muts) {
-        for (var i = 0; i < muts.length; i++) {
-          if (muts[i].attributeName === "class" && !el.classList.contains("hidden")) anim(el);
-        }
-      }).observe(el, { attributes: true, attributeFilter: ["class"] });
-    });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch);
-  else watch();
-  setInterval(watch, 1000);
-})();
 JSSMOOTH
 ok "sidebar_smooth.js"
 
@@ -542,8 +568,36 @@ except Exception:
 print('CMD_PATCH', 'flow_commands' in io.open(p, encoding='utf-8').read())
 PYCMDS
 bench --site "$SITE" execute frappe.flow.daemon.lifecycle.provision_site 2>&1 | tail -2 || warn "provision failed"
+python3 - <<'PYLIFE'
+import io
+p = 'apps/frappe/frappe/flow/daemon/lifecycle.py'
+s = io.open(p, encoding='utf-8').read()
+if '_common_conf' not in s:
+    s = s.replace('frappe.get_common_site_config()', '_common_conf()')
+    helper = (
+        'def _common_conf():\n'
+        '\t"""v15 keeps sites_path only while a site is initialised, so a bench command that runs\n'
+        '\tafter the per-site loop cannot find common_site_config.json; point it at the bench."""\n'
+        '\tif not getattr(frappe.local, "sites_path", None):\n'
+        '\t\tfrappe.local.sites_path = str(Path(get_bench_path()).resolve() / "sites")\n'
+        '\ttry:\n'
+        '\t\treturn frappe.get_common_site_config()\n'
+        '\texcept Exception:\n'
+        '\t\tconf = Path(frappe.local.sites_path) / "common_site_config.json"\n'
+        '\t\tif conf.exists():\n'
+        '\t\t\treturn frappe._dict(json.loads(conf.read_text(encoding="utf-8")))\n'
+        '\t\treturn frappe._dict()\n'
+        '\n\n'
+    )
+    anchor = 'def after_install() -> None:'
+    s = s.replace(anchor, helper + anchor, 1)
+    io.open(p, 'w', encoding='utf-8').write(s)
+print('LIFECYCLE', '_common_conf' in io.open(p, encoding='utf-8').read())
+PYLIFE
 bench flow-server setup 2>&1 | tail -40 || warn "flow-server setup failed"
 bench flow-server status 2>&1 | tail -3 || warn "flow-server status failed"
+echo "--- flow-server.log ---"
+tail -30 logs/flow-server.log 2>/dev/null || true
 ok "flow server"
 say "flow icon without its background"
 env/bin/python - <<'PYICON'
