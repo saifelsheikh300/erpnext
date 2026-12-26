@@ -1,0 +1,52 @@
+INSTALL_RC=0
+    - خدمة ERPNext — التثبيت لسه ما كملش — شغّل المثبت تاني وهو هيكمّل من المحطة اللي وقف عندها.
+    - الوصول من بره (Serve/Funnel) — Serve/Funnel مش مفعّل — لو محتاجه: فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg 8000 (أو funnel --bg 8000 للوصول العام)
+
+MODULES_TAIL=Automation|Flow|
+PIP_RC=0
+PROBE_COMPILES
+MIGRATE_RC=1
+Updating DocTypes for frappe........................................................................................................................................................................................................................................................................................................................................................................Traceback (most recent call last):
+ModuleNotFoundError: No module named 'flow_harness'
+Traceback (most recent call last):
+    raise ImportError(msg) from e
+ImportError: Module import failed for Flow Session Attachment, the DocType you're trying to open might be deleted.
+Error: No module named 'flow_harness'
+PROBE_RC=0
+IMPORT_FAIL frappe.flow.tools.builtins :: ImportError: cannot import name 'discovery' from 'frappe.api' (/home/runner/frappe/frappe-bench/apps/frappe/frappe/api/__init__.py)
+IMPORT_FAIL frappe.flow.utils.safe_exec :: ImportError: cannot import name '_print_format_doc_or_none' from 'frappe.utils.print_utils' (/home/runner/frappe/frappe-bench/apps/frappe/frappe/utils/print_utils.py)
+IMPORT_FAIL frappe.flow.doctype.flow_session_attachment.flow_session_attachment :: ModuleNotFoundError: No module named 'flow_harness'
+IMPORT_FAIL frappe.flow.lib.resolver :: ImportError: cannot import name 'discovery' from 'frappe.api' (/home/runner/frappe/frappe-bench/apps/frappe/frappe/api/__init__.py)
+IMPORT_OK 83 IMPORT_FAIL 4
+DOCTYPES 12
+API_FAIL ProgrammingError: ('DocType', 'Flow Provider')
+=== probe tail ===
+IMPORT_FAIL frappe.flow.tools.builtins :: ImportError: cannot import name 'discovery' from 'frappe.api' (/home/runner/frappe/frappe-bench/apps/frappe/frappe/api/__init__.py)
+IMPORT_FAIL frappe.flow.utils.safe_exec :: ImportError: cannot import name '_print_format_doc_or_none' from 'frappe.utils.print_utils' (/home/runner/frappe/frappe-bench/apps/frappe/frappe/utils/print_utils.py)
+IMPORT_FAIL frappe.flow.doctype.flow_session_attachment.flow_session_attachment :: ModuleNotFoundError: No module named 'flow_harness'
+IMPORT_FAIL frappe.flow.lib.resolver :: ImportError: cannot import name 'discovery' from 'frappe.api' (/home/runner/frappe/frappe-bench/apps/frappe/frappe/api/__init__.py)
+IMPORT_OK 83 IMPORT_FAIL 4
+DOCTYPES 12
+API_FAIL ProgrammingError: ('DocType', 'Flow Provider')
+pe/frappe/flow/lib/model.py", line 30, in _enabled_state
+    providers = set(frappe.get_all("Flow Provider", filters={"enabled": 1}, pluck="name"))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 2074, in get_all
+    return get_list(doctype, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/__init__.py", line 2049, in get_list
+    return frappe.model.db_query.DatabaseQuery(doctype).execute(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/db_query.py", line 426, in execute
+    self.columns = self.get_table_columns()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/db_query.py", line 938, in get_table_columns
+    return get_table_columns(self.doctype)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/model/meta.py", line 79, in get_table_columns
+    return frappe.db.get_table_columns(doctype)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/frappe/frappe-bench/apps/frappe/frappe/database/database.py", line 1359, in get_table_columns
+    raise self.TableMissingError("DocType", doctype)
+pymysql.err.ProgrammingError: ('DocType', 'Flow Provider')
+
