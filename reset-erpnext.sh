@@ -4,10 +4,12 @@
 set -uo pipefail
 
 YES=0
+FULL=0
 for a in "$@"; do
   case "$a" in
     -y|--yes) YES=1 ;;
-    -h|--help) echo "الاستخدام: bash reset-erpnext.sh [--yes]"; exit 0 ;;
+    --full) FULL=1 ;;
+    -h|--help) echo "الاستخدام: bash reset-erpnext.sh [--yes] [--full]"; echo "  --yes   من غير سؤال التأكيد"; echo "  --full  كمان بيوقف ويعطّل mariadb و redis-server و nginx و supervisor وبيشيل حزم nginx و supervisor"; exit 0 ;;
   esac
 done
 
@@ -17,7 +19,7 @@ SRC_DIR="$H/src"
 PROFILE="$H/.profile"
 MARK_BEGIN="# >>> erpnext autostart >>>"
 MARK_END="# <<< erpnext autostart <<<"
-UNITS="erpnext erpnext-redis erpnext-worker erpnext-scheduler"
+UNITS="erpnext erpnext-socketio erpnext-redis erpnext-worker erpnext-scheduler"
 WSLCONF=/etc/wsl.conf
 
 say()  { printf '\n==> %s\n' "$*"; }
@@ -62,6 +64,17 @@ if command -v redis-cli >/dev/null 2>&1; then
     [ "$(redis-cli -p $p ping 2>/dev/null || true)" = "PONG" ] && { echo "  - redis على المنفذ $p (هيتوقف)"; found=1; }
   done
 fi
+[ -f /etc/nginx/sites-enabled/erpnext-flow ] && { echo "  - موقع nginx: /etc/nginx/sites-enabled/erpnext-flow (وخدمة nginx هتتوقف)"; found=1; }
+for f in /etc/supervisor/conf.d/*frappe* /etc/supervisor/conf.d/*erpnext*; do [ -e "$f" ] && { echo "  - إعداد supervisor: $f"; found=1; }; done
+[ -L "$H/.local/bin/bench" ] && { echo "  - اختصار bench: $H/.local/bin/bench"; found=1; }
+if command -v crontab >/dev/null 2>&1 && crontab -l 2>/dev/null | grep -qs 'frappe-bench'; then echo "  - سطور cron بتشاور على frappe-bench"; found=1; fi
+[ -f "$H/erpnext-passwords.txt" ] && { echo "  - ملف الباسوردات: $H/erpnext-passwords.txt"; found=1; }
+if [ "$FULL" = 1 ]; then
+  for s in mariadb nginx supervisor redis-server; do
+    systemctl list-unit-files 2>/dev/null | grep -q "^$s\.service" && { echo "  - خدمة النظام: $s (توقف وتعطيل)"; found=1; }
+  done
+  echo "  - حزم: nginx supervisor (apt purge) — بيانات mariadb نفسها مش هتتمسح، بس الخدمة هتتعطل"
+fi
 if [ "$found" = 0 ]; then info "مفيش حاجة نمسحها — الجهاز نضيف خلاص."; exit 0; fi
 
 if [ "$YES" != 1 ]; then
@@ -85,6 +98,47 @@ for f in /etc/systemd/system/erpnext*.service; do
 done
 sudo -n systemctl daemon-reload >/dev/null 2>&1 || true
 sudo -n systemctl reset-failed >/dev/null 2>&1 || true
+
+# ---------------------------------------------------------------- 1-ب) nginx و supervisor و bench
+say "1-ب) nginx و supervisor و اختصار bench و cron"
+if [ -e /etc/nginx/sites-enabled/erpnext-flow ] || [ -e /etc/nginx/sites-available/erpnext-flow ]; then
+  sudo -n rm -f /etc/nginx/sites-enabled/erpnext-flow /etc/nginx/sites-available/erpnext-flow 2>/dev/null && ok "اتشال موقع nginx بتاعنا" || warn "مقدرتش أشيل موقع nginx (محتاج sudo)"
+fi
+if command -v systemctl >/dev/null 2>&1 && systemctl list-unit-files 2>/dev/null | grep -q '^nginx\.service'; then
+  sudo -n systemctl stop nginx >/dev/null 2>&1 || true
+  sudo -n systemctl disable nginx >/dev/null 2>&1 || true
+  ok "nginx اتوقف واتعطّل"
+fi
+for f in /etc/supervisor/conf.d/*frappe* /etc/supervisor/conf.d/*erpnext*; do
+  [ -e "$f" ] || continue
+  sudo -n rm -f "$f" 2>/dev/null && ok "اتشال: $f" || warn "مقدرتش أشيل $f"
+done
+if command -v systemctl >/dev/null 2>&1 && systemctl list-unit-files 2>/dev/null | grep -q '^supervisor\.service'; then
+  sudo -n systemctl stop supervisor >/dev/null 2>&1 || true
+  sudo -n systemctl disable supervisor >/dev/null 2>&1 || true
+  ok "supervisor اتوقف واتعطّل"
+fi
+[ -L "$H/.local/bin/bench" ] && { rm -f "$H/.local/bin/bench" && ok "اتشال اختصار bench"; }
+if command -v crontab >/dev/null 2>&1 && crontab -l 2>/dev/null | grep -qs 'frappe-bench'; then
+  crontab -l 2>/dev/null | grep -v 'frappe-bench' | crontab - && ok "اتشالت سطور cron بتاعة frappe-bench"
+fi
+[ -f "$H/erpnext-passwords.txt" ] && { rm -f "$H/erpnext-passwords.txt" && ok "اتشال ملف الباسوردات"; }
+
+if [ "$FULL" = 1 ]; then
+  say "1-ج) خدمات النظام (--full)"
+  for s in mariadb redis-server; do
+    if systemctl list-unit-files 2>/dev/null | grep -q "^$s\.service"; then
+      sudo -n systemctl stop "$s" >/dev/null 2>&1 || true
+      sudo -n systemctl disable "$s" >/dev/null 2>&1 || true
+      ok "اتوقف واتعطّل: $s"
+    fi
+  done
+  if command -v apt-get >/dev/null 2>&1; then
+    sudo -n DEBIAN_FRONTEND=noninteractive apt-get purge -y nginx nginx-common supervisor >/dev/null 2>&1 \
+      && ok "اتشالت حزم nginx و supervisor" || warn "apt purge محتاج sudo أو فيه حزمة مش موجودة"
+    sudo -n DEBIAN_FRONTEND=noninteractive apt-get autoremove -y >/dev/null 2>&1 || true
+  fi
+fi
 
 # ---------------------------------------------------------------- 2) قواعد البيانات
 say "2) قواعد البيانات المعلقة"
@@ -174,4 +228,5 @@ info "لو فيه Scheduled Task أو اختصار VirtualBox: من PowerShell: 
 
 say "خلصنا"
 echo "  اتمسح. شغّل المثبت من الأول."
+echo "  (لو عايز الجهاز نضيف من mariadb و redis و nginx كمان: bash reset-erpnext.sh --full)"
 echo "  ملاحظة: ملف الباسوردات $H/erpnext-passwords.txt لسه موجود — امسحه لو مش عايزه."
