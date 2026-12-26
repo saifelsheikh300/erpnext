@@ -883,6 +883,8 @@ def drop(tag="x"):
     frappe.db.commit()
     return dropped
 PROBE
+  : > /tmp/cycle_report.txt
+  cy() { echo "$@" | tee -a /tmp/cycle_report.txt; }
   num() { printf '%s' "$1" | tr -dc '0-9' | head -c 7; }
   ex() { bench --site "$SITE" execute "$@" 2>&1 | tail -2 | tr '\n' '|'; }
   for N in 1 2 3; do
@@ -904,11 +906,11 @@ PROBE
     sleep 8
     C3=$(num "$(ex frappe.backup_probe.count)")
     T3=$(num "$(ex frappe.backup_probe.count_tag --args "[\"$TAG\"]")")
-    echo "CYCLE$N BEFORE=$C0 SEEDED=$C1 TAG_SEED=$T1 BROKEN=$C2 TAG_BROKEN=$T2 RESTORED=$C3 TAG_RESTORED=$T3"
-    echo "CYCLE${N}_FILE=$(basename "$BFILE" 2>/dev/null) SIZE=$BSIZE"
-    echo "CYCLE${N}_SEED=$S1 DROP=$D1"
-    echo "CYCLE${N}_BACKUP_LOG=$BK"
-    echo "CYCLE${N}_RESTORE_LOG=$RL"
+    cy "CYCLE$N BEFORE=$C0 SEEDED=$C1 TAG_SEED=$T1 BROKEN=$C2 TAG_BROKEN=$T2 RESTORED=$C3 TAG_RESTORED=$T3"
+    cy "CYCLE${N}_FILE=$(basename "$BFILE" 2>/dev/null) SIZE=$BSIZE"
+    cy "CYCLE${N}_SEED=$S1 DROP=$D1"
+    cy "CYCLE${N}_BACKUP_LOG=$BK"
+    cy "CYCLE${N}_RESTORE_LOG=$RL"
   done
   set -e
 fi
@@ -1135,7 +1137,7 @@ def ensure_panel():
 	print("PANEL_PAGES=" + ",".join(pages))
 	return {"added": added, "pages": pages}
 PYPANEL
-  bench --site "$SITE" execute restore_app.panel.ensure_panel 2>&1 | tail -4
+  bench --site "$SITE" execute restore_app.panel.ensure_panel 2>&1 | tail -4 | tee -a /tmp/cycle_report.txt
   bench build --app restore_app >/tmp/rapp_build.log 2>&1 || warn "restore_app build   ( /tmp/rapp_build.log)"
   bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
   ok "أدوات: تحميل النسخ + استيراد النسخة"
@@ -1174,3 +1176,6 @@ echo "AUDIT_FLOWDIR=$(ls flow-server 2>/dev/null | tr '\n' ',')"
 echo "AUDIT_FLOWLOG=$(tail -5 flow-server/flow.log 2>/dev/null | tr '\n' '|' | cut -c1-320)"
 echo "AUDIT_WEBLOG=$(tail -5 logs/web.log 2>/dev/null | tr '\n' '|' | cut -c1-320)"
 
+say "ملخص الاختبارات (آخر سطور التشغيل)"
+echo "SUMMARY=$(tr '\n' '|' < /tmp/cycle_report.txt 2>/dev/null | cut -c1-900)"
+echo "SUMMARY_END"
