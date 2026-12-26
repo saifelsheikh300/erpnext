@@ -345,12 +345,17 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
     btn.style.cssText =
       "display:flex;flex-direction:column;align-items:center;justify-content:center;" +
       "gap:1px;padding:1px 5px;line-height:1";
-    var icon = document.createElement("img");
-    icon.src = "/assets/frappe/images/flow_icon.png";
-    icon.width = 18;
-    icon.height = 18;
-    icon.alt = "";
-    icon.style.cssText = "display:block";
+    // The mark is painted with the button's own colour (a mask, not a picture), so it reads on
+    // the light and the dark theme alike instead of a dark glyph on a dark bar.
+    var icon = document.createElement("span");
+    icon.setAttribute("aria-hidden", "true");
+    icon.style.cssText =
+      "display:block;width:18px;height:18px;background-color:currentColor;" +
+      "-webkit-mask-image:url(/assets/frappe/images/flow_icon.png);" +
+      "mask-image:url(/assets/frappe/images/flow_icon.png);" +
+      "-webkit-mask-size:contain;mask-size:contain;" +
+      "-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;" +
+      "-webkit-mask-position:center;mask-position:center";
     var label = document.createElement("span");
     label.textContent = LABEL;
     label.style.cssText = "font-size:9px;font-weight:500;white-space:nowrap";
@@ -358,6 +363,21 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
     btn.appendChild(label);
     li.appendChild(btn);
     return li;
+  }
+
+  function icon_color() {
+    var ref = document.querySelector("header.navbar .navbar-nav .es-icon, header.navbar .navbar-nav svg");
+    if (!ref) return "";
+    var cs = getComputedStyle(ref);
+    return cs.fill && cs.fill !== "none" && cs.fill !== "rgba(0, 0, 0, 0)" ? cs.fill : cs.color;
+  }
+
+  // Follow the bar's own icon colour, and again whenever the theme changes.
+  function paint() {
+    var btn = document.querySelector(".flow-nav-item button");
+    if (!btn) return;
+    var colour = icon_color();
+    if (colour) btn.style.color = colour;
   }
 
   function place() {
@@ -369,6 +389,7 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
     var tools = header.querySelector(".navbar-collapse ul.navbar-nav");
     if (tools) {
       tools.insertBefore(li, tools.firstChild);
+      paint();
       return true;
     }
     var brand = header.querySelector("a.navbar-brand");
@@ -389,7 +410,8 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
       new MutationObserver(place).observe(header, { childList: true, subtree: true });
     }
     // Desk swaps the whole header on some route changes; a slow tick keeps the button there.
-    setInterval(place, 2000);
+    setInterval(function () { place(); paint(); }, 2000);
+    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
     if (window.frappe && frappe.router && frappe.router.on) {
       frappe.router.on("change", function () {
         setTimeout(place, 100);
