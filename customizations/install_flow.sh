@@ -1,43 +1,43 @@
 #!/usr/bin/env bash
-# يركّب المساعد (Flow — الـAI بتاع frappe v16) جوه frappe v15. آمن لو اتشغّل أكتر من مرة.
-# الاستخدام: bash customizations/install_flow.sh <site> [bench-dir]
+# ÙØ±ÙÙØ¨ Ø§ÙÙØ³Ø§Ø¹Ø¯ (Flow â Ø§ÙÙAI Ø¨ØªØ§Ø¹ frappe v16) Ø¬ÙÙ frappe v15. Ø¢ÙÙ ÙÙ Ø§ØªØ´ØºÙÙ Ø£ÙØªØ± ÙÙ ÙØ±Ø©.
+# Ø§ÙØ§Ø³ØªØ®Ø¯Ø§Ù: bash customizations/install_flow.sh <site> [bench-dir]
 set -euo pipefail
 
 SITE="${1:?usage: install_flow.sh <site> [bench-dir]}"
 BENCH_DIR="${2:-$HOME/frappe/frappe-bench}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# كوميت frappe v16 المثبّت اللي بناخد منه flow
+# ÙÙÙÙØª frappe v16 Ø§ÙÙØ«Ø¨ÙØª Ø§ÙÙÙ Ø¨ÙØ§Ø®Ø¯ ÙÙÙ flow
 V16_SHA="${FLOW_V16_SHA:-1e59ebb8121933131de8bea83d58e8e6c80ac43b}"
 
-# الاسم اللي بيظهر للمستخدم — المكان الوحيد اللي يتغير منه.
-# الأسماء الداخلية (flow, Flow Provider, Flow Settings) تفضل زي ما هي.
-FLOW_LABEL="${FLOW_LABEL:-المساعد الذكي}"
+# Ø§ÙØ§Ø³Ù Ø§ÙÙÙ Ø¨ÙØ¸ÙØ± ÙÙÙØ³ØªØ®Ø¯Ù â Ø§ÙÙÙØ§Ù Ø§ÙÙØ­ÙØ¯ Ø§ÙÙÙ ÙØªØºÙØ± ÙÙÙ.
+# Ø§ÙØ£Ø³ÙØ§Ø¡ Ø§ÙØ¯Ø§Ø®ÙÙØ© (flow, Flow Provider, Flow Settings) ØªÙØ¶Ù Ø²Ù ÙØ§ ÙÙ.
+FLOW_LABEL="${FLOW_LABEL:-Ø§ÙÙØ³Ø§Ø¹Ø¯ Ø§ÙØ°ÙÙ}"
 
 say() { printf '\n==> %s\n' "$*"; }
-warn() { printf '\n⚠ %s\n' "$*" >&2; }
-ok() { printf '  ✔ %s\n' "$*"; }
+warn() { printf '\nâ  %s\n' "$*" >&2; }
+ok() { printf '  â %s\n' "$*"; }
 
 cd "$BENCH_DIR"
 
 if [ ! -d apps/frappe/frappe ]; then
-  warn "مفيش apps/frappe جوه $BENCH_DIR"; exit 1
+  warn "ÙÙÙØ´ apps/frappe Ø¬ÙÙ $BENCH_DIR"; exit 1
 fi
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-say "تنزيل frappe v16 ($V16_SHA)"
+say "ØªÙØ²ÙÙ frappe v16 ($V16_SHA)"
 if ! curl -fsSL -o "$TMP/f16.zip" "https://codeload.github.com/frappe/frappe/zip/$V16_SHA"; then
-  warn "مش قادر أنزّل frappe v16 — flow مش هيتسطّب"; exit 1
+  warn "ÙØ´ ÙØ§Ø¯Ø± Ø£ÙØ²ÙÙ frappe v16 â flow ÙØ´ ÙÙØªØ³Ø·ÙØ¨"; exit 1
 fi
 python3 -m zipfile -e "$TMP/f16.zip" "$TMP/x" >/dev/null
 F="$(ls -d "$TMP"/x/*/ | head -1)"
 F="${F%/}"
-[ -d "$F/frappe/flow" ] || { warn "الأرشيف مش فيه frappe/flow"; exit 1; }
-ok "المصدر جاهز"
+[ -d "$F/frappe/flow" ] || { warn "Ø§ÙØ£Ø±Ø´ÙÙ ÙØ´ ÙÙÙ frappe/flow"; exit 1; }
+ok "Ø§ÙÙØµØ¯Ø± Ø¬Ø§ÙØ²"
 
-say "نسخ ملفات flow"
+say "ÙØ³Ø® ÙÙÙØ§Øª flow"
 rm -rf apps/frappe/frappe/flow
 cp -a "$F/frappe/flow" apps/frappe/frappe/flow
 mkdir -p apps/frappe/frappe/www
@@ -49,20 +49,20 @@ cp -a "$F/ui/island/host.js" apps/frappe/ui/island/host.js
 cp -a "$F/frappe/public/js/flow_launcher.bundle.js" apps/frappe/frappe/public/js/flow_launcher.bundle.js
 mkdir -p apps/frappe/frappe/public/images
 cp -a "$F/frappe/public/images/flow.png" apps/frappe/frappe/public/images/flow.png
-ok "flow + www/flow + discovery + host + launcher + اللوجو"
+ok "flow + www/flow + discovery + host + launcher + Ø§ÙÙÙØ¬Ù"
 
 M="apps/frappe/frappe/modules.txt"
 if [ -s "$M" ] && [ -n "$(tail -c1 "$M")" ]; then echo >> "$M"; fi
 grep -qxF "Flow" "$M" || echo "Flow" >> "$M"
-ok "موديول Flow مسجل"
+ok "ÙÙØ¯ÙÙÙ Flow ÙØ³Ø¬Ù"
 
 say "flow_harness"
 SP="$(ls -d env/lib/python*/site-packages | head -1)"
 rm -rf "$SP/flow_harness"
 cp -a "$F/flow/harness/src/flow_harness" "$SP/"
-ok "flow_harness في $SP"
+ok "flow_harness ÙÙ $SP"
 
-say "شيم frappe v15"
+say "Ø´ÙÙ frappe v15"
 if ! grep -q "flow backport shim" apps/frappe/frappe/utils/safe_exec.py; then
 cat >> apps/frappe/frappe/utils/safe_exec.py <<'PYSAFE'
 
@@ -106,7 +106,7 @@ def _print_format_doc_or_none(print_format, doctype=None):
 PYSHIM
 fi
 python3 -m py_compile apps/frappe/frappe/utils/safe_exec.py apps/frappe/frappe/utils/print_utils.py
-ok "الشيم اتظبط"
+ok "Ø§ÙØ´ÙÙ Ø§ØªØ¸Ø¨Ø·"
 
 say "hooks"
 python3 - <<'PYHOOKS'
@@ -128,11 +128,11 @@ print('HOOKS', add)
 PYHOOKS
 ok "after_request + app_include_js + after_migrate + app_include_css"
 
-say "اسم المساعد + مكانه جوه التكاملات"
+say "Ø§Ø³Ù Ø§ÙÙØ³Ø§Ø¹Ø¯ + ÙÙØ§ÙÙ Ø¬ÙÙ Ø§ÙØªÙØ§ÙÙØ§Øª"
 cat > apps/frappe/frappe/flow/v15_install.py <<PYV15
 # -*- coding: utf-8 -*-
-# اسم المساعد الظاهر + مكانه فى الديسك. البايثون ده بيتعمل من install_flow.sh،
-# والاسم فوق هنا وفى flow_nav_button.js وصفحة /flow كله جايى من سطر واحد فى السكربت.
+# Ø§Ø³Ù Ø§ÙÙØ³Ø§Ø¹Ø¯ Ø§ÙØ¸Ø§ÙØ± + ÙÙØ§ÙÙ ÙÙ Ø§ÙØ¯ÙØ³Ù. Ø§ÙØ¨Ø§ÙØ«ÙÙ Ø¯Ù Ø¨ÙØªØ¹ÙÙ ÙÙ install_flow.shØ
+# ÙØ§ÙØ§Ø³Ù ÙÙÙ ÙÙØ§ ÙÙÙ flow_nav_button.js ÙØµÙØ­Ø© /flow ÙÙÙ Ø¬Ø§ÙÙ ÙÙ Ø³Ø·Ø± ÙØ§Ø­Ø¯ ÙÙ Ø§ÙØ³ÙØ±Ø¨Øª.
 import frappe
 
 FLOW_LABEL = u"$FLOW_LABEL"
@@ -141,7 +141,7 @@ FLOW_PARENT = "Integrations"
 
 
 def post_install():
-    """يسمّى وورك سبيس Flow بالاسم الظاهر ويحطه جوه التكاملات بدل ما يبقى بند مستقل."""
+    """ÙØ³ÙÙÙ ÙÙØ±Ù Ø³Ø¨ÙØ³ Flow Ø¨Ø§ÙØ§Ø³Ù Ø§ÙØ¸Ø§ÙØ± ÙÙØ­Ø·Ù Ø¬ÙÙ Ø§ÙØªÙØ§ÙÙØ§Øª Ø¨Ø¯Ù ÙØ§ ÙØ¨ÙÙ Ø¨ÙØ¯ ÙØ³ØªÙÙ."""
     out = {"label": FLOW_LABEL}
     try:
         if frappe.db.exists("Workspace", FLOW_WORKSPACE):
@@ -167,7 +167,7 @@ def post_install():
                 ws.save(ignore_permissions=True)
             out["workspace"] = ws.name
             out["parent_page"] = ws.get("parent_page")
-        # الترجمة: لو migrate أعاد ضبط الليبل الإنجليزى، العربية تفضل ظاهرة
+        # Ø§ÙØªØ±Ø¬ÙØ©: ÙÙ migrate Ø£Ø¹Ø§Ø¯ Ø¶Ø¨Ø· Ø§ÙÙÙØ¨Ù Ø§ÙØ¥ÙØ¬ÙÙØ²ÙØ Ø§ÙØ¹Ø±Ø¨ÙØ© ØªÙØ¶Ù Ø¸Ø§ÙØ±Ø©
         try:
             name = frappe.db.get_value(
                 "Translation", {"source_text": "Flow", "language": "ar"}
@@ -198,17 +198,17 @@ PYV15
 python3 -m py_compile apps/frappe/frappe/flow/v15_install.py
 ok "v15_install.py"
 
-say "صفحة /flow: لوجو ERPNext + تابات فوق"
+say "ØµÙØ­Ø© /flow: ÙÙØ¬Ù ERPNext + ØªØ§Ø¨Ø§Øª ÙÙÙ"
 cat > "$TMP/flow_header.html" <<HDR
 <div class="flow-topbar" dir="rtl">
 <a class="flow-brand" href="/app"><img src="/assets/erpnext/images/erpnext-logo.svg" alt="ERPNext" onerror="this.onerror=null;this.src='/assets/frappe/images/frappe-framework-logo.svg'"><span>$FLOW_LABEL</span></a>
 <nav class="flow-tabs">
-<a class="active" href="/flow">المحادثات</a>
-<a href="/app/flow-agent">الوكلاء</a>
-<a href="/app/flow-knowledge-base">المعرفة</a>
-<a href="/app/flow-settings">الإعدادات</a>
+<a class="active" href="/flow">Ø§ÙÙØ­Ø§Ø¯Ø«Ø§Øª</a>
+<a href="/app/flow-agent">Ø§ÙÙÙÙØ§Ø¡</a>
+<a href="/app/flow-knowledge-base">Ø§ÙÙØ¹Ø±ÙØ©</a>
+<a href="/app/flow-settings">Ø§ÙØ¥Ø¹Ø¯Ø§Ø¯Ø§Øª</a>
 </nav>
-<a class="flow-close" href="/app" title="رجوع للديسك">✕</a>
+<a class="flow-close" href="/app" title="Ø±Ø¬ÙØ¹ ÙÙØ¯ÙØ³Ù">â</a>
 </div>
 HDR
 HDR_FILE="$TMP/flow_header.html" FLOW_LABEL="$FLOW_LABEL" python3 - <<'PYHTML'
@@ -249,9 +249,9 @@ s = s.replace('alt="Flow"', 'alt="' + label + '"')
 io.open(p, 'w', encoding='utf-8').write(s)
 print('HTML topbar:', 'flow-topbar' in s, '| title:', '<title>' + label in s)
 PYHTML
-ok "index.html اتظبط"
+ok "index.html Ø§ØªØ¸Ø¨Ø·"
 
-say "زرار الديسك"
+say "Ø²Ø±Ø§Ø± Ø§ÙØ¯ÙØ³Ù"
 cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
 // Adds the assistant's launcher button to the Desk navbar: Flow's own logo with a small label
 // under it, placed right next to the ERPNext logo so it shows on every /app page. Flow's launcher
@@ -323,10 +323,57 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
     watch();
   }
 })();
+
+// Focus the assistant's composer when its panel opens, and keep the Desk's own shortcuts
+// (such as the Ctrl+G search) from taking what is typed inside the panel.
+(function () {
+  function host() {
+    return document.querySelector("flow-launcher");
+  }
+  function composer() {
+    var h = host();
+    if (!h) return null;
+    var island = h.querySelector(".frappe-island");
+    var sr = island && island.shadowRoot;
+    return sr ? sr.querySelector('[contenteditable="true"], textarea') : null;
+  }
+  function isOpen() {
+    var h = host();
+    var sr = h && h.shadowRoot;
+    var panel = sr && sr.querySelector(".panel");
+    return !!(panel && !panel.inert);
+  }
+  function focusComposer(tries) {
+    if (!isOpen()) return;
+    var c = composer();
+    if (c) {
+      var root = c.getRootNode();
+      var active = (root && root.activeElement) || document.activeElement;
+      if (active !== c) c.focus({ preventScroll: true });
+      return;
+    }
+    if (tries > 0) setTimeout(function () { focusComposer(tries - 1); }, 150);
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest && e.target.closest("[data-flow-toggle]");
+    if (t) setTimeout(function () { focusComposer(16); }, 60);
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === "i" || e.key === "I")) {
+      setTimeout(function () { focusComposer(16); }, 60);
+    }
+  }, true);
+  var timer = setInterval(function () {
+    var h = host();
+    if (!h) return;
+    clearInterval(timer);
+    h.addEventListener("keydown", function (e) { e.stopPropagation(); }, false);
+  }, 500);
+})();
 PYNAVJS
 sed -i "s|__FLOW_LABEL__|$FLOW_LABEL|" apps/frappe/frappe/public/js/flow_nav_button.js
 grep -q "$FLOW_LABEL" apps/frappe/frappe/public/js/flow_nav_button.js
-ok "flow_nav_button.js (جنب اللوجو)"
+ok "flow_nav_button.js (Ø¬ÙØ¨ Ø§ÙÙÙØ¬Ù)"
 
 say "sidebar menus: smooth open"
 mkdir -p apps/frappe/frappe/public/css
@@ -349,11 +396,11 @@ cat > apps/frappe/frappe/public/css/sidebar_smooth.css <<'CSSSMOOTH'
 CSSSMOOTH
 ok "sidebar_smooth.css"
 
-say "مكتبات بايثون"
+say "ÙÙØªØ¨Ø§Øª Ø¨Ø§ÙØ«ÙÙ"
 env/bin/pip install -q httpx pdfplumber python-docx sqlite-vec orjson redis fastapi uvicorn
-ok "المكتبات اتثبتت"
+ok "Ø§ÙÙÙØªØ¨Ø§Øª Ø§ØªØ«Ø¨ØªØª"
 
-say "واجهة flow المبنية"
+say "ÙØ§Ø¬ÙØ© flow Ø§ÙÙØ¨ÙÙØ©"
 mkdir -p sites/assets/frappe/dist/flow
 cp -a "$HERE"/frappe_flow/dist/. sites/assets/frappe/dist/flow/
 HERE="$HERE" python3 - <<'PYASSETS'
@@ -366,20 +413,21 @@ d.update(keys)
 json.dump(d, open(p, 'w'), indent=1)
 print('ASSETS', keys)
 PYASSETS
-ok "الواجهة ومفاتيح assets.json"
+ok "Ø§ÙÙØ§Ø¬ÙØ© ÙÙÙØ§ØªÙØ­ assets.json"
 
-say "بناء وmigrate"
-bench build >/tmp/flow_build.log 2>&1 || warn "bench build رجّع تحذير (شوف /tmp/flow_build.log)"
-bench --site "$SITE" migrate >/tmp/flow_migrate.log 2>&1 || { warn "migrate فشل (شوف /tmp/flow_migrate.log)"; exit 1; }
+say "Ø¨ÙØ§Ø¡ Ùmigrate"
+bench build >/tmp/flow_build.log 2>&1 || warn "bench build Ø±Ø¬ÙØ¹ ØªØ­Ø°ÙØ± (Ø´ÙÙ /tmp/flow_build.log)"
+bench --site "$SITE" migrate >/tmp/flow_migrate.log 2>&1 || { warn "migrate ÙØ´Ù (Ø´ÙÙ /tmp/flow_migrate.log)"; exit 1; }
 ok "migrate"
 
-say "الاسم والمكان"
-bench --site "$SITE" execute frappe.flow.v15_install.post_install 2>&1 | tail -3 || warn "post_install رجّع تحذير"
+say "Ø§ÙØ§Ø³Ù ÙØ§ÙÙÙØ§Ù"
+bench --site "$SITE" execute frappe.flow.v15_install.post_install 2>&1 | tail -3 || warn "post_install Ø±Ø¬ÙØ¹ ØªØ­Ø°ÙØ±"
 ok "post_install"
+bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
 
 sudo systemctl restart erpnext >/dev/null 2>&1 || true
-ok "تم"
+ok "ØªÙ"
 
 echo
-echo "  $FLOW_LABEL جاهز على $SITE — افتح /flow أو زرار $FLOW_LABEL فى شريط الديسك (جنب لوجو ERPNext)."
-echo "  المفتاح: Flow Settings → Providers، أو /flow → Choose a provider → Gemini."
+echo "  $FLOW_LABEL Ø¬Ø§ÙØ² Ø¹ÙÙ $SITE â Ø§ÙØªØ­ /flow Ø£Ù Ø²Ø±Ø§Ø± $FLOW_LABEL ÙÙ Ø´Ø±ÙØ· Ø§ÙØ¯ÙØ³Ù (Ø¬ÙØ¨ ÙÙØ¬Ù ERPNext)."
+echo "  Ø§ÙÙÙØªØ§Ø­: Flow Settings â ProvidersØ Ø£Ù /flow â Choose a provider â Gemini."
