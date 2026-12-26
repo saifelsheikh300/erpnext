@@ -151,32 +151,40 @@ def _customer_group(settings):
 	A Customer without a customer group is rejected as mandatory on a site that was
 	never configured through the setup wizard, and that used to fail the whole order.
 	"""
+	def _leaf(name):
+		if not name:
+			return None
+		if frappe.db.get_value("Customer Group", name, "is_group"):
+			return None
+		return name
+
 	configured = settings.get("customer_group") if hasattr(settings, "get") else None
-	if configured:
+	if _leaf(configured):
 		return configured
 
-	group = frappe.db.get_single_value("Selling Settings", "customer_group")
-	if group and frappe.db.exists("Customer Group", group):
+	group = _leaf(frappe.db.get_single_value("Selling Settings", "customer_group"))
+	if group:
 		return group
-
-	if frappe.db.exists("Customer Group", "All Customer Groups"):
-		return "All Customer Groups"
 
 	groups = frappe.get_all("Customer Group", filters={"is_group": 0}, limit=1, pluck="name")
 	return groups[0] if groups else None
 
 
 def _territory(settings):
+	def _leaf(name):
+		if not name:
+			return None
+		if frappe.db.get_value("Territory", name, "is_group"):
+			return None
+		return name
+
 	configured = settings.get("territory_default") if hasattr(settings, "get") else None
-	if configured:
+	if _leaf(configured):
 		return configured
 
-	territory = frappe.db.get_single_value("Selling Settings", "territory")
-	if territory and frappe.db.exists("Territory", territory):
+	territory = _leaf(frappe.db.get_single_value("Selling Settings", "territory"))
+	if territory:
 		return territory
-
-	if frappe.db.exists("Territory", "All Territories"):
-		return "All Territories"
 
 	territories = frappe.get_all("Territory", filters={"is_group": 0}, limit=1, pluck="name")
 	return territories[0] if territories else None
