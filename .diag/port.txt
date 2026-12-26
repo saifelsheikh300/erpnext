@@ -1,0 +1,21 @@
+INSTALL_RC=0
+    - الوصول من بره: Tailscale مش متصل — سجّل الدخول وبعدها: sudo tailscale serve --bg 8000
+    - الوصول من بره (Serve/Funnel) — Serve/Funnel مش مفعّل — لو محتاجه: فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg 8000 (أو funnel --bg 8000 للوصول العام)
+
+MODULES_TAIL=Automation|Flow|
+HARNESS_AT=/home/runner/frappe/frappe-bench/env/lib/python3.12/site-packages/flow_harness
+PRINT_UTILS_COMPILES
+PIP_RC=0
+total 1468
+drwxr-xr-x 4 runner runner    4096 Dec 26 10:49 .
+drwxr-xr-x 6 runner runner    4096 Dec 26 10:58 ..
+drwxr-xr-x 2 runner runner    4096 Dec 26 10:49 assets
+drwxr-xr-x 2 runner runner    4096 Dec 26 10:49 chunks
+-rw-r--r-- 1 runner runner 1141600 Dec 26 10:49 frappe.flow.chat.island.CrGAY3wX.js
+-rw-r--r-- 1 runner runner  342517 Dec 26 10:49 frappe.island.3QsnVvBX.css
+MIGRATE_RC=0
+20
+ISENABLED_RC=0
+HTTP_FLOW=301
+HTTP_ISLAND=200
+TUNNEL=https://bear-coating-moon-harper.trycloudflare.com
