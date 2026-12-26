@@ -1,21 +1,60 @@
 {
  "doctype": "DocType",
  "name": "AI Bridge Settings",
- "module": "Plex Theme",
+ "module": "AI Bridge",
  "issingle": 1,
  "engine": "InnoDB",
- "field_order": ["enabled", "provider", "model", "api_key", "system_prompt"],
+ "field_order": [
+  "enabled",
+  "provider",
+  "model",
+  "api_key",
+  "system_prompt"
+ ],
  "fields": [
-  {"fieldname": "enabled", "fieldtype": "Check", "label": "مفعّل", "default": "1"},
-  {"fieldname": "provider", "fieldtype": "Select", "label": "المزوّد",
-   "options": "Gemini\nClaude\nOpenAI", "default": "Gemini", "reqd": 1},
-  {"fieldname": "model", "fieldtype": "Data", "label": "الموديل", "default": "gemini-2.5-flash"},
-  {"fieldname": "api_key", "fieldtype": "Password", "label": "مفتاح الـAPI"},
-  {"fieldname": "system_prompt", "fieldtype": "Small Text", "label": "تعليمات المساعد",
-   "default": "أنت مساعد داخل نظام ERPNext. ردّ بالعربي باختصار وبأرقام واضحة."}
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "مفعّل",
+   "default": "1"
+  },
+  {
+   "fieldname": "provider",
+   "fieldtype": "Select",
+   "label": "المزوّد",
+   "options": "Gemini\nClaude\nOpenAI",
+   "default": "Gemini",
+   "reqd": 1
+  },
+  {
+   "fieldname": "model",
+   "fieldtype": "Data",
+   "label": "الموديل",
+   "default": "gemini-2.5-flash"
+  },
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Password",
+   "label": "مفتاح الـAPI"
+  },
+  {
+   "fieldname": "system_prompt",
+   "fieldtype": "Small Text",
+   "label": "تعليمات المساعد",
+   "default": "أنت مساعد داخل نظام ERPNext. ردّ بالعربي باختصار وبأرقام واضحة."
+  }
  ],
  "permissions": [
-  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1},
-  {"role": "All", "read": 1}
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "All",
+   "read": 1
+  }
  ]
 }

@@ -281,3 +281,6 @@ doctype_js = {
 
 
 app_include_css = ["/assets/plex_theme/css/plex.css", "/assets/plex_theme/css/ai_bridge.css"]
+
+app_include_js = ["/assets/plex_theme/js/ai_bridge.js"]
+after_migrate = (after_migrate or []) + ["plex_theme.ai_bridge.install.after_migrate"]

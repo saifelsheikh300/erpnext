@@ -3,7 +3,11 @@
  "name": "ai",
  "page_name": "ai",
  "title": "AI Bridge",
- "module": "Plex Theme",
+ "module": "AI Bridge",
  "standard": "Yes",
- "roles": [{"role": "All"}]
+ "roles": [
+  {
+   "role": "All"
+  }
+ ]
 }
