@@ -1,0 +1,36 @@
+PINNED_SHA=b130f2d90161b3a648249dca4ab4a14dc0b1f049
+INSTALL_RC=0
+  ✗ فيه 2 بند محتاج مراجعة (القايمة تحت).
+
+  محتاج مراجعة — الأوامر الجاهزة:
+    - restore_app: cd /home/runner/frappe/frappe-bench && bench --site site1.local install-app --force restore_app
+    - الوصول من بره: Tailscale مش متصل — سجّل الدخول وبعدها: sudo tailscale serve --bg 8000
+    - خدمة ERPNext — التثبيت لسه ما كملش — شغّل المثبت تاني وهو هيكمّل من المحطة اللي وقف عندها.
+    - الوصول من بره (Serve/Funnel) — Serve/Funnel مش مفعّل — لو محتاجه: فعّله من https://login.tailscale.com/admin/dns وبعدها: sudo tailscale serve --bg 8000 (أو funnel --bg 8000 للوصول العام)
+
+MIGRATE_RC=0
+EO_SHA_INSTALLED=da3faeb2a830dddc
+EO_SHA_PINNED=da3faeb2a830dddc
+APPS= frappe            15.132.1 version-15 erpnext           15.129.5 version-15 eo_bridge         0.1.0    UNVERSIONED accounting_extras 0.1.0    UNVERSIONED shipping_custody  0.1.0    UNVERSIONED eta_compliance    0.1.0    UNVERSIONED hrms              15.64.14 HEAD restore_app       0.0.1    UNVERSIONED eo_theme          0.0.1    UNVERSIONED plex_theme        0.0.1    UNVERSIONED  
+CHK_RC=0
+=== AREA lines ===
+AREA setup: PASS company=CI Test Co currency=EGP warehouse=Finished Goods - CTC cg=Government sg=Distributor ig=Consumable terr=Rest Of The World
+AREA purchase: PASS MAT-PRE-2026-00001 docstatus=1 SLE qty=5.0
+AREA sale: PASS ACC-SINV-2026-00001 docstatus=1 total=200.0 GL debit=360.0 credit=360.0
+AREA stock: PASS MAT-STE-2026-00001 qty 3.0 -> 2.0
+AREA accounting: PASS debit=840.0 credit=840.0 gl_rows=8
+AREA eo_bridge: PASS state=processed sales_order=SAL-ORD-2026-00001 so_warehouse=Stores - CTC wh_code=b130f2d
+AREA eo_warehouse: PASS picked=Stores - CTC stock_default=Stores - CTC company_default=field-missing is_group=0 type= code=b130f2d
+AREAS_OK 7/7
+FC_AREAS=7
+FC_FAILS=0
+=== check log tail ===
+AREA setup: PASS company=CI Test Co currency=EGP warehouse=Finished Goods - CTC cg=Government sg=Distributor ig=Consumable terr=Rest Of The World
+AREA purchase: PASS MAT-PRE-2026-00001 docstatus=1 SLE qty=5.0
+AREA sale: PASS ACC-SINV-2026-00001 docstatus=1 total=200.0 GL debit=360.0 credit=360.0
+AREA stock: PASS MAT-STE-2026-00001 qty 3.0 -> 2.0
+AREA accounting: PASS debit=840.0 credit=840.0 gl_rows=8
+AREA eo_bridge: PASS state=processed sales_order=SAL-ORD-2026-00001 so_warehouse=Stores - CTC wh_code=b130f2d
+AREA eo_warehouse: PASS picked=Stores - CTC stock_default=Stores - CTC company_default=field-missing is_group=0 type= code=b130f2d
+AREAS_OK 7/7
+true
