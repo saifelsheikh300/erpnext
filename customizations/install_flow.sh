@@ -838,6 +838,66 @@ ok "realtime"
 echo "==> flow server state"
 bench flow-server status 2>&1 | tail -2
 tail -6 logs/flow-server.log 2>/dev/null
+say "backup cycle test"
+if [ "${BACKUP_CYCLE:-1}" = "1" ]; then
+  cat > apps/frappe/frappe/backup_probe.py <<'PROBE'
+import frappe
+
+
+def count():
+    return frappe.db.count("Item")
+
+
+def seed():
+    made = []
+    for i in range(1, 4):
+        code = "PROBE-%d" % i
+        if not frappe.db.exists("Item", code):
+            doc = frappe.get_doc({
+                "doctype": "Item",
+                "item_code": code,
+                "item_name": code,
+                "item_group": "All Item Groups",
+                "stock_uom": "Nos",
+            })
+            doc.insert(ignore_permissions=True)
+            made.append(code)
+    frappe.db.commit()
+    return {"made": made, "count": frappe.db.count("Item")}
+
+
+def drop():
+    dropped = []
+    for i in range(1, 3):
+        code = "PROBE-%d" % i
+        if frappe.db.exists("Item", code):
+            frappe.delete_doc("Item", code, force=True, ignore_permissions=True)
+            dropped.append(code)
+    frappe.db.commit()
+    return {"dropped": dropped, "count": frappe.db.count("Item")}
+PROBE
+  C0=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -d '\n')
+  SEED=$(bench --site "$SITE" execute frappe.backup_probe.seed 2>&1 | tail -1)
+  C1=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -d '\n')
+  BKLOG=$(bench --site "$SITE" backup 2>&1 | tail -2 | tr '\n' '|')
+  BFILE=$(ls -t "sites/$SITE/private/backups/"*database*.sql.gz 2>/dev/null | head -1)
+  BSIZE=$(stat -c%s "$BFILE" 2>/dev/null || echo 0)
+  DROP=$(bench --site "$SITE" execute frappe.backup_probe.drop 2>&1 | tail -1)
+  C2=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -d '\n')
+  RLOG=$(bench --site "$SITE" restore "$BFILE" --yes 2>&1 | tail -3 | tr '\n' '|')
+  bench --site "$SITE" migrate >/dev/null 2>&1 || true
+  bench --site "$SITE" clear-cache >/dev/null 2>&1 || true
+  sudo systemctl restart erpnext >/dev/null 2>&1 || true
+  sleep 6
+  C3=$(bench --site "$SITE" execute frappe.backup_probe.count 2>/dev/null | tr -d '\n')
+  echo "CYCLE_BEFORE=$C0 SEEDED=$C1 BROKEN=$C2 RESTORED=$C3"
+  echo "CYCLE_FILE=$(basename "$BFILE" 2>/dev/null) SIZE=$BSIZE"
+  echo "CYCLE_BACKUP_LOG=$BKLOG"
+  echo "CYCLE_RESTORE_LOG=$RLOG"
+  echo "CYCLE_SEED=$SEED"
+  echo "CYCLE_DROP=$DROP"
+fi
+
 say "backup page"
 if bench --site "$SITE" execute frappe.db.exists --args '["Page", "backup"]' 2>/dev/null | grep -q backup; then
   echo "BACKUP_PAGE=present"
