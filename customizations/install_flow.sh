@@ -345,20 +345,20 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
     btn.style.cssText =
       "display:flex;flex-direction:column;align-items:center;justify-content:center;" +
       "gap:1px;padding:1px 5px;line-height:1";
-    // The mark is painted with the button's own colour (a mask, not a picture), so it reads on
-    // the light and the dark theme alike instead of a dark glyph on a dark bar.
+    // A thin outline mark drawn with the button's own colour, so it carries the same weight as
+    // the bar's other line icons on the light and the dark theme alike. A filled raster mask
+    // read as a solid dark blob next to them.
     var icon = document.createElement("span");
     icon.setAttribute("aria-hidden", "true");
-    icon.style.cssText =
-      "display:block;width:18px;height:18px;background-color:currentColor;" +
-      "-webkit-mask-image:url(/assets/frappe/images/flow_icon.png);" +
-      "mask-image:url(/assets/frappe/images/flow_icon.png);" +
-      "-webkit-mask-size:contain;mask-size:contain;" +
-      "-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;" +
-      "-webkit-mask-position:center;mask-position:center";
+    icon.style.cssText = "display:block;width:16px;height:16px;line-height:0;opacity:.95";
+    icon.innerHTML =
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"' +
+      ' stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M6.75 9.6A2.85 2.85 0 0 1 9.6 6.75h4.8a2.85 2.85 0 0 1 2.85 2.85v3.3a2.85 2.85 0 0 1-2.85 2.85h-3.2l-2.85 2.2v-2.35a2.85 2.85 0 0 1-1.6-2.6z"/>' +
+      "</svg>";
     var label = document.createElement("span");
     label.textContent = LABEL;
-    label.style.cssText = "font-size:9px;font-weight:500;white-space:nowrap";
+    label.style.cssText = "font-size:8px;font-weight:400;letter-spacing:.1px;opacity:.85;white-space:nowrap";
     btn.appendChild(icon);
     btn.appendChild(label);
     li.appendChild(btn);
@@ -503,15 +503,22 @@ cat > apps/frappe/frappe/public/js/sidebar_smooth.js <<'JSSMOOTH'
   }
 
   function open(el) {
+    if (el._eoBusy) return;
     var h = el.scrollHeight;
     if (!h) return;
-    run(el, 0, h, function () { el.style.overflow = ""; el.style.height = ""; });
+    el._eoBusy = true;
+    run(el, 0, h, function () {
+      el.style.overflow = "";
+      el.style.height = "";
+      el._eoBusy = false;
+    });
   }
 
   function close(el) {
+    if (el._eoBusy) return;
+    el._eoBusy = true;
     // the class that hides it is already on, so measure with it lifted: a hidden element
     // reports no height and the slide would jump straight to nothing
-    el._eoBusy = true;
     el.classList.remove("hidden");
     var h = el.getBoundingClientRect().height || el.scrollHeight;
     if (!h) {
@@ -523,7 +530,10 @@ cat > apps/frappe/frappe/public/js/sidebar_smooth.js <<'JSSMOOTH'
       el.classList.add("hidden");
       el.style.overflow = "";
       el.style.height = "";
-      setTimeout(function () { el._eoBusy = false; }, 60);
+      // stay busy until this class change has reached the observer: clearing the flag inside
+      // the animation let the observer see our own "hidden" and start close() again, which
+      // looped forever and froze the page
+      setTimeout(function () { el._eoBusy = false; }, 0);
     });
   }
 
