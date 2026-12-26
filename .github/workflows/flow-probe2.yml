@@ -1,0 +1,102 @@
+name: flow-probe2
+on:
+  push:
+    paths:
+      - '.github/workflows/flow-probe2.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: install v15
+        run: |
+          set +e
+          printf 'DBPASS=CiDbPass123\nADMINPASS=CiAdmin123\n' > $HOME/erpnext-passwords.txt
+          bash install-bench-ubuntu.sh > /tmp/inst.log 2>&1
+          echo "INSTALL_RC=$?" > /tmp/probe2.txt
+          tail -3 /tmp/inst.log >> /tmp/probe2.txt
+      - name: graft flow and install its python deps
+        run: |
+          set +e
+          curl -sL -o /tmp/f16.zip https://codeload.github.com/frappe/frappe/zip/refs/heads/version-16
+          python3 -m zipfile -e /tmp/f16.zip /tmp/f16 >/dev/null 2>&1
+          B=$HOME/frappe/frappe-bench
+          F=/tmp/f16/frappe-version-16
+          cp -a $F/frappe/flow $B/apps/frappe/frappe/flow
+          cp -a $F/frappe/www/flow $B/apps/frappe/frappe/www/flow
+          M=$B/apps/frappe/frappe/modules.txt
+          [ -n "$(tail -c1 "$M")" ] && echo >> "$M"
+          grep -qxF "Flow" "$M" || echo "Flow" >> "$M"
+          echo "MODULES_TAIL=$(tail -2 "$M" | tr '\n' '|')" >> /tmp/probe2.txt
+          $B/env/bin/pip install -q httpx pdfplumber python-docx sqlite-vec orjson redis 2>/tmp/pip.log
+          echo "PIP_RC=$?" >> /tmp/probe2.txt
+          tail -5 /tmp/pip.log >> /tmp/probe2.txt
+      - name: write the import probe
+        run: |
+          set +e
+          B=$HOME/frappe/frappe-bench
+          cat > $B/apps/frappe/frappe/flow_import_probe.py <<'PYPROBE'
+          import importlib, os, traceback
+          import frappe
+
+
+          def run():
+              import frappe.flow as root
+              base = os.path.dirname(root.__file__)
+              ok, fail = 0, 0
+              for dirpath, dirnames, filenames in os.walk(base):
+                  if "__pycache__" in dirpath:
+                      continue
+                  for f in sorted(filenames):
+                      if not f.endswith(".py") or f.startswith("test_"):
+                          continue
+                      rel = os.path.relpath(os.path.join(dirpath, f), base)[:-3].replace(os.sep, ".")
+                      mod = "frappe.flow" if rel == "__init__" else "frappe.flow." + rel.replace(".__init__", "")
+                      try:
+                          importlib.import_module(mod)
+                          ok += 1
+                      except Exception as e:
+                          fail += 1
+                          print("IMPORT_FAIL %s :: %s: %s" % (mod, type(e).__name__, str(e)[:200]))
+              print("IMPORT_OK %s IMPORT_FAIL %s" % (ok, fail))
+              print("DOCTYPES", frappe.db.count("DocType", {"module": "Flow"}))
+              try:
+                  from frappe.flow.api import api
+                  print("IS_ENABLED", api.is_enabled())
+                  b = api.boot()
+                  print("BOOT_KEYS", sorted(b.keys())[:20])
+              except Exception as e:
+                  print("API_FAIL %s: %s" % (type(e).__name__, str(e)[:300]))
+                  print(traceback.format_exc()[-1500:])
+          PYPROBE
+          python3 -m py_compile $B/apps/frappe/frappe/flow_import_probe.py
+          echo "PROBE_COMPILES" >> /tmp/probe2.txt
+      - name: migrate and run the probe
+        run: |
+          set +e
+          B=$HOME/frappe/frappe-bench
+          cd $B
+          bench --site site1.local migrate > /tmp/mig.log 2>&1
+          echo "MIGRATE_RC=$?" >> /tmp/probe2.txt
+          grep -iE 'Error|Traceback' /tmp/mig.log | head -10 >> /tmp/probe2.txt
+          bench --site site1.local execute frappe.flow_import_probe.run > /tmp/probe_out.log 2>&1
+          echo "PROBE_RC=$?" >> /tmp/probe2.txt
+          grep -E "IMPORT_FAIL|IMPORT_OK|DOCTYPES|IS_ENABLED|BOOT_KEYS|API_FAIL" /tmp/probe_out.log | head -60 >> /tmp/probe2.txt
+          echo "=== probe tail ===" >> /tmp/probe2.txt
+          tail -30 /tmp/probe_out.log >> /tmp/probe2.txt
+      - name: publish
+        run: |
+          set +e
+          mkdir -p "$GITHUB_WORKSPACE/.diag"
+          cp /tmp/probe2.txt "$GITHUB_WORKSPACE/.diag/probe2.txt"
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "saifelsheikh300"
+          git config user.email "saifelsheikh300@users.noreply.github.com"
+          git add -A
+          git commit -m "ci: flow probe2 on v15"
+          git push origin HEAD:refs/heads/flow-probe-diag --force
+          cat /tmp/probe2.txt
