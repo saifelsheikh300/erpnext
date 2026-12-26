@@ -24,6 +24,7 @@ jobs:
         run: |
           set +e
           B=$HOME/frappe/frappe-bench
+          cd $B
           ls -d $B/apps/frappe/frappe/flow >> /tmp/v16.txt 2>&1
           bench --site site1.local execute frappe.db.count --args '["DocType", {"module": "Flow"}]' >> /tmp/v16.txt 2>&1
           echo "HTTP_FLOW=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/flow)" >> /tmp/v16.txt
@@ -32,9 +33,14 @@ jobs:
           set +e
           curl -fsSL -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
           chmod +x /tmp/cloudflared
-          nohup /tmp/cloudflared tunnel --url http://localhost:8000 --no-autoupdate > /tmp/tun.log 2>&1 &
-          sleep 25
-          URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/tun.log | head -1)
+          URL=""
+          for i in 1 2 3; do
+            nohup /tmp/cloudflared tunnel --url http://localhost:8000 --no-autoupdate > /tmp/tun.log 2>&1 &
+            sleep 20
+            URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/tun.log | head -1)
+            [ -n "$URL" ] && break
+          done
+          tail -8 /tmp/tun.log >> /tmp/v16.txt
           echo "TUNNEL=$URL" >> /tmp/v16.txt
           mkdir -p "$GITHUB_WORKSPACE/.diag"
           cp /tmp/v16.txt "$GITHUB_WORKSPACE/.diag/v16.txt"
@@ -44,7 +50,7 @@ jobs:
           git config user.email "saifelsheikh300@users.noreply.github.com"
           git add -A
           git commit -m "ci: v16 flow reference site"
-          git push || true
+          git push origin HEAD:refs/heads/flow-v16-diag --force
           cat /tmp/v16.txt
       - name: keepalive
         run: sleep 3600
