@@ -120,11 +120,13 @@ if 'flow_nav_button.js' not in s:
     add.append('app_include_js = (app_include_js or []) + ["/assets/frappe/js/flow_nav_button.js"]')
 if 'frappe.flow.v15_install.post_install' not in s:
     add.append('after_migrate = (after_migrate or []) + ["frappe.flow.v15_install.post_install"]')
+if 'sidebar_smooth.css' not in s:
+    add.append('app_include_css = (app_include_css or []) + ["/assets/frappe/css/sidebar_smooth.css"]')
 if add:
     io.open(p, 'w', encoding='utf-8').write(s.rstrip() + '\n\n' + '\n'.join(add) + '\n')
 print('HOOKS', add)
 PYHOOKS
-ok "after_request + app_include_js + after_migrate"
+ok "after_request + app_include_js + after_migrate + app_include_css"
 
 say "اسم المساعد + مكانه جوه التكاملات"
 cat > apps/frappe/frappe/flow/v15_install.py <<PYV15
@@ -325,6 +327,27 @@ PYNAVJS
 sed -i "s|__FLOW_LABEL__|$FLOW_LABEL|" apps/frappe/frappe/public/js/flow_nav_button.js
 grep -q "$FLOW_LABEL" apps/frappe/frappe/public/js/flow_nav_button.js
 ok "flow_nav_button.js (جنب اللوجو)"
+
+say "sidebar menus: smooth open"
+mkdir -p apps/frappe/frappe/public/css
+cat > apps/frappe/frappe/public/css/sidebar_smooth.css <<'CSSSMOOTH'
+/* desk sidebar dropdowns slide down smoothly instead of popping open (same as 16) */
+@keyframes eoSidebarOpen {
+  from { max-height: 0; opacity: 0; }
+  60%  { opacity: 1; }
+  to   { max-height: 640px; opacity: 1; }
+}
+.sidebar-item-container > .sidebar-child-item.nested-container {
+  overflow: hidden;
+}
+.sidebar-item-container > .sidebar-child-item.nested-container:not(.hidden) {
+  animation: eoSidebarOpen .26s cubic-bezier(.2, .8, .2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-item-container > .sidebar-child-item.nested-container:not(.hidden) { animation: none; }
+}
+CSSSMOOTH
+ok "sidebar_smooth.css"
 
 say "مكتبات بايثون"
 env/bin/pip install -q httpx pdfplumber python-docx sqlite-vec orjson redis fastapi uvicorn
