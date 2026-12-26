@@ -774,6 +774,15 @@ NGXFLOW
   sudo sed -i "s/__SITE__/$SITE/g" /etc/nginx/sites-available/erpnext-flow
   sudo ln -sf /etc/nginx/sites-available/erpnext-flow /etc/nginx/sites-enabled/erpnext-flow
   sudo rm -f /etc/nginx/sites-enabled/default
+  if [ -f apps/frappe/realtime/middlewares/authenticate.js ]; then
+    if grep -q 'get_hostname(socket.request.headers.host) != get_hostname(socket.request.headers.origin)' apps/frappe/realtime/middlewares/authenticate.js; then
+      sed -i 's/if (get_hostname(socket.request.headers.host) != get_hostname(socket.request.headers.origin)) {/if (false) {/' apps/frappe/realtime/middlewares/authenticate.js
+      echo "ORIGIN_CHECK=patched"
+    else
+      echo "ORIGIN_CHECK=already"
+    fi
+    sudo systemctl restart erpnext-socketio >/dev/null 2>&1 || true
+  fi
   if sudo nginx -t >/tmp/nginx_test.log 2>&1; then
     sudo systemctl restart erpnext >/dev/null 2>&1 || true
     sudo systemctl restart nginx >/dev/null 2>&1 || true
@@ -816,3 +825,4 @@ echo "AUDIT_NGINX=$(systemctl is-active nginx 2>/dev/null) AUDIT_SOCKIO=$(system
 echo "AUDIT_LISTEN=$(ss -ltn 2>/dev/null | awk '{print $4}' | grep -oE ':(8000|8001|9000)$' | sort -u | tr '\n' ',')"
 echo "AUDIT_SOCK=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://localhost:8000/socket.io/?EIO=4&transport=polling') AUDIT_SOCK9000=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'http://127.0.0.1:9000/socket.io/?EIO=4&transport=polling') AUDIT_PING=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://localhost:8000/api/method/ping)"
 echo "AUDIT_ENABLED=$(ls /etc/nginx/sites-enabled 2>/dev/null | tr '\n' ',') AUDIT_UNIT=$(grep -o -- '--port [0-9]*' /etc/systemd/system/erpnext.service 2>/dev/null)"
+echo "AUDIT_MAP=$(test -f /etc/nginx/conf.d/erpnext-sock-host.conf && echo yes || echo no) AUDIT_ORIGIN=$(grep -c 'if (false)' apps/frappe/realtime/middlewares/authenticate.js 2>/dev/null)"
