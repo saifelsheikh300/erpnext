@@ -276,7 +276,7 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
   function build() {
     var li = document.createElement("li");
     li.className = "nav-item flow-nav-item";
-    li.style.cssText = "list-style:none;margin-inline-start:4px;margin-inline-end:10px";
+    li.style.cssText = "list-style:none;margin:0 -4px 0 -6px;padding:0";
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn-reset nav-link";
@@ -285,7 +285,7 @@ cat > apps/frappe/frappe/public/js/flow_nav_button.js <<'PYNAVJS'
     btn.setAttribute("aria-label", LABEL);
     btn.style.cssText =
       "display:flex;flex-direction:column;align-items:center;justify-content:center;" +
-      "gap:1px;padding:2px 8px;line-height:1";
+      "gap:1px;padding:1px 5px;line-height:1";
     var icon = document.createElement("img");
     icon.src = "/assets/frappe/images/flow_icon.png";
     icon.width = 18;
@@ -404,6 +404,60 @@ cat > apps/frappe/frappe/public/css/sidebar_smooth.css <<'CSSSMOOTH'
 CSSSMOOTH
 ok "sidebar_smooth.css"
 cat > apps/frappe/frappe/public/js/sidebar_smooth.js <<'JSSMOOTH'
+// Opens and closes the Desk sidebar's sub menus with a short slide instead of a jump.
+(function () {
+  var DUR = 200;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var EASE = "cubic-bezier(.2, .8, .2, 1)";
+
+  function run(el, from, to, done) {
+    el.style.overflow = "hidden";
+    el.style.height = from + "px";
+    var a = el.animate(
+      [{ height: from + "px", opacity: from ? 1 : 0 }, { height: to + "px", opacity: to ? 1 : 0 }],
+      { duration: DUR, easing: EASE }
+    );
+    a.onfinish = done;
+    a.oncancel = done;
+  }
+
+  function open(el) {
+    var h = el.scrollHeight;
+    if (!h) return;
+    run(el, 0, h, function () { el.style.overflow = ""; el.style.height = ""; });
+  }
+
+  function close(el) {
+    var h = el.getBoundingClientRect().height || el.scrollHeight;
+    if (!h) return;
+    el._eoBusy = true;
+    el.classList.remove("hidden");
+    run(el, h, 0, function () {
+      el.classList.add("hidden");
+      el.style.overflow = "";
+      el.style.height = "";
+      setTimeout(function () { el._eoBusy = false; }, 60);
+    });
+  }
+
+  function watch() {
+    document.querySelectorAll(".sidebar-child-item.nested-container").forEach(function (el) {
+      if (el.dataset.eoSmooth) return;
+      el.dataset.eoSmooth = "1";
+      new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          if (muts[i].attributeName !== "class" || el._eoBusy) continue;
+          if (el.classList.contains("hidden")) close(el);
+          else open(el);
+        }
+      }).observe(el, { attributes: true, attributeFilter: ["class"] });
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch);
+  else watch();
+  setInterval(watch, 1000);
+})();
+JSSMOOTH'
 // Opens the Desk sidebar's sub menus with a short slide down instead of a jump.
 (function () {
   var DUR = 220;
