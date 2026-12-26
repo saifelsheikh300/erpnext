@@ -485,75 +485,10 @@ cat > apps/frappe/frappe/public/css/sidebar_smooth.css <<'CSSSMOOTH'
 CSSSMOOTH
 ok "sidebar_smooth.css"
 cat > apps/frappe/frappe/public/js/sidebar_smooth.js <<'JSSMOOTH'
-// Opens and closes the Desk sidebar's sub menus with a short slide instead of a jump.
-(function () {
-  var DUR = 200;
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var EASE = "cubic-bezier(.2, .8, .2, 1)";
-
-  function run(el, from, to, done) {
-    el.style.overflow = "hidden";
-    el.style.height = from + "px";
-    var a = el.animate(
-      [{ height: from + "px", opacity: from ? 1 : 0 }, { height: to + "px", opacity: to ? 1 : 0 }],
-      { duration: DUR, easing: EASE }
-    );
-    a.onfinish = done;
-    a.oncancel = done;
-  }
-
-  function open(el) {
-    if (el._eoBusy) return;
-    var h = el.scrollHeight;
-    if (!h) return;
-    el._eoBusy = true;
-    run(el, 0, h, function () {
-      el.style.overflow = "";
-      el.style.height = "";
-      el._eoBusy = false;
-    });
-  }
-
-  function close(el) {
-    if (el._eoBusy) return;
-    el._eoBusy = true;
-    // the class that hides it is already on, so measure with it lifted: a hidden element
-    // reports no height and the slide would jump straight to nothing
-    el.classList.remove("hidden");
-    var h = el.getBoundingClientRect().height || el.scrollHeight;
-    if (!h) {
-      el.classList.add("hidden");
-      el._eoBusy = false;
-      return;
-    }
-    run(el, h, 0, function () {
-      el.classList.add("hidden");
-      el.style.overflow = "";
-      el.style.height = "";
-      // stay busy until this class change has reached the observer: clearing the flag inside
-      // the animation let the observer see our own "hidden" and start close() again, which
-      // looped forever and froze the page
-      setTimeout(function () { el._eoBusy = false; }, 0);
-    });
-  }
-
-  function watch() {
-    document.querySelectorAll(".sidebar-child-item.nested-container").forEach(function (el) {
-      if (el.dataset.eoSmooth) return;
-      el.dataset.eoSmooth = "1";
-      new MutationObserver(function (muts) {
-        for (var i = 0; i < muts.length; i++) {
-          if (muts[i].attributeName !== "class" || el._eoBusy) continue;
-          if (el.classList.contains("hidden")) close(el);
-          else open(el);
-        }
-      }).observe(el, { attributes: true, attributeFilter: ["class"] });
-    });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch);
-  else watch();
-  setInterval(watch, 1000);
-})();
+// Sidebar sub menus open and close with the Desk's own instant toggle.
+// The slide animation that used to live here could freeze the page when a menu was
+// clicked, so it is switched off until it can be made safe. Keep the file so the
+// hooks entry stays valid.
 JSSMOOTH
 ok "sidebar_smooth.js"
 
