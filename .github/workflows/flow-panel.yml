@@ -1,0 +1,190 @@
+name: flow-panel
+on:
+  push:
+    paths:
+      - '.github/workflows/flow-panel.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: install v15
+        run: |
+          set +e
+          printf 'DBPASS=CiDbPass123\nADMINPASS=CiAdmin123\n' > $HOME/erpnext-passwords.txt
+          bash install-bench-ubuntu.sh > /tmp/inst.log 2>&1
+          echo "INSTALL_RC=$?" > /tmp/panel.txt
+          tail -3 /tmp/inst.log >> /tmp/panel.txt
+      - name: graft flow from frappe v16
+        run: |
+          set +e
+          curl -sL -o /tmp/f16.zip https://codeload.github.com/frappe/frappe/zip/refs/heads/version-16
+          python3 -m zipfile -e /tmp/f16.zip /tmp/f16 >/dev/null 2>&1
+          B=$HOME/frappe/frappe-bench
+          F=/tmp/f16/frappe-version-16
+          cp -a $F/frappe/flow $B/apps/frappe/frappe/flow
+          cp -a $F/frappe/www/flow $B/apps/frappe/frappe/www/flow
+          cp -a $F/frappe/api/discovery.py $B/apps/frappe/frappe/api/discovery.py
+          mkdir -p $B/apps/frappe/ui/island
+          cp -a $F/ui/island/host.js $B/apps/frappe/ui/island/host.js
+          cp -a $F/frappe/public/js/flow_launcher.bundle.js $B/apps/frappe/frappe/public/js/flow_launcher.bundle.js
+          M=$B/apps/frappe/frappe/modules.txt
+          [ -n "$(tail -c1 "$M")" ] && echo >> "$M"
+          grep -qxF "Flow" "$M" || echo "Flow" >> "$M"
+          SP=$(ls -d $B/env/lib/python*/site-packages | head -1)
+          cp -a $F/flow/harness/src/flow_harness $SP/
+          cat >> $B/apps/frappe/frappe/utils/print_utils.py <<'PYSHIM'
+
+
+
+          def _print_format_doc_or_none(print_format, doctype=None):
+              default = frappe.get_meta(doctype).default_print_format if doctype else None
+              print_format = print_format or default
+              if not print_format or print_format == "Standard":
+                  return None
+              try:
+                  return frappe.get_cached_doc("Print Format", print_format)
+              except frappe.DoesNotExistError:
+                  frappe.clear_last_message()
+                  return None
+          PYSHIM
+          cat >> $B/apps/frappe/frappe/utils/safe_exec.py <<'PYSAFE'
+
+
+          # ---- flow backport shims (v16 helpers flow imports) ----
+          def get_module_properties(module, filter_method):
+              data = {}
+              for key, obj in module.__dict__.items():
+                  if key.startswith("_"):
+                      continue
+                  if filter_method(obj):
+                      data[key] = obj
+              return data
+
+
+          SAFE_EXCEPTIONS = get_module_properties(
+              frappe.exceptions, lambda obj: inspect.isclass(obj) and issubclass(obj, Exception)
+          )
+
+          SAFE_ORJSON = NamespaceDict(loads=json.loads, dumps=json.dumps)
+
+
+          def _compile_code(script, filename, mode="exec"):
+              return compile_restricted(script, filename=filename, mode=mode)
+          PYSAFE
+          python3 -m py_compile $B/apps/frappe/frappe/utils/print_utils.py $B/apps/frappe/frappe/utils/safe_exec.py
+          echo "PY_SHIMS_COMPILE" >> /tmp/panel.txt
+          cat > $B/apps/frappe/frappe/public/js/flow_nav_button.js <<'PYSNAV'
+          // Adds Flow's launcher button to the Desk navbar.
+          (function () {
+            function add() {
+              var ul = document.querySelector("header.navbar ul.navbar-nav");
+              if (!ul || ul.querySelector("[data-flow-toggle]")) return;
+              var li = document.createElement("li");
+              li.className = "nav-item";
+              li.innerHTML =
+                '<button class="btn-reset nav-link" data-flow-toggle title="Flow (Ctrl+I)" aria-label="Flow">' +
+                '<span style="font-weight:600;font-size:12px">Flow</span></button>';
+              ul.insertBefore(li, ul.firstChild);
+            }
+            var tries = 0;
+            var timer = setInterval(function () { add(); if (++tries > 120) clearInterval(timer); }, 500);
+            document.addEventListener("DOMContentLoaded", add);
+          })();
+          PYSNAV
+          python3 - <<'PYHOOKS'
+          import io, os
+          B = os.path.expanduser('~/frappe/frappe-bench')
+          p = B + '/apps/frappe/frappe/hooks.py'
+          s = io.open(p, encoding='utf-8').read()
+          add = []
+          if 'frappe.flow.launcher.add_to_page' not in s:
+              add.append('after_request = (after_request or []) + ["frappe.flow.launcher.add_to_page"]')
+          if 'flow_nav_button.js' not in s:
+              add.append('app_include_js = (app_include_js or []) + ["/assets/frappe/js/flow_nav_button.js"]')
+          if add:
+              s = s.rstrip() + chr(10) + chr(10) + chr(10).join(add) + chr(10)
+              io.open(p, 'w', encoding='utf-8').write(s)
+          print('HOOKS_ADDED', add)
+          PYHOOKS
+          $B/env/bin/pip install -q httpx pdfplumber python-docx sqlite-vec orjson redis fastapi uvicorn 2>/tmp/pip.log
+          echo "PIP_RC=$?" >> /tmp/panel.txt
+      - name: island and assets
+        run: |
+          set +e
+          B=$HOME/frappe/frappe-bench
+          mkdir -p $B/sites/assets/frappe/dist/flow
+          cp -a $GITHUB_WORKSPACE/customizations/frappe_flow/dist/. $B/sites/assets/frappe/dist/flow/
+          python3 - <<'PYASSETS'
+          import json, os
+          B = os.path.expanduser('~/frappe/frappe-bench')
+          keys = json.load(open(os.environ['GITHUB_WORKSPACE'] + '/customizations/frappe_flow/assets_keys.json'))
+          keys = {k: v for k, v in keys.items() if k.startswith('frappe.flow.')}
+          p = B + '/sites/assets/assets.json'
+          d = json.load(open(p))
+          d.update(keys)
+          json.dump(d, open(p, 'w'), indent=1)
+          print('ASSETS_KEYS', keys)
+          PYASSETS
+      - name: build, migrate, restart and prove
+        run: |
+          set +e
+          B=$HOME/frappe/frappe-bench
+          cd $B
+          bench build > /tmp/build.log 2>&1
+          echo "BUILD_RC=$?" >> /tmp/panel.txt
+          tail -5 /tmp/build.log >> /tmp/panel.txt
+          ls -la $B/sites/assets/frappe/dist/js/flow_launcher.bundle.* >> /tmp/panel.txt 2>&1
+          bench --site site1.local migrate > /tmp/mig.log 2>&1
+          echo "MIGRATE_RC=$?" >> /tmp/panel.txt
+          grep -iE 'Error|Traceback' /tmp/mig.log | head -5 >> /tmp/panel.txt
+          sudo systemctl restart erpnext
+          sleep 10
+          bench --site site1.local execute frappe.db.count --args '["DocType", {"module": "Flow"}]' >> /tmp/panel.txt 2>&1
+          bench --site site1.local execute frappe.flow.api.api.boot > /tmp/boot.log 2>&1
+          echo "BOOT_RC=$?" >> /tmp/panel.txt
+          head -c 400 /tmp/boot.log >> /tmp/panel.txt
+          echo "" >> /tmp/panel.txt
+          echo "HTTP_FLOW=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/flow)" >> /tmp/panel.txt
+          echo "HTTP_NAVJS=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/assets/frappe/js/flow_nav_button.js)" >> /tmp/panel.txt
+          LAUNCHER=$(ls $B/sites/assets/frappe/dist/js/ | grep flow_launcher | head -1)
+          echo "HTTP_LAUNCHER=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/assets/frappe/dist/js/$LAUNCHER)" >> /tmp/panel.txt
+      - name: tunnel and publish
+        run: |
+          set +e
+          curl -fsSL -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          nohup /tmp/cloudflared tunnel --url http://localhost:8000 --no-autoupdate > /tmp/tun.log 2>&1 &
+          sleep 25
+          URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/tun.log | head -1)
+          echo "TUNNEL=$URL" >> /tmp/panel.txt
+          mkdir -p "$GITHUB_WORKSPACE/.diag"
+          cp /tmp/panel.txt "$GITHUB_WORKSPACE/.diag/panel.txt"
+          echo "$URL" > "$GITHUB_WORKSPACE/.diag/paneltunnel.txt"
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "saifelsheikh300"
+          git config user.email "saifelsheikh300@users.noreply.github.com"
+          git add -A
+          git commit -m "ci: flow panel on v15"
+          git push origin HEAD:refs/heads/flow-panel-diag --force
+          python3 - <<'PYISSUE'
+          import json, os, urllib.request
+          tok = os.environ.get("GITHUB_TOKEN", ""); repo = os.environ.get("GITHUB_REPOSITORY", "")
+          body = open("/tmp/panel.txt", encoding="utf-8", errors="replace").read()[:60000]
+          req = urllib.request.Request("https://api.github.com/repos/%s/issues" % repo, method="POST",
+              data=json.dumps({"title": "flow-panel diag", "body": body}).encode(),
+              headers={"Authorization": "token " + tok, "Accept": "application/vnd.github+json", "Content-Type": "application/json"})
+          try:
+              with urllib.request.urlopen(req) as r:
+                  print("ISSUE", r.status)
+          except Exception as e:
+              print("ISSUE_FAIL", type(e).__name__, str(e)[:200])
+          PYISSUE
+          cat /tmp/panel.txt
+      - name: keepalive
+        run: sleep 3600
