@@ -838,6 +838,19 @@ ok "realtime"
 echo "==> flow server state"
 bench flow-server status 2>&1 | tail -2
 tail -6 logs/flow-server.log 2>/dev/null
+say "backup page"
+if bench --site "$SITE" execute frappe.db.exists --args '["Page", "backup"]' 2>/dev/null | grep -q backup; then
+  echo "BACKUP_PAGE=present"
+else
+  bench --site "$SITE" reload-doc core page backup >/tmp/backuppage.log 2>&1 || true
+  if bench --site "$SITE" execute frappe.db.exists --args '["Page", "backup"]' 2>/dev/null | grep -q backup; then
+    echo "BACKUP_PAGE=recreated"
+  else
+    echo "BACKUP_PAGE=failed"
+    tail -3 /tmp/backuppage.log
+  fi
+fi
+
 say "realtime audit"
 echo "AUDIT_NGINX=$(systemctl is-active nginx 2>/dev/null) AUDIT_SOCKIO=$(systemctl is-active erpnext-socketio 2>/dev/null) AUDIT_WEB=$(systemctl is-active erpnext 2>/dev/null)"
 echo "AUDIT_LISTEN=$(ss -ltn 2>/dev/null | awk '{print $4}' | grep -oE ':(8000|8001|9000)$' | sort -u | tr '\n' ',')"
