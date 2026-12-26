@@ -1,0 +1,9 @@
+{
+ "doctype": "Page",
+ "name": "ai",
+ "page_name": "ai",
+ "title": "AI Bridge",
+ "module": "Plex Theme",
+ "standard": "Yes",
+ "roles": [{"role": "All"}]
+}

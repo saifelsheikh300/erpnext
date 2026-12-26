@@ -280,4 +280,4 @@ doctype_js = {
 # ignore_translatable_strings_from = []
 
 
-app_include_css = "/assets/plex_theme/css/plex.css"
+app_include_css = ["/assets/plex_theme/css/plex.css", "/assets/plex_theme/css/ai_bridge.css"]
